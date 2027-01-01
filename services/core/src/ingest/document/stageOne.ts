@@ -13,11 +13,11 @@ import type { Database } from '../../../../../packages/db/src/index.ts';
 import { EMBEDDING_SPACE_STAMP } from '../../embedding/space.ts';
 import {
     STAGE_ENDS, StageEpochStale, StageRefused, StageStoreFailure, StageWritersRefused, endStageUnwritten, finishStagePages, readStageOneSource, runStage, writerKey,
-    type BriefWait, type PageRefusal,
+    type PageRefusal,
     type CommittedWrite, type HeldPage, type LookupPair, type PageWriter, type PageWriting, type Replacement, type StageJob, type StageOneSource, type StoredPassage,
     type TypedInFlight, type VersionWriting,
 } from '../../repositories/documentStages.ts';
-import { PDF_DOCUMENT_ID, parseIngestionRequest, rejectionOutcome, sealedFamilyOf, stageJobOf, type IngestionRequest, type UrlWriting } from '../contract.ts';
+import { parseIngestionRequest, rejectionOutcome, sealedFamilyOf, stageJobOf, type IngestionRequest, type UrlWriting } from '../contract.ts';
 import { cutPages, writtenAsOne, type CutLine, type WrittenForm } from './cut.ts';
 import { sourceFingerprint } from './fingerprint.ts';
 import { writtenAttribution, writtenCopies } from './subjects.ts';
@@ -49,8 +49,6 @@ export type StageOutcome =
     | { readonly kind: 'committed'; readonly written: number; readonly redactedLarge?: number; readonly recordsDropped?: number; readonly pagesRefused?: number }
     | { readonly kind: 'done' }
     | { readonly kind: 'left' }
-    /** A brief not begun: a newer version received may still replace the one it would be written for (documentStages.ts, newerToCome). */
-    | { readonly kind: 'waits' }
     /** A refusal that lasts, the outcome the job ends with: the write gate's reason, or every page of a first stage refused (STAGE_ENDS). */
     | { readonly kind: 'refused'; readonly outcome: { readonly reason: string } };
 
@@ -85,8 +83,6 @@ export type StageOnePorts = {
     readonly reseal: (page: HeldPage) => Promise<HeldPage['sealed']>;
     /** The registry's winning type of each identity, by id: read again when one was corrected since a page was masked. */
     readonly readTypeMap: (ids: readonly string[]) => Promise<Readonly<Record<string, string>>>;
-    /** How long the brief of a page sent alone waits for the next page of its document; it waits for none where none is given. */
-    readonly briefWait?: BriefWait | undefined;
     readonly now: () => Date;
 };
 
@@ -403,10 +399,8 @@ export async function runStageOne(ports: StageOnePorts, job: StageJob): Promise<
         }
         const pages = plan.taken.map((page) => ({ page, family: sealedFamilyOf(resealed.get(page.jobId) ?? page.sealed, page.tier3Ns, typeMaps.get(page.jobId) ?? page.typeMap) }));
         const written = (page: HeldPage) => rows.filter((p) => p.page === page.page).length;
-        // A page sent alone may be followed by the next, which replaces the version its brief is of: the brief waits for it. A version sent whole is complete by its own
-        // list, and a memory, an item and a typed write are of no document of pages: none of them waits.
-        const alone = !source.receipt.whole && PDF_DOCUMENT_ID.test(document.sourceDoc);
-        const waits = alone && ports.briefWait !== undefined ? { ...ports.briefWait, replaced: document.version } : undefined;
+        // Whether the version's own page was sent with the word that others follow it: a page of an earlier version said it of this one.
+        const follows = source.held.some((page) => page.version === job.version && page.follows);
         const forms = new Map<string, WrittenForm>();
         for (const p of rows) for (const form of writtenAsOne(p.text)) forms.set(`${form.longForm}\u0000${form.shortForm}`, form);
         // Whether the transition moved the row: a refusal after it is the version's own, which its pages end with (below).
@@ -457,7 +451,7 @@ export async function runStageOne(ports: StageOnePorts, job: StageJob): Promise<
                 // Counted among the deletions of the project's texts where it took a key of them: a passage of the version it replaced, whose brief and records keep
                 // in clear no name it does not (the derived masking's rule 2), or a page it ended taking none.
                 const counted = gone.keyed || keyedOf([...plan.superseded, ...plan.anotherList, ...plan.erased, ...plan.refused.map((page) => page.jobId)]);
-                await stage.enqueueNext(stageJobOf(job.documentId, job.version, 2), plan.next ?? undefined, counted, waits);
+                await stage.enqueueNext(stageJobOf(job.documentId, job.version, 2), plan.next ?? undefined, counted, { follows, replaced: document.version });
                 // What the masker redacted past 1,024 bytes of the pages it takes, summed: its attempt's line holds it.
                 return { written: rows.length, redactedLarge: plan.taken.reduce((sum, page) => sum + page.sealed.redactedLarge, 0), pagesRefused };
             });

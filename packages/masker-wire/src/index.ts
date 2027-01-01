@@ -285,6 +285,14 @@ export const DOCUMENT_VERSION = /^[a-f0-9]{32}$/;
 export const DOCUMENT_PAGE_HEADER = 'gb-document-page';
 
 /**
+ * The header in which a page sent alone says, by PAGES_FOLLOW, that whoever sends it goes on with other pages of its document: the brief of its version is then asked
+ * for later, and the next page's version, which takes its place, has one in its stead (services/core/src/repositories/documentStages.ts, BRIEF_AFTER_MS). A hint about
+ * when, and no more: any other value is as none, nothing is refused for it, and no reader, no order and no fingerprint turns on it.
+ */
+export const PAGES_FOLLOW_HEADER = 'gb-pages-follow';
+export const PAGES_FOLLOW = 'true';
+
+/**
  * The header a sealed request names the memory its write replaces in, the document its payload's `replaces` names: what the core reads its
  * writer's candidate Spaces for before the masking, and holds the masked request's replacement to after it.
  */

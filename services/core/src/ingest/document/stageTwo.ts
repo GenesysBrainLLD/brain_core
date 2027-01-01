@@ -12,7 +12,7 @@ import type { ProjectRef } from '../../../../../packages/model-client/src/index.
 import type { Database } from '../../../../../packages/db/src/index.ts';
 import type { MaskerChannel } from '../../masker/channel.ts';
 import {
-    StageEpochStale, StageRefused, StageStoreFailure, readStageLaterSource, runStage, type BriefWait, type StageJob,
+    StageEpochStale, StageRefused, StageStoreFailure, readStageLaterSource, runStage, type StageJob,
 } from '../../repositories/documentStages.ts';
 import { readTypeMap } from '../../repositories/ingestJobs.ts';
 import { stageJobOf } from '../contract.ts';
@@ -29,25 +29,18 @@ export type StageLaterPorts = {
     readonly masker: Pick<MaskerChannel, 'derivedMask'>;
     readonly project: ProjectRef;
     readonly signal: AbortSignal;
-    /** How long a brief waits for a newer version received to replace its own; it waits for none where none is given. */
-    readonly briefWait?: BriefWait | undefined;
     readonly now: () => Date;
 };
 
-/**
- * A version's second stage, its attempt whole: read the source and the mark, generate and mask the brief, commit; again where what it read moved. Not begun, and no
- * model called, where a newer version received may still replace its own (documentStages.ts, newerToCome), unless it asks no brief.
- */
+/** A version's second stage, its attempt whole: read the source and the mark, generate and mask the brief, commit; again where what it read moved. */
 export async function runStageTwo(ports: StageLaterPorts, job: StageJob): Promise<StageOutcome> {
     for (let restart = 0; restart < STAGE_RESTARTS; restart++) {
-        const source = await readStageLaterSource(ports.db, job, ports.briefWait);
+        const source = await readStageLaterSource(ports.db, job);
         if (source === null) return endedUnwritten(ports, job, 'left');
         const { document } = source;
         if (document.version !== job.version) return endedUnwritten(ports, job, 'left');
         if (document.stage >= 2) return endedUnwritten(ports, job, 'done');
         if (document.stage !== 1 || document.sourceFingerprint === null) return endedUnwritten(ports, job, 'left');
-        const said = (document.source === 'said' && document.sourceDoc.startsWith('mem_')) || document.typedRecords !== null;
-        if (source.newerToCome && !said) return { kind: 'waits' };
         const { mark } = document;
         const fingerprint = document.sourceFingerprint;
         const masker = derivedMasker(ports.masker, job, source.material, ports.signal, (ids, whole) => readTypeMap(ports.db, job.projectId, ids, whole));
@@ -57,7 +50,8 @@ export async function runStageTwo(ports: StageLaterPorts, job: StageJob): Promis
             maskDerived: (derived, from) => masker(family, `${BRIEF_CALLER}${job.documentId}`, derived, from),
             sourceWithin: (from) => withinSourceBudget(source.material, from),
         }, {
-            passages: source.passages, documentId: job.documentId, project: ports.project, said,
+            passages: source.passages, documentId: job.documentId, project: ports.project,
+            said: (document.source === 'said' && document.sourceDoc.startsWith('mem_')) || document.typedRecords !== null,
         });
         const write = generated.write === null ? null : namedOnly(generated.write as MaskedDerivedWrite, generated.tags);
         try {

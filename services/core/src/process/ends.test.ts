@@ -21,15 +21,14 @@ import { exchangeProof, generateClientKey, newNonceSalt } from '../../../../pack
 import { ADMISSION_TICKET_HEADER, SERVICE_IDENTITY } from '../../../../packages/masker-wire/src/index.ts';
 import { testAuthority } from '../../../../packages/masker-wire/src/testing/certificates.ts';
 import { MODEL_SETTINGS } from '../../../../packages/model-client/src/index.ts';
-import { embeddingsAnswer, openaiDouble } from '../../../../packages/model-client/src/testing/openaiDouble.ts';
-import { vectorOf } from '../embedding/testing/vector.ts';
+import { openaiDouble } from '../../../../packages/model-client/src/testing/openaiDouble.ts';
 import { ticketKeyOf } from '../http/admissionTicket.ts';
 import { REQUEST_DEADLINE_MS } from '../http/server.ts';
 import { testTicket } from '../http/testing/admissionTicket.ts';
 import { createCoreLogger } from '../log/coreLogger.ts';
 import { enqueueIngestJob, firstStageOf } from '../repositories/testing/maskedJob.ts';
 import { createScratchDatabase, maintenanceUrl, type ScratchDatabase } from '../repositories/testing/scratchDatabase.ts';
-import { BRIEF_WAIT, INGEST_WORKER_RELEASE_MS } from '../worker/ingestWorker.ts';
+import { INGEST_WORKER_RELEASE_MS } from '../worker/ingestWorker.ts';
 import { API_DRAIN_MS, CUT_MS, startApi } from './api.ts';
 import { CORE_SETTINGS } from './names.ts';
 import { END_MS, live } from './own.ts';
@@ -692,38 +691,6 @@ test('the worker listens for the deletions and for their upkeep: a Space\'s mark
         ON CONFLICT (kind, target) DO UPDATE SET asked = core.upkeep_asks.asked + 1, available_at = now()`;
     await s.sql`SELECT pg_catalog.pg_notify('core_upkeep', '')`;
     await until(t, async () => (await s.sql`SELECT 1 FROM core.upkeep_asks WHERE kind = 'table' AND target = 'audit_logs' AND asked > served`).length === 0);
-});
-
-// @lesson -- red with the worker given no wait (worker.ts, startWorker, briefWait): the brief of each page sent alone was due at its version's commit.
-test('the worker has the brief after a page sent alone wait for the next page of its document, as long as BRIEF_WAIT says', WAITS, async (t) => {
-    const double = await openaiDouble((received) => {
-        const { input, dimensions } = received.body as { readonly input: readonly string[]; readonly dimensions: number };
-        return embeddingsAnswer(input.map((text) => vectorOf(text, dimensions)));
-    });
-    t.after(() => double.close());
-    const settings = { ...readWorkerSettings({ ...valid.environment, [MODEL_SETTINGS.baseUrl]: double.url }), database: { url: scratchUrl('ends-brief'), max: 3 } };
-    await s.sql`INSERT INTO core.users (subject) VALUES ('owner-ends-brief')`;
-    const [project] = await s.sql<Array<{ incarnation_id: string }>>`INSERT INTO core.projects (project_id, owner_id, project_name) VALUES ('prj_ends_brief', 'owner-ends-brief', 'Ends') RETURNING incarnation_id`;
-    await s.sql`INSERT INTO core.clusters (project_id, cluster_id, cluster_name, current_epoch) VALUES ('prj_ends_brief', 'default', 'Default Space', 0)`;
-    const memoryId = '3'.padStart(32, '0');
-    const page = {
-        jobId: `job_${memoryId}`, projectId: 'prj_ends_brief', clusterId: 'default', memoryId, subject: 'owner-ends-brief', projectIncarnationId: project!.incarnation_id,
-        request: { source: { type: 'text', content: 'The lease of the TEST depot.', memoryId, entityAnchors: [], epoch: 0 } },
-        idempotencyKeyDigest: 'd'.repeat(64), requestFingerprint: 'a'.repeat(64), page: { sourceDoc: `pdf_${'3'.repeat(16)}`, pageNumber: 1, version: null, closes: null },
-    };
-    await enqueueIngestJob(s.db, page, new Date());
-    const { logger: writes } = logger();
-    const up = await startWorker(settings, writes);
-    t.after(() => up.close({ drainMs: 50 }));
-    const brief = async () => (await s.sql<Array<{ state: string; waits: number }>>`
-        SELECT b.state, pg_catalog.date_part('epoch', b.available_at - f.finished_at) * 1000 AS waits FROM core.ingest_jobs b
-            JOIN core.ingest_jobs f ON f.document_id = b.document_id AND f.kind = 'stage' AND f.stage = 1 WHERE b.project_id = 'prj_ends_brief' AND b.stage = 2`)[0];
-    await until(t, async () => await brief() !== undefined);
-    const { state, waits } = (await brief())!;
-    // Two readings of the worker's clock in one transaction: the brief's instant, and its first stage's end.
-    assert.ok(state === 'queued' && Math.abs(waits - BRIEF_WAIT.quietMs) < 1_000, `${state}, due ${waits} ms after its version's commit`);
-    // Its job taken out of the queue the lessons after share.
-    await s.sql`DELETE FROM core.ingest_jobs WHERE project_id = 'prj_ends_brief'`;
 });
 
 // @lesson -- red with the runners' ends awaited one after another (worker.ts, startWorker's close): the runners end at once, so that an

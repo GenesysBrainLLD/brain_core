@@ -56,14 +56,15 @@ export type MaskedEnqueue = {
     readonly at: Date;
     /**
      * A page of a writer's document, received as a page of a version of it: its number; of a version, a document sent whole, the
-     * version's id and its list in its one spelling; sent alone, no version, and `closes` when it names the version open on the document
-     * that it closes. Null, or absent, for any other write.
+     * version's id and its list in its one spelling; sent alone, no version, `closes` when it names the version open on the document
+     * that it closes, and `follows` when its sender said that others of the document come after it. Null, or absent, for any other write.
      */
     readonly page?: null | {
         readonly sourceDoc: string;
         readonly pageNumber: number;
         readonly version: null | { readonly id: string; readonly pages: string };
         readonly closes?: string | null;
+        readonly follows?: boolean;
     };
     /** A connector item's write, a document of one page keyed by its item: the item's source and external id. Null, or absent, for any other write. */
     readonly item?: null | { readonly source: string; readonly externalId: string };
@@ -218,18 +219,19 @@ function receivedPart(documents: readonly Received[], minted: readonly Minted[])
         ns: d.sealed.namespace, masked_by: d.sealed.maskedBy, kind: kindOf(d), source_doc: documentOf(d), document_id: minted[at]!.document, session_id: minted[at]!.session,
         conversation_id: d.fact?.conversationId ?? null, turn_message: d.fact?.message ?? null, published_from: d.fact?.publishedFrom ?? null,
         speaker: d.writing.speaker, source: d.writing.source, host: d.writing.host, zone: d.writing.zone ?? null, page_number: d.page?.pageNumber ?? 1,
+        follows: d.page?.follows === true,
         replaces_document: d.replaces?.document ?? null, replaces_version: d.replaces?.version ?? null, replaces_because: d.replaces?.because ?? null,
     }));
     return sql`,
 received AS (
     SELECT r.ord, r.job_id, r.memory_id, r.key_digest, r.fingerprint, r.request, r.unless_marked, r.sealed, r.ns, r.masked_by, r.kind, r.source_doc, r.document_id,
-        r.session_id, r.conversation_id, r.turn_message, r.published_from, r.speaker, r.source, r.host, r.zone, r.page_number, r.replaces_document, r.replaces_version,
-        r.replaces_because
+        r.session_id, r.conversation_id, r.turn_message, r.published_from, r.speaker, r.source, r.host, r.zone, r.page_number, r.follows, r.replaces_document,
+        r.replaces_version, r.replaces_because
     FROM pg_catalog.jsonb_to_recordset(${JSON.stringify(rows)}::pg_catalog.jsonb) AS r(ord pg_catalog.int4, job_id pg_catalog.text, memory_id pg_catalog.text,
         key_digest pg_catalog.text, fingerprint pg_catalog.text, request pg_catalog.jsonb, unless_marked pg_catalog.bool, sealed pg_catalog.jsonb, ns pg_catalog.text,
         masked_by pg_catalog.text, kind pg_catalog.text, source_doc pg_catalog.text, document_id pg_catalog.text, session_id pg_catalog.text,
         conversation_id pg_catalog.text, turn_message pg_catalog.text, published_from pg_catalog.text, speaker pg_catalog.text, source pg_catalog.text,
-        host pg_catalog.text, zone pg_catalog.int4, page_number pg_catalog.int4, replaces_document pg_catalog.text, replaces_version pg_catalog.int4,
+        host pg_catalog.text, zone pg_catalog.int4, page_number pg_catalog.int4, follows pg_catalog.bool, replaces_document pg_catalog.text, replaces_version pg_catalog.int4,
         replaces_because pg_catalog.text)
 )`;
 }
@@ -913,7 +915,7 @@ page_mark AS (
 job_row AS (
     INSERT INTO core.ingest_jobs (job_id, project_id, cluster_id, memory_id, actor_kind, actor_id, key_id, owner_kind, owner_id, idempotency_key_digest,
         request_fingerprint, project_incarnation_id, request, type_map, tier3_ns, sealed, version_order, receipt_ticket, state, attempts, available_at,
-        finished_at, outcome, kind, document_id, document_version, page_number, erasure_mark, registry_generation, speaker, source, host, replaces_document,
+        waiting_since, finished_at, outcome, kind, document_id, document_version, page_number, erasure_mark, registry_generation, speaker, source, host, replaces_document,
         replaces_version, replaces_because, administered)
     SELECT r.job_id, ${projectId}, ${clusterId}, r.memory_id, actor.kind, actor.id, actor.key_id, actor.owner_kind, actor.owner_id, r.key_digest,
         r.fingerprint, ${head.projectIncarnationId}::pg_catalog.uuid, CASE WHEN o.holds THEN ${request} END,
@@ -922,7 +924,7 @@ job_row AS (
         CASE WHEN o.holds THEN r.ns END, CASE WHEN o.holds THEN r.sealed END,
         p.version_order, CASE WHEN p.document_id IS NOT NULL THEN ${ticket} END,
         CASE WHEN o.over THEN 'succeeded' WHEN o.erased THEN 'refused' ELSE 'held' END, 0, ${at},
-        CASE WHEN NOT o.holds THEN ${at} END,
+        CASE WHEN r.follows THEN pg_catalog.statement_timestamp() END, CASE WHEN NOT o.holds THEN ${at} END,
         CASE WHEN o.over THEN ${JSON.stringify(OVERTAKEN_OUTCOME)}::pg_catalog.jsonb WHEN o.erased THEN ${JSON.stringify(STAGE_ENDS.erased)}::pg_catalog.jsonb END,
         'page', p.document_id, CASE WHEN o.over THEN 0 ELSE p.version END, CASE WHEN p.document_id IS NOT NULL THEN r.page_number END,
         CASE WHEN p.document_id IS NOT NULL THEN ${head.erasureMark}::pg_catalog.int8 END,

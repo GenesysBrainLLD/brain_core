@@ -19,7 +19,7 @@ import { StageTransaction, stagedJob } from './documentStages.ts';
 import { TEST_CHANGE_OWNERS } from './testing/changeOwners.ts';
 import {
     CLAIM_WALK_LEAST, INGEST_JOBS_CHANNEL, IngestJobFenced, LEASE_EXPIRED, SuccessOutsideTheFence, UndeclaredJobOutcome, claimIngestJobsCounting,
-    deferIngestJob, finishIngestJob, holdsIngestJob, nextIngestJobDue, putOffIngestJob, recoverIngestJobStages, releaseIngestJobs, retryIngestJob, succeedInTransaction,
+    deferIngestJob, finishIngestJob, holdsIngestJob, nextIngestJobDue, recoverIngestJobStages, releaseIngestJobs, retryIngestJob, succeedInTransaction,
     sweepIngestJobs, type ClaimedStageJob, type IngestJobFinish, type IngestJobFinishUnhonoured,
 } from './ingestJobs.ts';
 import { enqueueIngestJob, firstStageOf, type NewIngestJob } from './testing/maskedJob.ts';
@@ -805,15 +805,12 @@ async function noLater(a: string, b: string): Promise<boolean> {
 
 // @lesson -- red with a wait an answer says cut to a day, or a job failed past a count of its waits: a job waits as long as its answers
 // say within its horizon, a time on the database's clock from its first wait, which the statement that puts it back compares.
-test('a job put back to wait, a retry, a deferral or a brief not begun, is one statement: its first wait stamped on the server\'s clock and kept by every later one, its wait whole within the horizon; past it the same statement ends the job failed, its content dropped, its counts as they were, nothing woken where nothing of its family waits', WAITS, async (t) => {
+test('a job put back to wait, a retry or a deferral, is one statement: its first wait stamped on the server\'s clock and kept by every later one, its wait whole within the horizon; past it the same statement ends the job failed, its content dropped, its counts as they were, nothing woken where nothing of its family waits', WAITS, async (t) => {
     const log = await statementLog(url());
     const logged = connectDatabase(log.url, { max: 1 });
     t.after(async () => { await logged.close(); await log.close(); });
     const ofTheQueue = () => log.statements().filter((text) => /ingest_jobs/.test(text));
-    // Each with what one wait adds to its attempts, the claim's among them, and to its deferrals.
-    for (const [what, put, attempts, deferrals, memory] of [
-        ['a retry', retryIngestJob, 1, 0, 90], ['a deferral', deferIngestJob, 0, 1, 91], ['a brief not begun', putOffIngestJob, 0, 0, 94],
-    ] as const) {
+    for (const [what, put, counted, memory] of [['a retry', retryIngestJob, true, 90], ['a deferral', deferIngestJob, false, 91]] as const) {
         await emptyQueue();
         const p = await project();
         const w = job(p, memory);
@@ -829,7 +826,7 @@ test('a job put back to wait, a retry, a deferral or a brief not begun, is one s
         const after = await serverNow();
         assert.deepEqual([first.result, first.notifications, ofTheQueue().length], ['queued', 0, 1], `${what}: queued in one statement, nothing notified`);
         let row = await rowOf(j.jobId);
-        assert.deepEqual([row.state, row.attempts, row.deferrals, row.available_at.getTime()], ['queued', attempts, deferrals, T0 + 120 * MINUTE_MS], `${what}: the wait whole`);
+        assert.deepEqual([row.state, row.attempts, row.deferrals, row.available_at.getTime()], ['queued', counted ? 1 : 0, counted ? 0 : 1, T0 + 120 * MINUTE_MS], `${what}: the wait whole`);
         const stamped = (await waitedOf(j.jobId)).since;
         assert.ok(stamped !== null && await noLater(before, stamped) && await noLater(stamped, after), `${what}: stamped ${stamped}, between ${before} and ${after}`);
         // The suite sets that wait back on the server's clock, the horizon less an hour, so that the next two waits stay within
@@ -842,7 +839,7 @@ test('a job put back to wait, a retry, a deferral or a brief not begun, is one s
         assert.equal(await put(logged.db, claimed, waitOf(120 * MINUTE_MS, 50 * MINUTE_MS)), 'queued', `${what}: fifty minutes, within`);
         assert.equal(ofTheQueue().length, 1);
         row = await rowOf(j.jobId);
-        assert.deepEqual([row.state, row.attempts, row.deferrals, row.available_at.getTime()], ['queued', 2 * attempts, 2 * deferrals, T0 + 170 * MINUTE_MS], what);
+        assert.deepEqual([row.state, row.attempts, row.deferrals, row.available_at.getTime()], ['queued', counted ? 2 : 0, counted ? 0 : 2, T0 + 170 * MINUTE_MS], what);
         assert.equal((await waitedOf(j.jobId)).since, since, `${what}: the first wait kept, never moved by a later one`);
         // Seventy minutes would cross it: the same one statement ends the job, as a finish ends one.
         [claimed] = (await claimIngestJobsCounting(product.db, at(170 * MINUTE_MS), 10, lease(170 * MINUTE_MS))).jobs;

@@ -9,7 +9,7 @@
 // fingerprint and a record's source whatever the writer wrote, and its write gate lets a credential that stopped holding write no stage.
 // READ COMMITTED with explicit row locks, so that each statement reads after the locks before it waited (transactionLevel.test.ts).
 
-import { TransactionRollbackError, and, asc, eq, isNotNull, isNull, lte, notExists, sql, type AnyColumn, type SQL, type SQLWrapper } from 'drizzle-orm';
+import { TransactionRollbackError, and, asc, eq, gt, isNotNull, isNull, lte, notExists, sql, type AnyColumn, type SQL, type SQLWrapper } from 'drizzle-orm';
 import type { Database, Executor, Transaction } from '../../../../packages/db/src/index.ts';
 import { parseTags } from '../../../../packages/gbtag/src/index.ts';
 import type { MaskingProfile, ReplacesBecause, Vetoes } from '../../../../packages/masker-wire/src/index.ts';
@@ -25,7 +25,7 @@ import {
 import { EMBEDDING_DIMENSIONS } from '../schema/columns.ts';
 import { lexicalText, spaceKeyOf } from '../search/lexical.ts';
 import {
-    IngestJobFenced, LEASE_EXPIRED, fencedJob, finishIngestJob, millisecondsOf, recoverIngestJobStages, succeedInTransaction, waitsForOthers, type ClaimedStageJob,
+    IngestJobFenced, LEASE_EXPIRED, fencedJob, finishIngestJob, recoverIngestJobStages, succeedInTransaction, waitsForOthers, type ClaimedStageJob,
     type IngestJobFinishUnhonoured, type IngestJobLease, type IngestJobWait, type IngestJobWaited, type Recovered,
 } from './ingestJobs.ts';
 import type { ChangeOwners } from './changeOwners.ts';
@@ -48,12 +48,6 @@ export type StageNumber = 1 | 2 | 3;
 
 /** A stage's job as the claim hands it (ingestJobs.ts), with the owner its document's change row names (changeOwners.ts). */
 export type StageJob = ClaimedStageJob & { readonly changeOwner: string };
-
-/**
- * How long a version's brief waits for the pages of its document to stop coming: `quietMs` for the next page, and `longestMs` in all, from when the document has been
- * without a brief as its pages came, so that one is begun though they never stop.
- */
-export type BriefWait = { readonly quietMs: number; readonly longestMs: number };
 
 /** A claimed job as its stage runs it, its change row's owner derived by `owners` from the job's namespace, its document's. */
 export const stagedJob = (job: ClaimedStageJob, owners: ChangeOwners): StageJob => Object.freeze({ ...job, changeOwner: owners(job.owner) });
@@ -177,6 +171,8 @@ export type HeldPage = {
     readonly versionOrder: number | null;
     /** Whether its version, sent whole, is over short of its last page, a newer one received before it: no version takes a page of it. */
     readonly over: boolean;
+    /** Whether its sender said that others of its document come after it, a page sent alone (packages/masker-wire, PAGES_FOLLOW_HEADER): its version's brief is asked for later. */
+    readonly follows: boolean;
     /** Who wrote it: the credential its stage's commit holds the page to (StageTransaction.gateWriters). */
     readonly writer: PageWriter;
     /** Who it says spoke and what it is, as its door held them, and the host that wrote it; none of a page held without them. */
@@ -267,13 +263,9 @@ export type CommittedWrite = { readonly version: number; readonly ticket: number
 /** What a first stage reads, on one snapshot: the document, the version's receipt, the pages held for it and before it, and the version a reader sees. */
 export type StageOneSource = {
     readonly document: StageDocument;
-    /**
-     * The version's page set, as runs (packages/masker-wire, parsePageList), whether every page of it was admitted or the version closed, whether it was sent
-     * whole, under its client's id of it, its declaration and its zone.
-     */
+    /** The version's page set, as runs (packages/masker-wire, parsePageList), whether every page of it was admitted or the version closed, its declaration and its zone. */
     readonly receipt: {
-        readonly pages: string; readonly complete: boolean; readonly whole: boolean; readonly speaker: string; readonly source: string; readonly host: string | null;
-        readonly zone: number | null;
+        readonly pages: string; readonly complete: boolean; readonly speaker: string; readonly source: string; readonly host: string | null; readonly zone: number | null;
     } | null;
     /** Every page held for this version or a version before it, the newest write of a page last. */
     readonly held: readonly HeldPage[];
@@ -316,8 +308,7 @@ function passageLines(db: Executor) {
  * list an aggregate. Null when no document has the row: erased, or its project gone.
  */
 export async function readStageOneSource(db: Executor, job: Pick<StageJob, 'projectId' | 'clusterId' | 'documentId' | 'version'>): Promise<StageOneSource | null> {
-    const receipt = sql`(SELECT pg_catalog.json_build_object('pages', r.pages, 'complete', r.complete, 'whole', r.version_id IS NOT NULL, 'speaker', r.speaker,
-            'source', r.source, 'host', r.host, 'zone', r.zone)
+    const receipt = sql`(SELECT pg_catalog.json_build_object('pages', r.pages, 'complete', r.complete, 'speaker', r.speaker, 'source', r.source, 'host', r.host, 'zone', r.zone)
         FROM core.document_receipts AS r
         WHERE r.project_id = ${job.projectId} AND r.document_id = ${job.documentId} AND r.version = ${job.version}::pg_catalog.int4)`;
     const committed = sql`(SELECT pg_catalog.json_agg(pg_catalog.json_build_array(rp.page_number, rp.write_version, rp.write_ticket)) FROM core.received_pages AS rp
@@ -327,7 +318,8 @@ export async function readStageOneSource(db: Executor, job: Pick<StageJob, 'proj
             'tier3Ns', j.tier3_ns, 'sealed', j.sealed, 'erasureMark', j.erasure_mark, 'vetoed', ${vetoedSince}, 'receiptTicket', j.receipt_ticket,
             'maskedOff', ${maskedOffOf}, 'weaker', ${weakerThanProject},
             'versionOrder', j.version_order, 'over', (SELECT NOT v.complete FROM core.document_receipts AS v WHERE v.project_id = j.project_id
-                AND v.document_id = j.document_id AND v.version = j.document_version), 'writer', pg_catalog.json_build_object('kind', j.actor_kind, 'actorId', j.actor_id, 'keyId', j.key_id),
+                AND v.document_id = j.document_id AND v.version = j.document_version), 'follows', j.waiting_since IS NOT NULL,
+            'writer', pg_catalog.json_build_object('kind', j.actor_kind, 'actorId', j.actor_id, 'keyId', j.key_id),
             'writing', pg_catalog.json_build_object('speaker', j.speaker, 'source', j.source, 'host', j.host),
             'replaces', CASE WHEN j.replaces_document IS NOT NULL THEN pg_catalog.json_build_object('document', j.replaces_document, 'version', j.replaces_version,
                 'because', j.replaces_because) END, 'administered', j.administered)
@@ -416,8 +408,6 @@ export type StoredBrief = { readonly brief: unknown; readonly briefNs: string; r
 /** What a later stage reads, on one snapshot: the document and the mark, the version's passages, its brief, the project's catalog and its switch of the records' extraction at stage 3, and the masker's material. */
 export type StageLaterSource = {
     readonly document: StageDocument;
-    /** At stage 2, whether a newer version was received that may still be committed, and the brief waits for it (newerToCome). */
-    readonly newerToCome: boolean;
     /** The project's switch of the records' extraction (core.projects.record_extraction): on where the project is gone, which no stage writes for. */
     readonly recordExtraction: boolean;
     readonly passages: readonly VersionPassage[];
@@ -444,29 +434,11 @@ function located(text: string, lines: ReadonlyArray<readonly [number, number, st
 }
 
 /**
- * Whether a version newer than the job's was received that may still be committed, so that a brief written now would be for a version gone: a stage of it is queued
- * or runs -- its first, for the document is still at the job's version --, or a page of it came within `wait.quietMs` and is held for the ones to come. False where
- * none was received, as the document's own row says (`received`, its column of the statement), with no look at the queue; once the document has been without a brief
- * for `wait.longestMs`, by the job's own row; and for a newer version whose pages stopped half way, or whose first stage was refused or failed for good, since the
- * version a reader goes on reading has its brief all the same. Every instant is the server's.
- */
-function newerToCome(job: Pick<StageJob, 'projectId' | 'documentId' | 'version'>, wait: BriefWait, received: AnyColumn): SQL {
-    const newer = (j: SQL): SQL => sql`${j}.project_id = ${job.projectId} AND ${j}.document_id = ${job.documentId} AND ${j}.document_version > ${job.version}::pg_catalog.int4`;
-    return sql`(${received} > ${job.version}::pg_catalog.int4
-        AND NOT EXISTS (SELECT 1 FROM core.ingest_jobs AS b WHERE b.job_id = ${stageJobOf(job.documentId, job.version, 2).jobId}
-            AND b.waiting_since <= pg_catalog.statement_timestamp() - ${millisecondsOf(wait.longestMs)})
-        AND EXISTS (SELECT 1 FROM core.ingest_jobs AS n WHERE ${newer(sql`n`)} AND (n.kind = 'stage' AND n.state IN ('queued', 'running')
-            OR n.state = 'held' AND n.enqueued_at > pg_catalog.statement_timestamp() - ${millisecondsOf(wait.quietMs)})))`;
-}
-
-/**
  * A later stage's source, in one statement: the document's row and the project's mark; the version's passages with their lines; its
  * brief; at stage 3 the catalog's newest version of each type; and the masker's material (DerivedMaterial) for the writes the version's
- * passages and its brief name; at stage 2, where a brief waits for the pages of its document (`briefWait`), whether it does now (newerToCome).
- * Null when no document has the row, or its version is withheld (core.documents.withheld_at): no model reads it.
+ * passages and its brief name. Null when no document has the row, or its version is withheld (core.documents.withheld_at): no model reads it.
  */
-export async function readStageLaterSource(db: Executor, job: Pick<StageJob, 'projectId' | 'clusterId' | 'documentId' | 'version' | 'stage'>,
-    briefWait?: BriefWait): Promise<StageLaterSource | null> {
+export async function readStageLaterSource(db: Executor, job: Pick<StageJob, 'projectId' | 'clusterId' | 'documentId' | 'version' | 'stage'>): Promise<StageLaterSource | null> {
     const lines = passageLines(db);
     const ofVersion = and(eq(passages.projectId, job.projectId), eq(passages.documentId, job.documentId), eq(passages.version, job.version));
     const versionPassages = db.select({
@@ -523,7 +495,6 @@ export async function readStageLaterSource(db: Executor, job: Pick<StageJob, 'pr
         // The project's row read once, by its key: its records' switch and its masking profile.
         project: sql<[boolean, unknown] | null>`(SELECT pg_catalog.jsonb_build_array(p.record_extraction, ${profileOfRow(sql`p.masking_version`, sql`p.masking_off`)})
             FROM core.projects AS p WHERE p.project_id = ${job.projectId})`.as('project'),
-        newerToCome: sql<boolean>`${briefWait === undefined ? sql`false` : newerToCome(job, briefWait, documents.receivedVersion)}`.as('newer_to_come'),
     }).from(documents).where(and(theDocument(job), isNull(documents.withheldAt)));
     if (row === undefined) return null;
     const carried = carriedOf({
@@ -534,7 +505,6 @@ export async function readStageLaterSource(db: Executor, job: Pick<StageJob, 'pr
     const unitOf = new Map((row.units ?? []).map(([page, entries, uncounted]) => [page, { entries, uncounted }]));
     return {
         document: documentOf(row),
-        newerToCome: row.newerToCome,
         recordExtraction: row.project?.[0] ?? true,
         passages: (row.passages ?? []).map((p) => ({ ...p, lines: p.isTable ? located(p.text, p.lines ?? []) : [], entries: entriesOf.get(p.page) ?? [],
             unit: unitOf.get(p.page) ?? { entries: [], uncounted: [] } })),
@@ -701,35 +671,12 @@ export const STAGE_ENDS = {
 /** What a page a first stage ends refused ends with: its contract's rejection or its writer's (contract.ts, rejectionOutcome), or its version's publication. */
 export type PageRefusal = ReturnType<typeof rejectionOutcome> | typeof STAGE_ENDS.publicationChanged | typeof STAGE_ENDS.vetoed | typeof STAGE_ENDS.weaker;
 
-/** A brief's wait for the next page of its document, as its version's first stage enqueues it: how long, and the version its own replaced, 0 for none. */
-export type BriefWaiting = BriefWait & { readonly replaced: number };
-
 /**
- * The two instants of a brief that waits for its document's next page, as columns of its job and the CTE they read. `b` is the brief of the version replaced, where
- * that waited too: a whole version's, which waits for no page, says nothing of how they come.
- *
- * `since`, on the server's clock, is when the document was first without a brief as its pages came: this commit; or `b`'s own, carried on through each brief replaced
- * as it waited or lost once begun, until one is written, or until one begins with `longestMs` past. It goes no further back than `longestMs`: the horizon of a job's
- * waits counts from it too (ingestJobs.ts, waitOrEnd), and `b` may have waited for a spent quota for days. `due` is `quietMs` past `at`, and `at` itself in two cases.
- * Where `longestMs` has passed since: pages that never stop bring a brief as often. And where they come more slowly than the wait, which would only take from a brief
- * the time that they leave it: `slow` is how many of the last two came `quietMs` or more after the one before, by their receipts, a page's being its first stage's
- * arrival, whatever became of it. With one, where `b` is under way, and so lost, or ended less than `quietMs` before; with both, less than `longestMs`. After a longer
- * rest a page waits again: it may be the first of many.
+ * How long after its first stage's commit a version's brief is due where whoever sent its page said that others follow (packages/masker-wire, PAGES_FOLLOW_HEADER). The
+ * next page's version ends it at its own commit (enqueueNext), so that the pages one sender sends one after the other have one brief, asked for after the last; where the
+ * next page never comes, or its version is never committed, the brief is begun then.
  */
-function briefWaiting(tx: Transaction, { documentId, version }: Pick<StageJob, 'documentId' | 'version'>, { quietMs, longestMs, replaced }: BriefWaiting, at: Date) {
-    const [now, quiet, longest] = [sql`pg_catalog.statement_timestamp()`, millisecondsOf(quietMs), millisecondsOf(longestMs)];
-    const commit = sql`${at.toISOString()}::pg_catalog.timestamptz`;
-    const jobOf = (of: number, stage: StageNumber): SQL => sql`${stageJobOf(documentId, of, stage).jobId}::pg_catalog.text`;
-    const cte = tx.$with('brief_waiting', { since: sql<Date>`since`, due: sql<Date>`due` }).as(sql`SELECT w.since,
-            CASE WHEN w.since <= ${now} - ${longest} OR p.slow > 0 AND (b.state = 'running' OR b.finished_at > ${commit} - CASE p.slow WHEN 2 THEN ${longest} ELSE ${quiet} END)
-                THEN ${commit} ELSE ${commit} + ${quiet} END AS due
-        FROM (SELECT pg_catalog.count(*) AS slow FROM (VALUES (${jobOf(version, 1)}, ${jobOf(version - 1, 1)}), (${jobOf(version - 1, 1)}, ${jobOf(version - 2, 1)})) AS g (page, before)
-            JOIN core.ingest_jobs AS r ON r.job_id = g.page JOIN core.ingest_jobs AS q ON q.job_id = g.before WHERE r.enqueued_at >= q.enqueued_at + ${quiet}) AS p
-        LEFT JOIN core.ingest_jobs AS b ON b.job_id = ${jobOf(replaced, 2)} AND b.waiting_since IS NOT NULL
-        CROSS JOIN LATERAL (SELECT CASE WHEN b.state = 'queued' OR b.state = 'running' AND b.waiting_since > ${now} - ${longest}
-            THEN GREATEST(b.waiting_since, ${now} - ${longest}) ELSE ${now} END AS since) AS w`);
-    return { cte, columns: { waitingSince: sql`(SELECT w.since FROM ${cte} AS w)`, availableAt: sql`(SELECT w.due FROM ${cte} AS w)` } };
-}
+export const BRIEF_AFTER_MS = 300_000;
 
 /** The stage's transaction, as `runStage` hands it to the stage's work. */
 export class StageTransaction {
@@ -1138,25 +1085,31 @@ SELECT t.job_id, t.state, t.vetoed, t.weaker, t.replaces_document, t.replaces_ve
     }
 
     /**
-     * The next stage's job, in this transaction, notified at the commit: the version's next stage runs once this one has committed, and never before; due at once, but for
-     * a brief that waits for the next page of its document (`waits`, briefWaiting). Its ids the stage's own (contract.ts, stageJobOf): one an operation, the stage's digest
-     * its key and its fingerprint, so that a stage tried again enqueues the next one once. A first stage's counted among the deletions of the project's texts where it
-     * took a key (`counted`): the version it replaced, or a page it ended.
+     * The next stage's job, in this transaction, queued and notified at the commit: the version's next stage runs once this one has committed, and never before; due at once,
+     * but for the brief of a page that others follow, due BRIEF_AFTER_MS later (`first.follows`). Its ids the stage's own (contract.ts, stageJobOf): one an operation, the
+     * stage's digest its key and its fingerprint, so that a stage tried again enqueues the next one once. A first stage's counted among the deletions of the project's texts
+     * where it took a key (`counted`): the version it replaced, or a page it ended. A first stage's ends with it the brief that still waited for this version, the one of the
+     * version replaced (`first.replaced`, 0 for none), as that brief's own attempt would have ended it: a document has one brief waiting at the most, and no worker wakes for
+     * a version that is gone. One begun, or due, is left to its own attempt.
      */
     async enqueueNext(next: { readonly jobId: string; readonly memoryId: string; readonly operation: string }, writer?: PageWriter, counted = false,
-        waits?: BriefWaiting): Promise<void> {
+        first: { readonly follows: boolean; readonly replaced: number } = { follows: false, replaced: 0 }): Promise<void> {
         const job = this.#job;
         const stage = (job.stage + 1) as StageNumber;
         const at = this.#now();
         // The writer the next stage acts under: a first stage's newest page's, else the job's own.
         const actor = writer ?? { kind: job.actorKind, actorId: job.actorId, keyId: job.keyId };
-        const waiting = waits === undefined ? null : briefWaiting(this.#tx, job, waits, at);
+        const briefEnded = first.replaced === 0 ? [] : [this.#tx.$with('brief_ended').as(this.#tx.update(ingestJobs)
+            .set({ state: 'succeeded', attempts: 1, outcome: STAGE_ENDS.left, finishedAt: at })
+            .where(and(eq(ingestJobs.jobId, stageJobOf(job.documentId, first.replaced, 2).jobId), eq(ingestJobs.state, 'queued'), eq(ingestJobs.attempts, 0),
+                eq(ingestJobs.deferrals, 0), gt(ingestJobs.availableAt, at))).returning({ jobId: ingestJobs.jobId }))];
         // A first stage's commit puts the version's passages and registry in place, all the identity step reads: it asks for one here.
-        const enqueuer = job.stage === 1 ? this.#tx.with(askedStepOf(this.#tx, job.projectId, at, counted), ...(waiting === null ? [] : [waiting.cte])) : this.#tx;
+        const enqueuer = job.stage === 1 ? this.#tx.with(askedStepOf(this.#tx, job.projectId, at, counted), ...briefEnded) : this.#tx;
         await enqueuer.insert(ingestJobs).values({
             jobId: next.jobId, projectId: job.projectId, clusterId: job.clusterId, memoryId: next.memoryId, actorKind: actor.kind, actorId: actor.actorId,
             keyId: actor.keyId, ownerKind: job.owner.kind, ownerId: job.owner.id, idempotencyKeyDigest: next.operation,
-            requestFingerprint: next.operation, projectIncarnationId: job.projectIncarnationId, state: 'queued', ...(waiting?.columns ?? { availableAt: at }),
+            requestFingerprint: next.operation, projectIncarnationId: job.projectIncarnationId, state: 'queued',
+            availableAt: first.follows ? new Date(at.getTime() + BRIEF_AFTER_MS) : at,
             kind: 'stage', documentId: job.documentId, documentVersion: job.version, stage,
         }).onConflictDoNothing({ target: [ingestJobs.actorKind, ingestJobs.actorId, ingestJobs.idempotencyKeyDigest] });
         await this.#tx.execute(job.stage === 1 ? sql`SELECT pg_catalog.pg_notify('core_ingest_jobs', ''), ${STEPS_TOLD}` : sql`SELECT pg_catalog.pg_notify('core_ingest_jobs', '')`);

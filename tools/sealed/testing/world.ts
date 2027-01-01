@@ -336,7 +336,7 @@ export type SealedWorld = {
      */
     proven(bearer: string, target: string, body: Readonly<Record<string, unknown>>, idempotencyKey?: string): Promise<{ readonly status: number; readonly text: string; readonly proof: string }>;
     /** An honest ingest, sealed, signed and posted: under a session, or a key and the end user it names. */
-    ingest(session: { readonly bearer: string; readonly key: KeyHeld }, content: string, over?: { readonly memoryId?: string; readonly idempotencyKey?: string; readonly iat?: number; readonly provenance?: unknown; readonly endUser?: string; readonly publishToSpace?: boolean; readonly documentPage?: string; readonly speaker?: string; readonly source?: string; readonly zone?: unknown; readonly replaces?: unknown;
+    ingest(session: { readonly bearer: string; readonly key: KeyHeld }, content: string, over?: { readonly memoryId?: string; readonly idempotencyKey?: string; readonly iat?: number; readonly provenance?: unknown; readonly endUser?: string; readonly publishToSpace?: boolean; readonly documentPage?: string; readonly pagesFollow?: string; readonly speaker?: string; readonly source?: string; readonly zone?: unknown; readonly replaces?: unknown;
         /** The document GB-Replaces names, the payload's as the SDKs send it unless a lesson names another, or none (null). */
         readonly replacesHeader?: string | null;
         /** The Space it writes in, the world's own unless a lesson names another of its project. */
@@ -921,7 +921,10 @@ export async function sealedWorld(t: TestContext, options: {
             ...(selector === null ? {} : { selector }), ...(copies === null || copies.length === 0 ? {} : { copies }),
         });
         const replaced = over.replacesHeader !== undefined ? over.replacesHeader : (over.replaces as { readonly document?: unknown } | undefined)?.document;
-        const named = { ...(over.documentPage === undefined ? {} : { 'gb-document-page': over.documentPage }), ...(typeof replaced === 'string' ? { 'gb-replaces': replaced } : {}) };
+        const named = {
+            ...(over.documentPage === undefined ? {} : { 'gb-document-page': over.documentPage }), ...(over.pagesFollow === undefined ? {} : { 'gb-pages-follow': over.pagesFollow }),
+            ...(typeof replaced === 'string' ? { 'gb-replaces': replaced } : {}),
+        };
         const headers = Object.keys(named).length === 0 ? {} : { headers: named };
         const target = over.space === undefined ? {} : { target: `/v1/projects/${PROJECT}/spaces/${over.space}/memories` };
         return { ...await post({ bearer: session.bearer, envelope, idempotencyKey, key: session.key, ...(over.endUser === undefined ? {} : { endUser: over.endUser }), ...headers, ...target }),

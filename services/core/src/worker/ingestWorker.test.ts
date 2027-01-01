@@ -1806,577 +1806,233 @@ test('the worker\'s recovery ends a held page past its document\'s horizon: fail
     assert.deepEqual([row!.state, row!.outcome, row!.request], ['failed', { failure: 'version_incomplete' }, null]);
 });
 
-// ------------------------------------------------------------------------------------------- a brief that waits for the pages of its document
+// ------------------------------------------------------------------------------------------- the brief of a page that others follow
 
-/** What a brief waits in these lessons: ten seconds for the next page, five minutes in all. */
-const BRIEF_WAIT_HERE = { quietMs: 10_000, longestMs: 300_000 };
+/** A page of the document `sourceDoc` sent alone: a version of its own, complete at once; `follows` where its sender said that others come after it. */
+const aPage = (p: Parameters<typeof job>[0], memory: number, sourceDoc: string, pageNumber: number, follows: boolean, content?: string) =>
+    ({ ...job(p, memory, content), page: { sourceDoc, pageNumber, version: null, closes: null, follows } });
 
-/** A page of the document `sourceDoc` sent alone: a version of its own, complete at once. */
-const aPage = (p: Parameters<typeof job>[0], memory: number, sourceDoc: string, pageNumber: number, content?: string) =>
-    ({ ...job(p, memory, content), page: { sourceDoc, pageNumber, version: null, closes: null } });
-
-/** The brief's job of a page's version, and what its row says of its wait: its state, its counts, its instant from T0 and whether it has waited. */
+/** The brief's job of a page's version: its state, its counts, its instant from T0, whether it has waited for a provider, and its outcome. */
 async function briefOf(j: Pick<NewIngestJob, 'jobId'>) {
     const jobId = (await stagesOf(j))[1]!;
-    const [row] = await s.sql<Array<{ state: string; attempts: number; deferrals: number; available_at: Date; waiting: boolean; outcome: unknown }>>`
-        SELECT state, attempts, deferrals, available_at, waiting_since IS NOT NULL AS waiting, outcome FROM core.ingest_jobs WHERE job_id = ${jobId}`;
-    return { jobId, state: row!.state, attempts: row!.attempts, deferrals: row!.deferrals, at: row!.available_at.getTime() - T0, waiting: row!.waiting, outcome: row!.outcome };
+    const [row] = await s.sql<Array<{ state: string; attempts: number; deferrals: number; available_at: Date; waited: boolean; outcome: unknown }>>`
+        SELECT state, attempts, deferrals, available_at, waiting_since IS NOT NULL AS waited, outcome FROM core.ingest_jobs WHERE job_id = ${jobId}`;
+    return { jobId, state: row!.state, attempts: row!.attempts, deferrals: row!.deferrals, at: row!.available_at.getTime() - T0, waited: row!.waited, outcome: row!.outcome };
 }
 
-/**
- * A page received at T0 + `at` on the server's clock too, by which the pace of a document's pages is read (documentStages.ts, briefWaiting): its version's first stage
- * enqueued at that instant, in the transaction that shows it to a worker.
- */
-const receiveAt = (page: NewIngestJob, at: number): Promise<void> => s.db.transaction(async (tx) => {
-    const instant = new Date(T0 + at);
-    await enqueueIngestJob(tx, page, instant);
-    await tx.execute(`UPDATE core.ingest_jobs SET enqueued_at = '${instant.toISOString()}' WHERE job_id = '${await firstStageOf(tx, page.jobId)}'`);
-});
-
 /** A page received at T0 + `at`, the worker's clock there too, and its version committed: its brief. */
-async function receivedAt(t: TestContext, w: { setNow(ms: number): void }, page: NewIngestJob, at: number) {
+async function committedAt(t: TestContext, w: { setNow(ms: number): void }, page: NewIngestJob, at: number) {
     w.setNow(at);
-    await receiveAt(page, at);
+    await enqueueIngestJob(s.db, page, new Date(T0 + at));
     await until(t, async () => (await stagesOf(page)).length >= 2, `the version of the page received at ${at} committed`);
     return briefOf(page);
 }
 
-/** `ms` more since a brief's document has been without one, on the server's clock, which counts its longest. */
-const waitedLonger = (jobId: string, ms: number) => s.sql`UPDATE core.ingest_jobs SET waiting_since = waiting_since - ${`${ms} milliseconds`}::interval WHERE job_id = ${jobId}`;
+/** A queued job's instant moved to T0 + `at` by hand, and the worker woken to read it: a job queued for later, whatever for. */
+const queuedFor = (jobId: string, at: number) => s.sql`
+    WITH moved AS (UPDATE core.ingest_jobs SET available_at = ${new Date(T0 + at).toISOString()}::timestamptz WHERE job_id = ${jobId} RETURNING 1)
+    SELECT pg_notify('core_ingest_jobs', '') FROM moved`;
 
-/** For how long, on that clock, the document of a brief has been without one: the count its row holds, in milliseconds. */
-const waitedOf = async (jobId: string): Promise<number> => (await s.sql<Array<{ ms: number }>>`
-    SELECT (EXTRACT(epoch FROM now() - waiting_since) * 1000)::float8 AS ms FROM core.ingest_jobs WHERE job_id = ${jobId}`)[0]!.ms;
-
-/** What became of a brief before the next page came: begun, put off, written at T0 + an instant, or begun and waiting for no page, as a whole version's. */
-type BriefLeft = 'under way' | 'put off' | 'a whole version\'s' | number;
-
-/** A brief's row as `left` says, by hand, no worker to touch it again: its count `waited` ms long. */
-const leaveBrief = (jobId: string, left: BriefLeft, waited = 0) => {
-    const [later, running, ended] = [new Date(T0 + 86_400_000).toISOString(), left === 'under way' || left === 'a whole version\'s', typeof left === 'number' ? new Date(T0 + left).toISOString() : null];
-    return s.sql`UPDATE core.ingest_jobs SET attempts = 1, state = ${running ? 'running' : ended === null ? 'queued' : 'succeeded'}, available_at = ${later}::timestamptz,
-        lease_id = CASE WHEN ${running} THEN gen_random_uuid() END, lease_expires_at = CASE WHEN ${running} THEN ${later}::timestamptz END,
-        finished_at = ${ended}::timestamptz, outcome = CASE WHEN ${ended !== null} THEN '{"written": 1}'::jsonb END,
-        waiting_since = CASE WHEN ${left !== 'a whole version\'s'} THEN now() - ${`${waited} milliseconds`}::interval END WHERE job_id = ${jobId}`;
-};
-
-/** A page received the next page's wait before it was, by the server's clock: no longer one that came a moment ago, whatever its version's first stage does. */
-const cameEarlier = (page: NewIngestJob) => s.sql`UPDATE core.ingest_jobs SET enqueued_at = enqueued_at - ${`${BRIEF_WAIT_HERE.quietMs} milliseconds`}::interval WHERE job_id = ${page.jobId}`;
-
-/** The worker of these lessons, started and idle, its models' answers with it. */
-async function waitingWorker(t: TestContext, given: Partial<IngestWorkerOptions> = {}) {
+/** The worker of these lessons, its models' answers with it, started `at` ms after T0 on both its clocks, and idle. */
+async function briefWorker(t: TestContext, given: Partial<IngestWorkerOptions> = {}, at = 0) {
     const models = answering();
-    const w = await worker(t, { briefWait: BRIEF_WAIT_HERE, models: { transport: models, lineup: TEST_LINEUP, requests: CACHE_ON_NO_FAST }, ...given });
+    const w = await worker(t, { models: { transport: models, lineup: TEST_LINEUP, requests: CACHE_ON_NO_FAST }, ...given });
+    w.setNow(at);
     await w.worker.start();
     await until(t, () => w.timer.armings() === 2, 'the worker idle after its start');
-    /** The worker's clock at T0 + `ms`, and the timer fired, once the worker armed it for a brief that waits: before that a pass still under way would claim the brief itself. */
-    const firedAt = async (ms: number) => {
-        await until(t, () => w.timer.armed().some((delay) => delay <= BRIEF_WAIT_HERE.quietMs), 'a timer armed for a brief that waits');
-        w.setNow(ms);
-        w.timer.fireUpTo(BRIEF_WAIT_HERE.quietMs);
-    };
-    return { ...w, models, briefs: () => callsOf(models, BRIEF_CALLER), firedAt };
+    return { ...w, models, briefs: () => callsOf(models, BRIEF_CALLER) };
 }
 
-// @lesson -- red with the brief of a page sent alone due at its first stage's commit (stageOne.ts, briefWait): written for a version the next page
-// replaces a moment later. And red with the timer's firing for it bringing the recovery (ingestWorker.ts, armAt, passAlone): every page sent alone
-// then brought the worker's sweeps with it, a stage past its retention deleted at once.
-test('@lesson the brief after a page sent alone waits for the next page of its document: queued, its wait no attempt and no deferral, begun at its instant and not a millisecond before, by a pass with no recovery', WAITS, async (t) => {
+/** A stage finished two days ago, past its retention, which the next recovery's sweep deletes; and how many such are there. */
+const pastRetention = (p: Parameters<typeof handWrittenStages>[0]) => ({
+    write: (prefix: string) => handWrittenStages(p).finished(prefix, 1, T0 - 2 * 86_400_000, T0 - 2 * 86_400_000),
+    left: async () => (await s.sql`SELECT 1 FROM core.ingest_jobs WHERE finished_at < ${new Date(T0 - 86_400_000).toISOString()}::timestamptz`).length,
+});
+
+// @lesson -- red with the brief due at its first stage's commit whatever its page said (stageOne.ts, follows; documentStages.ts, enqueueNext): begun for a version that the next
+// page replaces a moment later. Red with the wait counted as a provider's (waiting_since stamped as it is queued): its week began five minutes early. And red with the timer's
+// firing for it bringing the recovery (ingestWorker.ts, armAt, passAlone): the worker's sweeps came with each brief that had waited.
+test('@lesson the brief of a page that others follow is queued for five minutes later: no attempt, no deferral and no provider\'s wait counted, begun at its instant and not a millisecond before, by a pass with no recovery', WAITS, async (t) => {
     await emptyQueue();
     const p = await project();
-    const w = await waitingWorker(t);
-    const page = aPage(p, 4800, `pdf_${'48'.repeat(8)}`, 1);
-    await enqueueIngestJob(s.db, page, new Date(T0));
+    const w = await briefWorker(t);
+    const page = aPage(p, 4800, `pdf_${'48'.repeat(8)}`, 1, true);
+    const { jobId: brief, ...waiting } = await committedAt(t, w, page, 0);
+    assert.deepEqual(waiting, { state: 'queued', attempts: 0, deferrals: 0, at: 300_000, waited: false, outcome: null });
     await w.ended(1);
-    const { jobId: brief, ...waiting } = await briefOf(page);
-    assert.deepEqual(waiting, { state: 'queued', attempts: 0, deferrals: 0, at: 10_000, waiting: true, outcome: null });
-    await until(t, () => w.timer.armed().includes(10_000), 'a timer armed for the brief\'s wait');
-    // A stage finished two days ago, past its retention: the next recovery's sweep deletes it.
-    await handWrittenStages(p).finished('past', 1, T0 - 2 * 86_400_000, T0 - 2 * 86_400_000);
-    const past = async () => (await s.sql`SELECT 1 FROM core.ingest_jobs WHERE finished_at < ${new Date(T0 - 86_400_000).toISOString()}::timestamptz`).length;
-    await w.firedAt(9_999);
+    // Its instant brought before the worker's first recovery, so that the two firings are told apart.
+    await queuedFor(brief, 10_000);
+    await until(t, () => w.timer.armed().includes(10_000), 'a timer armed for the brief');
+    const past = pastRetention(p);
+    await past.write('past');
+    w.setNow(9_999);
+    w.timer.fireUpTo(10_000);
     await until(t, () => w.timer.armed().includes(1), 'nothing claimed a millisecond before');
     assert.deepEqual([w.endings.length, w.briefs()], [1, 0]);
-    await w.firedAt(10_000);
+    w.setNow(10_000);
+    w.timer.fireUpTo(1);
     await w.ended(3);
     assert.deepEqual(w.endings.slice(1).map(({ jobId, attempt, state }) => [jobId === brief, attempt, state]), [[true, 1, 'succeeded'], [false, 1, 'succeeded']], 'its brief, then its records at once');
-    assert.deepEqual([w.briefs(), await past()], [1, 1], 'no recovery came with the brief');
-    // The recovery at its own deadline, an interval past the start: a pass alone that a wake left armed fired first, for it looks at the queue and no more.
-    await until(t, () => { w.timer.fireUpTo(BRIEF_WAIT_HERE.quietMs); return w.timer.armed().includes(290_000); }, 'the timer armed for the recovery');
-    assert.equal(await past(), 1);
+    assert.deepEqual([w.briefs(), await past.left()], [1, 1], 'no recovery came with the brief');
+    // The recovery at its own deadline, an interval past the start: a pass alone that a wake left armed fires first, for it looks at the queue and no more.
+    await until(t, () => { w.timer.fireUpTo(10_000); return w.timer.armed().includes(290_000); }, 'the timer armed for the recovery');
+    assert.equal(await past.left(), 1);
     w.setNow(300_000);
     w.timer.fireUpTo(290_000);
-    await until(t, async () => await past() === 0, 'the recovery\'s sweep');
+    await until(t, async () => await past.left() === 0, 'the recovery\'s sweep');
 });
 
-// @lesson -- red with the wait taken out (stageOne.ts): five briefs begun, four for versions gone.
-test('@lesson pages sent one after another have one brief, the last version\'s: each earlier one\'s ends for a version replaced, no model called', WAITS, async (t) => {
+// @lesson -- red with the brief that waited left where it was at the next version's commit (documentStages.ts, enqueueNext, brief_ended): a document had as many waiting as its
+// pages, each to wake the worker for a version gone. Red with the last page's brief put off as the others' are (stageOne.ts, follows).
+test('@lesson the pages of one sending have one brief, due as the last one\'s version is committed: each page\'s commit ends the brief that waited for it, as its own attempt would have, no model called', WAITS, async (t) => {
     await emptyQueue();
     const p = await project();
-    const w = await waitingWorker(t);
+    const w = await briefWorker(t);
     const sourceDoc = `pdf_${'49'.repeat(8)}`;
+    const waiting = async () => (await s.sql<Array<{ n: number }>>`SELECT count(*)::int AS n FROM core.ingest_jobs WHERE stage = 2 AND state = 'queued'`)[0]!.n;
     const pages: NewIngestJob[] = [];
-    for (const [n, at] of [0, 4_000, 8_000, 12_000, 16_000].entries()) {
-        w.setNow(at);
-        const page = aPage(p, 4810 + n, sourceDoc, n + 1);
+    for (const n of [1, 2, 3, 4]) {
+        const page = aPage(p, 4810 + n, sourceDoc, n, true);
         pages.push(page);
-        await enqueueIngestJob(s.db, page, new Date(T0 + at));
-        await until(t, async () => (await stagesOf(page)).length === 2, `page ${n + 1}'s version committed`);
+        assert.equal((await committedAt(t, w, page, n * 4_000)).at, n * 4_000 + 300_000);
+        assert.equal(await waiting(), 1, `one brief waits after page ${n}`);
     }
-    assert.equal(w.briefs(), 0, 'none begun while the pages come');
-    for (const at of [18_000, 22_000, 26_000]) await w.firedAt(at);
-    // Five first stages, five briefs' jobs and one version's records.
-    await w.ended(11);
-    assert.equal(w.briefs(), 1);
-    const outcomes = [];
-    for (const page of pages) outcomes.push((await briefOf(page)).outcome);
-    const left = { written: 0, unchanged: 'older_version' };
-    assert.deepEqual(outcomes, [left, left, left, left, { written: 1 }]);
+    const last = aPage(p, 4815, sourceDoc, 5, false);
+    assert.equal((await committedAt(t, w, last, 20_000)).at, 20_000);
+    // Five first stages, one brief and one version's records: no attempt of another brief.
+    await w.ended(7);
+    assert.deepEqual([w.endings.length, w.briefs(), await waiting()], [7, 1, 0]);
+    for (const page of pages) {
+        const { state, attempts, deferrals, waited, outcome } = await briefOf(page);
+        assert.deepEqual([state, attempts, deferrals, waited, outcome], ['succeeded', 1, 0, false, { written: 0, unchanged: 'older_version' }]);
+    }
+    assert.deepEqual((await briefOf(last)).outcome, { written: 1 });
 });
 
-// What the core knows comes before any time. @lesson -- red with the newer version received not read at the brief's start (stageTwo.ts, newerToCome), and with its
-// first stage under way not looked for, but its page alone, come longer ago than the wait: a brief written for a version whose replacement was in flight. Red with the
-// job put back by a deferral (ingestJobs.ts, waitOrEnd, unbegun): a quota met later would wait twice as long.
-test('@lesson a brief due while the first stage of a newer page is still to run is not begun: handed back uncounted, and ended for a version gone once that stage commits', WAITS, async (t) => {
+// @lesson -- red with any term of what a next version's commit ends taken out (documentStages.ts, enqueueNext, brief_ended): a brief under way was ended beneath its attempt, its lease
+// left on a finished row; one put back after a provider's answer, or due already, was ended before the claim that every other brief of a version gone is ended by.
+test('@lesson the next page\'s commit ends a brief that waited for it and no other: one under way, put back after a failure or a refusal, or due, is left to its own attempt', WAITS, async (t) => {
     await emptyQueue();
     const p = await project();
-    const gated = gatedEmbeddings();
-    const w = await waitingWorker(t, { embeddings: { transport: gated.transport, embeddingModelName: 'text-embedding-3-large' } });
-    const sourceDoc = `pdf_${'50'.repeat(8)}`;
-    const first = aPage(p, 4820, sourceDoc, 1);
-    await enqueueIngestJob(s.db, first, new Date(T0));
-    await w.ended(1);
-    w.setNow(4_000);
-    const second = aPage(p, 4821, sourceDoc, 2, `Met ${PERSON} as SLOW yesterday.`);
-    await enqueueIngestJob(s.db, second, new Date(T0 + 4_000));
-    await until(t, () => gated.gateOf('SLOW').arrived === 1, 'the second page\'s first stage in flight');
-    await cameEarlier(second);
-    const { jobId } = await briefOf(first);
-    await w.firedAt(10_000);
-    await w.ended(2);
-    assert.deepEqual(w.endings[1], { jobId, attempt: 1, state: 'released' });
-    assert.deepEqual(await briefOf(first), { jobId, state: 'queued', attempts: 0, deferrals: 0, at: 20_000, waiting: true, outcome: null });
-    assert.equal(w.briefs(), 0);
-    gated.gateOf('SLOW').open();
-    await w.ended(3);
-    // The second's brief goes on with the first's count, ten seconds from its own commit.
-    const [{ same }] = await s.sql<Array<{ same: boolean }>>`SELECT count(DISTINCT waiting_since) = 1 AS same FROM core.ingest_jobs WHERE job_id IN (${jobId}, ${(await briefOf(second)).jobId})`;
-    assert.deepEqual([same, (await briefOf(second)).at], [true, 20_000]);
-    await w.firedAt(20_000);
-    await w.ended(6);
-    assert.deepEqual([(await briefOf(first)).outcome, (await briefOf(second)).outcome, w.briefs()], [{ written: 0, unchanged: 'older_version' }, { written: 1 }, 1]);
+    const w = await briefWorker(t);
+    const later = new Date(T0 + 86_400_000).toISOString();
+    for (const [n, [what, left]] of ([
+        ['under way', { state: 'running', attempts: 1, deferrals: 0 }], ['put back after a failure', { state: 'queued', attempts: 1, deferrals: 0 }],
+        ['put back after a refusal', { state: 'queued', attempts: 0, deferrals: 1 }],
+    ] as const).entries()) {
+        const sourceDoc = `pdf_${(0xa0 + n).toString(16).repeat(8)}`;
+        const first = aPage(p, 4820 + 2 * n, sourceDoc, 1, true);
+        const { jobId } = await committedAt(t, w, first, 0);
+        await s.sql`UPDATE core.ingest_jobs SET state = ${left.state}, attempts = ${left.attempts}, deferrals = ${left.deferrals}, available_at = ${later}::timestamptz,
+            lease_id = CASE WHEN ${left.state === 'running'} THEN gen_random_uuid() END, lease_expires_at = CASE WHEN ${left.state === 'running'} THEN ${later}::timestamptz END WHERE job_id = ${jobId}`;
+        await committedAt(t, w, aPage(p, 4821 + 2 * n, sourceDoc, 2, false), 0);
+        const { state, attempts, deferrals, outcome } = await briefOf(first);
+        assert.deepEqual({ state, attempts, deferrals, outcome }, { ...left, outcome: null }, what);
+    }
+    // One due by the clock of the next version's commit, which no claim has taken: this worker's attempt ends it, and tells it.
+    const sourceDoc = `pdf_${'a5'.repeat(8)}`;
+    const due = aPage(p, 4828, sourceDoc, 1, true);
+    const { jobId } = await committedAt(t, w, due, 0);
+    await s.sql`UPDATE core.ingest_jobs SET available_at = ${new Date(T0).toISOString()}::timestamptz WHERE job_id = ${jobId}`;
+    await enqueueIngestJob(s.db, aPage(p, 4829, sourceDoc, 2, false), new Date(T0 - 1));
+    await until(t, () => w.endings.some((ended) => ended.jobId === jobId), 'its own attempt ended');
+    assert.equal((await briefOf(due)).state, 'succeeded');
 });
 
-// The version a reader goes on reading has its brief whatever became of the newer one. @lesson -- red with a brief put off for as long as a newer version was
-// received (documentStages.ts, newerToCome, its first stage's state; its open version's last page): it never came.
-test('@lesson a newer version that is never committed takes no brief from the one before it: its first stage failed for good, or its pages stopped half way', WAITS, async (t) => {
+// @lesson -- red with the word of any page read as its version's (stageOne.ts, follows, the version compared): a last page whose version committed before that of the page before
+// it, and took that page in, had its brief five minutes on.
+test('@lesson a page of an earlier version said that others follow it: of the version that takes it in, the last page\'s, it says nothing, and its brief is due at once', WAITS, async (t) => {
+    await emptyQueue();
+    const p = await project();
+    const w = await briefWorker(t);
+    const sourceDoc = `pdf_${'4a'.repeat(8)}`;
+    const [before, last] = [aPage(p, 4831, sourceDoc, 1, true), aPage(p, 4832, sourceDoc, 2, false)];
+    // The first page's first stage is due a second after the last page's, which commits first.
+    await s.db.transaction(async (tx) => {
+        await enqueueIngestJob(tx, before, new Date(T0 + 1_000));
+        await enqueueIngestJob(tx, last, new Date(T0));
+    });
+    await w.ended(3);
+    assert.deepEqual([(await jobRow(before.jobId))!.outcome, (await briefOf(last)).at, (await briefOf(last)).outcome], [{ written: 1 }, 0, { written: 1 }]);
+});
+
+// The version a reader goes on reading has its brief whatever became of the page after it.
+// @lesson -- red with a next page received, not committed, ending the brief that waited (documentStages.ts, enqueueNext): the version read had none.
+test('@lesson where the next page\'s first stage fails for good the brief of the version read is begun once its five minutes have passed', WAITS, async (t) => {
     await emptyQueue();
     const p = await project();
     let refused = false;
     const embeddings = embeddingsOf(() => (refused ? { misconfigured: '401: the key refused' } : { embed: true }));
-    const w = await waitingWorker(t, { embeddings: { transport: embeddings, embeddingModelName: 'text-embedding-3-large' } });
-    // The newer version's first stage failed for good.
-    const failing = `pdf_${'51'.repeat(8)}`;
-    const read = aPage(p, 4830, failing, 1);
-    await enqueueIngestJob(s.db, read, new Date(T0));
-    await w.ended(1);
+    const w = await briefWorker(t, { embeddings: { transport: embeddings, embeddingModelName: 'text-embedding-3-large' } });
+    const sourceDoc = `pdf_${'51'.repeat(8)}`;
+    const read = aPage(p, 4840, sourceDoc, 1, true);
+    await committedAt(t, w, read, 0);
     refused = true;
-    await enqueueIngestJob(s.db, aPage(p, 4831, failing, 2, `Met ${PERSON} again, as never before.`), new Date(T0));
+    await enqueueIngestJob(s.db, aPage(p, 4841, sourceDoc, 2, true, `Met ${PERSON} again, as never before.`), new Date(T0));
     await w.ended(2);
     assert.equal(w.endings[1]!.state, 'failed', 'the control');
-    refused = false;
-    await w.firedAt(10_000);
+    w.setNow(300_000);
+    w.timer.fireUpTo(300_000);
     await w.ended(4);
     assert.deepEqual([(await briefOf(read)).outcome, w.briefs()], [{ written: 1 }, 1]);
-    // The newer one sent whole, one page of its two come: waited for while its pages come, and no longer.
-    const open = `pdf_${'52'.repeat(8)}`;
-    const before = aPage(p, 4832, open, 1);
-    await enqueueIngestJob(s.db, before, new Date(T0 + 10_000));
-    await w.ended(5);
-    const half = { ...job(p, 4833), page: { sourceDoc: open, pageNumber: 1, version: { id: '52'.repeat(16), pages: '1-2' }, closes: null } };
-    await enqueueIngestJob(s.db, half, new Date(T0 + 10_000));
-    await w.firedAt(20_000);
-    await w.ended(6);
-    assert.deepEqual([w.endings[5]!.state, (await briefOf(before)).at, w.briefs()], ['released', 30_000, 1], 'a page of it came a moment ago');
-    await cameEarlier(half);
-    await w.firedAt(30_000);
-    await w.ended(8);
-    assert.deepEqual([(await briefOf(before)).outcome, w.briefs(), (await jobRow(half.jobId)).state], [{ written: 1 }, 2, 'held'], 'the version open still, and the one before it briefed');
 });
 
-// Pages that never stop. @lesson -- red with no end to the wait (documentStages.ts, briefWaiting, longestMs): a document that gains a page every few seconds never
-// had a brief; red with every brief after that end begun at once; and red with a newer page putting off the brief that the end brought (newerToCome, longestMs):
-// where pages come quicker than their own first stages, none was ever begun.
-test('@lesson pages that go on coming bring a brief once the document has been without one for the longest: at the next version\'s commit, though a newer page is on its way; and the one after it waits anew', WAITS, async (t) => {
+// @lesson -- red with the wait kept in the worker's memory: one that ended took it with it, and the brief waited for another page. And red with a worker's start not taken as its
+// last recovery (ingestWorker.ts, start, recoveredOn): started long after its clock did, it brought a recovery and its sweeps with the brief.
+test('@lesson a worker that ends while a brief waits leaves it to the next, which begins it at its instant, by a pass with no recovery', WAITS, async (t) => {
     await emptyQueue();
     const p = await project();
-    const gated = gatedEmbeddings();
-    const w = await waitingWorker(t, { embeddings: { transport: gated.transport, embeddingModelName: 'text-embedding-3-large' } });
-    const sourceDoc = `pdf_${'53'.repeat(8)}`;
-    const [first, second, third] = [aPage(p, 4841, sourceDoc, 1), aPage(p, 4842, sourceDoc, 2, `Met ${PERSON} as LATE yesterday.`), aPage(p, 4843, sourceDoc, 3)];
-    const brief = (await receivedAt(t, w, first, 0)).jobId;
-    // Before the longest has passed a newer page on its way puts the brief off; from then on neither that nor the next version's own wait does.
-    w.setNow(1_000);
-    await receiveAt(second, 1_000);
-    await until(t, () => gated.gateOf('LATE').arrived === 1, 'a newer page\'s first stage in flight');
-    await waitedLonger(brief, 240_000);
-    await w.firedAt(10_000);
-    await until(t, () => w.endings.some((ended) => ended.jobId === brief), 'the first\'s brief put off');
-    assert.deepEqual([(await briefOf(first)).at, w.briefs()], [20_000, 0]);
-    await waitedLonger(brief, 60_000);
-    await w.firedAt(20_000);
-    await until(t, async () => (await briefOf(first)).state === 'succeeded', 'the first\'s brief written');
-    assert.equal(w.briefs(), 1);
-    gated.openAll();
-    await until(t, async () => (await stagesOf(second)).length === 2, 'the newer page\'s version committed');
-    const next = await briefOf(second);
-    assert.deepEqual([next.at, await waitedOf(next.jobId) < 60_000], [30_000, true], 'the wait begun anew');
-    // The longest past as the next page's version is committed.
-    await waitedLonger(next.jobId, 300_000);
-    assert.equal((await receivedAt(t, w, third, 21_000)).at, 21_000);
-    await until(t, async () => (await briefOf(third)).state === 'succeeded', 'its brief written');
-    assert.equal(w.briefs(), 2);
-});
-
-// @lesson -- red with the count begun anew by a brief that was put off, or begun and lost (documentStages.ts, briefWaiting, since): a document whose briefs were lost one after
-// the other never came to its longest. Red with it kept past a brief written, or past the one that its end brought: each brief after it was due at once. And red with it
-// carried from days back: a job's horizon counts from it too, and the brief of a page that came near the end of a quota's week failed with the one before it.
-test('@lesson the longest is counted through the briefs that a next page put off or lost, no further back than itself, and anew once one was written or was begun at its end', WAITS, async (t) => {
-    await emptyQueue();
-    const p = await project();
-    const w = await waitingWorker(t);
-    const cases: ReadonlyArray<readonly [what: string, left: BriefLeft, waited: number, counted: number]> = [
-        ['put off', 'put off', 200_000, 200_000], ['put off for six days, a quota spent', 'put off', 518_400_000, 300_000], ['begun, and lost', 'under way', 200_000, 200_000],
-        ['begun at the longest\'s end, and lost', 'under way', 300_000, 0], ['written', 500, 200_000, 0], ['a whole version\'s', 'a whole version\'s', 0, 0],
-    ];
-    for (const [n, [what, left, waited, counted]] of cases.entries()) {
-        const sourceDoc = `pdf_${(0xc0 + n).toString(16).repeat(8)}`;
-        await leaveBrief((await receivedAt(t, w, aPage(p, 5101 + 2 * n, sourceDoc, 1), 0)).jobId, left, waited);
-        const now = await waitedOf((await receivedAt(t, w, aPage(p, 5102 + 2 * n, sourceDoc, 2), 1_000)).jobId);
-        assert.ok(now >= counted && now < counted + 60_000, `${what}: ${now} ms`);
-    }
-});
-
-// How the pages came, by their receipts. @lesson -- red with any of the bounds asked otherwise (documentStages.ts, briefWaiting: slow, running, finished_at): pages slower
-// than the wait, one after the other or by turns, lost each brief that waited for the next, where each that began at its commit had been written; and pages that
-// came quickly, or after a long rest, began one each, lost to the next.
-test('@lesson a brief is due at its version\'s commit where one of the last two pages came the wait or more after the one before it and the brief before it is lost, or ended a moment ago; else it waits', WAITS, async (t) => {
-    await emptyQueue();
-    const p = await project();
-    const w = await waitingWorker(t);
-    const cases: ReadonlyArray<readonly [what: string, pages: readonly [number, number, number], left: BriefLeft, waits: number]> = [
-        ['each a millisecond sooner than the wait', [0, 9_999, 19_998], 'under way', 10_000],
-        ['the last page the wait after the one before it', [0, 1_000, 11_000], 'under way', 0],
-        ['the page before the last so', [0, 10_000, 11_000], 'under way', 0],
-        ['one so, the brief before ended less than the wait ago', [0, 1_000, 21_000], 11_001, 0],
-        ['one so, that brief ended the wait ago', [0, 1_000, 21_000], 11_000, 10_000],
-        ['both so, that brief ended less than the longest ago', [0, 10_000, 410_000], 110_001, 0],
-        ['both so, that brief ended the longest ago', [0, 10_000, 410_000], 110_000, 10_000],
-        ['both so, that brief put off, and none lost', [0, 10_000, 20_000], 'put off', 10_000],
-        ['both so, that brief a whole version\'s', [0, 10_000, 20_000], 'a whole version\'s', 10_000],
-    ];
-    for (const [n, [what, at, left, waits]] of cases.entries()) {
-        const sourceDoc = `pdf_${(0xb0 + n).toString(16).repeat(8)}`;
-        const came = (k: 1 | 2 | 3) => receivedAt(t, w, aPage(p, 5000 + 3 * n + k, sourceDoc, k), at[k - 1]!);
-        await leaveBrief((await came(1)).jobId, -86_400_000);
-        await leaveBrief((await came(2)).jobId, left);
-        assert.equal((await came(3)).at - at[2], waits, what);
-    }
-});
-
-// @lesson -- red with the pages' pace read off the versions committed (documentStages.ts, briefWaiting, the version before): a page refused between two others made them
-// look slow, and the next one, a second later, threw their brief away.
-test('@lesson a page whose own version is never committed is a page that came: the two around it are no slower for it', WAITS, async (t) => {
-    await emptyQueue();
-    const p = await project();
-    let refused = false;
-    const embeddings = embeddingsOf(() => (refused ? { misconfigured: '401: the key refused' } : { embed: true }));
-    const w = await waitingWorker(t, { embeddings: { transport: embeddings, embeddingModelName: 'text-embedding-3-large' } });
-    const sourceDoc = `pdf_${'5d'.repeat(8)}`;
-    const between = aPage(p, 4911, sourceDoc, 2, `Met ${PERSON} again, as never before.`);
-    await leaveBrief((await receivedAt(t, w, aPage(p, 4910, sourceDoc, 1), 0)).jobId, 'under way');
-    refused = true;
-    w.setNow(6_000);
-    await receiveAt(between, 6_000);
-    await until(t, async () => (await jobRow(await stageOf(between)))!.state === 'failed', 'the page between refused');
-    refused = false;
-    assert.equal((await receivedAt(t, w, aPage(p, 4912, sourceDoc, 3), 12_000)).at, 22_000);
-});
-
-// Pages slower than the wait, and faster than the wait and a brief together: each brief that waited would be begun, and lost with its version. @lesson -- red with
-// the brief after one that was lost waiting too (documentStages.ts, briefWaiting, running): none was ever written, where each was with no wait. And red with the wait
-// begun anew after each one that was written (finished_at): one brief in two was lost.
-test('@lesson pages that come more slowly than the wait lose the first brief alone: each one after it is begun at its version\'s commit, and written; after a rest a page waits again', WAITS, async (t) => {
-    await emptyQueue();
-    const p = await project();
-    const base = answering();
-    const held: Array<() => void> = [];
-    let holding = true;
-    const transport: typeof base = {
-        attempts: base.attempts,
-        chat: async (request, options) => {
-            if (holding && options.caller.startsWith(BRIEF_CALLER)) await new Promise<void>((resolve) => { held.push(resolve); });
-            return base.chat(request, options);
-        },
-    };
-    // Places for two briefs at once, as the masker declares them.
-    const w = await waitingWorker(t, { masker: { ...stagesMasker(), places: () => 4 }, models: { transport, lineup: TEST_LINEUP, requests: CACHE_ON_NO_FAST } });
-    const sourceDoc = `pdf_${'54'.repeat(8)}`;
-    const [first, second, third, fourth] = [aPage(p, 4851, sourceDoc, 1), aPage(p, 4852, sourceDoc, 2), aPage(p, 4853, sourceDoc, 3), aPage(p, 4854, sourceDoc, 4)];
-    assert.equal((await receivedAt(t, w, first, 0)).at, 10_000);
-    await w.firedAt(10_000);
-    await until(t, () => held.length === 1, 'the first\'s brief under way');
-    assert.equal((await receivedAt(t, w, second, 12_000)).at, 12_000);
-    // A brief takes eleven seconds here, and a page comes every twelve.
-    await until(t, () => held.length === 2, 'the second\'s brief under way');
-    w.setNow(23_000);
-    holding = false;
-    for (const answer of held) answer();
-    // Two first stages, two briefs' jobs, the second's records.
-    await w.ended(5);
-    assert.deepEqual([(await briefOf(first)).outcome, (await briefOf(second)).outcome], [{ written: 0, unchanged: 'older_version' }, { written: 1 }]);
-    assert.equal((await receivedAt(t, w, third, 24_000)).at, 24_000);
-    await w.ended(8);
-    assert.deepEqual((await briefOf(third)).outcome, { written: 1 });
-    assert.equal((await receivedAt(t, w, fourth, 324_000)).at, 334_000, 'the longest after that brief\'s end');
-});
-
-// @lesson -- red with a brief waiting whatever its version is (stageOne.ts, alone): each of these waited for a page none was to send.
-test('@lesson where no page is to come nothing waits: a version sent whole, a memory, a connector\'s item; the brief of each at once', WAITS, async (t) => {
-    await emptyQueue();
-    const p = await project();
-    const w = await waitingWorker(t);
-    const whole = `pdf_${'55'.repeat(8)}`;
-    const version = { id: '55'.repeat(16), pages: '1-2' };
-    const writes = [
-        job(p, 4860),
-        { ...job(p, 4861), item: { source: 'connector-test', externalId: 'item-4861' } },
-        { ...job(p, 4862), page: { sourceDoc: whole, pageNumber: 1, version, closes: null } },
-        { ...job(p, 4863), page: { sourceDoc: whole, pageNumber: 2, version, closes: null } },
-    ];
-    for (const write of writes) await enqueueIngestJob(s.db, write, new Date(T0));
-    // Three versions, each its passages, its brief and its records, and no timer fired.
-    await w.ended(9);
-    for (const write of [writes[0]!, writes[1]!, writes[3]!]) {
-        const brief = await briefOf(write);
-        assert.deepEqual([brief.at, brief.waiting, brief.outcome], [0, false, { written: 1 }]);
-    }
-    assert.equal(w.briefs(), 3);
-});
-
-// @lesson -- red with the wait kept in the worker's memory: one that ended took it with it, and the brief waited for another page.
-test('@lesson a worker that ends while a brief waits leaves it to the next, which begins it at its instant', WAITS, async (t) => {
-    await emptyQueue();
-    const p = await project();
-    const w = await waitingWorker(t);
-    const page = aPage(p, 4870, `pdf_${'56'.repeat(8)}`, 1);
-    await enqueueIngestJob(s.db, page, new Date(T0));
+    const w = await briefWorker(t);
+    const page = aPage(p, 4870, `pdf_${'56'.repeat(8)}`, 1, true);
+    const waiting = await committedAt(t, w, page, 0);
     await w.ended(1);
-    const waiting = await briefOf(page);
     await w.worker.close({ drainMs: 1 });
     assert.deepEqual(await briefOf(page), waiting, 'as it waited');
-    const next = await waitingWorker(t);
+    const past = pastRetention(p);
+    await past.write('before the next worker');
+    const next = await briefWorker(t, {}, 290_000);
     assert.ok(next.timer.armed().includes(10_000), JSON.stringify(next.timer.armed()));
-    await next.firedAt(10_000);
+    next.setNow(300_000);
+    next.timer.fireUpTo(10_000);
     await next.ended(2);
-    assert.deepEqual([(await briefOf(page)).outcome, next.briefs(), w.briefs()], [{ written: 1 }, 1, 0]);
-});
-
-// @lesson -- red with a newer page's first stage counted while it runs alone (documentStages.ts, newerToCome, queued): between two tries of it the brief of the version
-// it is to replace was begun.
-test('@lesson a brief due while the first stage of a newer page waits for its next try is not begun: the page was received, and its version may still be committed', WAITS, async (t) => {
-    await emptyQueue();
-    const p = await project();
-    let limited = false;
-    const embeddings = embeddingsOf(() => (limited ? { limited: 60_000 } : { embed: true }));
-    const w = await waitingWorker(t, { embeddings: { transport: embeddings, embeddingModelName: 'text-embedding-3-large' } });
-    const sourceDoc = `pdf_${'59'.repeat(8)}`;
-    const first = aPage(p, 4890, sourceDoc, 1);
-    await enqueueIngestJob(s.db, first, new Date(T0));
-    await w.ended(1);
-    limited = true;
-    w.setNow(4_000);
-    const second = aPage(p, 4891, sourceDoc, 2, `Met ${PERSON} again, a page later.`);
-    await enqueueIngestJob(s.db, second, new Date(T0 + 4_000));
-    await w.ended(2);
-    const row = await jobRow(await stageOf(second));
-    assert.deepEqual([w.endings[1]!.state, row!.state, row!.available_at.getTime()], ['retried', 'queued', T0 + 64_000], 'the control: queued for a minute later');
-    await cameEarlier(second);
-    limited = false;
-    await w.firedAt(10_000);
-    await w.ended(3);
-    assert.deepEqual([w.endings[2]!.state, (await briefOf(first)).at, w.briefs()], ['released', 20_000, 0]);
-    // The next try commits the second page's version: its brief alone is written.
-    await w.firedAt(64_000);
-    await until(t, async () => (await stagesOf(second)).length === 2, 'the second page\'s version committed');
-    await w.firedAt(74_000);
-    await until(t, async () => (await briefOf(first)).state === 'succeeded' && (await briefOf(second)).state === 'succeeded', 'the two briefs ended');
-    assert.deepEqual([(await briefOf(first)).outcome, (await briefOf(second)).outcome, w.briefs()], [{ written: 0, unchanged: 'older_version' }, { written: 1 }, 1]);
-});
-
-// @lesson -- red with an older version's first stage taken for a newer one's (documentStages.ts, newerToCome, the versions compared): the brief of the version that readers
-// read was put off for a page it holds already.
-test('@lesson an older page\'s first stage still to run holds no brief back: the version read holds its page, and the newer one received was not committed', WAITS, async (t) => {
-    await emptyQueue();
-    const p = await project();
-    let how: EmbeddingOutcome = { limited: 600_000 };
-    const embeddings = embeddingsOf(() => how);
-    const w = await waitingWorker(t, { embeddings: { transport: embeddings, embeddingModelName: 'text-embedding-3-large' } });
-    const sourceDoc = `pdf_${'5a'.repeat(8)}`;
-    const older = aPage(p, 4892, sourceDoc, 1);
-    await enqueueIngestJob(s.db, older, new Date(T0));
-    await w.ended(1);
-    how = { embed: true };
-    const read = aPage(p, 4893, sourceDoc, 2, `Met ${PERSON} again, a page later.`);
-    await enqueueIngestJob(s.db, read, new Date(T0));
-    await w.ended(2);
-    how = { misconfigured: '401: the key refused' };
-    await enqueueIngestJob(s.db, aPage(p, 4894, sourceDoc, 3, `Met ${PERSON} for the last time.`), new Date(T0));
-    await w.ended(3);
-    how = { embed: true };
-    assert.deepEqual([w.endings.map(({ state }) => state), (await jobRow(await stageOf(older)))!.state], [['retried', 'succeeded', 'failed'], 'queued'], 'the control');
-    await w.firedAt(10_000);
-    await until(t, async () => (await briefOf(read)).state !== 'queued' || w.endings.length > 3, 'the brief claimed');
-    await w.ended(5);
-    assert.deepEqual([(await briefOf(read)).outcome, w.briefs()], [{ written: 1 }, 1]);
-});
-
-// @lesson -- red with the wait of a brief that ended carried on by the next (documentStages.ts, briefWaiting, finished): a page that came an hour after had its brief at once,
-// thrown away with the next page. And red with the longest wait read off another brief of the document (newerToCome, its own job): a document of one brief that waited
-// its longest put off none after it.
-test('@lesson a page that comes after the brief before it was written waits anew, from its own version\'s commit, and a newer page received puts it off as it does a first one', WAITS, async (t) => {
-    await emptyQueue();
-    const p = await project();
-    const gated = gatedEmbeddings();
-    const w = await waitingWorker(t, { embeddings: { transport: gated.transport, embeddingModelName: 'text-embedding-3-large' } });
-    const sourceDoc = `pdf_${'5b'.repeat(8)}`;
-    const [first, second, third] = [aPage(p, 4895, sourceDoc, 1), aPage(p, 4896, sourceDoc, 2), aPage(p, 4897, sourceDoc, 3, `Met ${PERSON} as THIRD yesterday.`)];
-    await waitedLonger((await receivedAt(t, w, first, 0)).jobId, 300_000);
-    await w.firedAt(10_000);
-    await w.ended(3);
-    assert.deepEqual([(await briefOf(first)).outcome, w.briefs()], [{ written: 1 }, 1], 'the control: written, its wait at its longest');
-    const waiting = await receivedAt(t, w, second, 60_000);
-    assert.deepEqual([waiting.at, await waitedOf(waiting.jobId) < 60_000], [70_000, true], 'since its own version\'s commit');
-    await enqueueIngestJob(s.db, third, new Date(T0 + 60_000));
-    await until(t, () => gated.gateOf('THIRD').arrived === 1, 'the third page\'s first stage in flight');
-    await w.firedAt(70_000);
-    await w.ended(5);
-    assert.deepEqual([w.endings[4]!.state, w.briefs()], ['released', 1]);
-    gated.openAll();
-});
-
-// @lesson -- red with every brief after one that was lost due at once (documentStages.ts, briefWaiting, slow): the pages of a burst after two slow ones had a brief each,
-// each thrown away with the next page.
-test('@lesson pages that come quickly after slow ones begin two briefs more at the most, and then wait', WAITS, async (t) => {
-    await emptyQueue();
-    const p = await project();
-    const base = answering();
-    let letGo!: () => void;
-    const answered = new Promise<void>((resolve) => { letGo = resolve; });
-    let begun = 0;
-    const transport: typeof base = {
-        attempts: base.attempts,
-        chat: async (request, options) => {
-            if (options.caller.startsWith(BRIEF_CALLER)) {
-                begun += 1;
-                await answered;
-            }
-            return base.chat(request, options);
-        },
-    };
-    // Places for three briefs at once, as the masker declares them.
-    const w = await waitingWorker(t, { masker: { ...stagesMasker(), places: () => 6 }, models: { transport, lineup: TEST_LINEUP, requests: CACHE_ON_NO_FAST } });
-    const sourceDoc = `pdf_${'5c'.repeat(8)}`;
-    const came = (n: number, at: number) => receivedAt(t, w, aPage(p, 4900 + n, sourceDoc, n), at);
-    await came(1, 0);
-    await w.firedAt(10_000);
-    await until(t, () => begun === 1, 'the first\'s brief under way');
-    for (const [n, at] of [[2, 12_000], [3, 13_000]] as const) {
-        assert.equal((await came(n, at)).at, at);
-        await until(t, () => begun === n, `the brief of page ${n} under way`);
-    }
-    assert.deepEqual([(await came(4, 14_000)).at, (await came(5, 15_000)).at, begun], [24_000, 25_000, 3]);
-    letGo();
-});
-
-// @lesson -- red with a firing for a brief held to the recovery's interval from anything but the last recovery, or the start (ingestWorker.ts, recoveredOn): a worker started
-// long after its clock did, or past its first recovery, brought a recovery and its sweeps with each brief that waited.
-test('@lesson the firing for a brief that waited brings no recovery with it, in a worker started long after its clock did as in one whose recovery came a moment before', WAITS, async (t) => {
-    await emptyQueue();
-    const p = await project();
-    const past = async () => (await s.sql`SELECT 1 FROM core.ingest_jobs WHERE finished_at < ${new Date(T0 - 86_400_000).toISOString()}::timestamptz`).length;
-    /** A page alone at T0 + `at`, its brief written at its instant by the timer's firing; beside them a stage past its retention, which a recovery's sweep deletes. */
-    const briefed = async (w: Awaited<ReturnType<typeof worker>>, memory: number, at: number) => {
-        await handWrittenStages(p).finished(`past ${memory}`, 1, T0 - 2 * 86_400_000, T0 - 2 * 86_400_000);
-        const page = aPage(p, memory, `pdf_${memory.toString(16).padStart(16, '0')}`, 1);
-        await enqueueIngestJob(s.db, page, new Date(T0 + at));
-        await until(t, () => w.timer.armed().includes(10_000), 'a timer armed for the brief that waits');
-        w.setNow(at + 10_000);
-        w.timer.fireUpTo(10_000);
-        await until(t, async () => (await briefOf(page)).state === 'succeeded', 'its brief written');
-    };
-    const late = await worker(t, { briefWait: BRIEF_WAIT_HERE });
-    late.advance(600_000);
-    await late.worker.start();
-    await until(t, () => late.timer.armings() === 2, 'the worker idle after its start');
-    await briefed(late, 4911, 600_000);
-    assert.equal(await past(), 1, 'in a worker started late');
-    await late.worker.close({ drainMs: 1 });
-
-    const recovered = await waitingWorker(t);
-    recovered.setNow(300_000);
-    assert.equal(recovered.timer.fireUpTo(300_000), 1, 'the timer armed for the recovery');
-    await until(t, () => recovered.timer.armed().includes(300_000), 'the timer armed for the next recovery');
-    assert.equal(await past(), 0, 'the control: a recovery deletes it');
-    await briefed(recovered, 4912, 300_000);
-    assert.equal(await past(), 1, 'in a worker whose recovery came a moment before');
+    assert.deepEqual([(await briefOf(page)).outcome, next.briefs(), w.briefs(), await past.left()], [{ written: 1 }, 1, 0, 1]);
 });
 
 // @lesson -- red with a pass alone at every firing for a job queued for later (ingestWorker.ts, armAt, recoveredOn): the worker's clock set back puts the recovery's deadline ten
-// minutes further off, and each brief that waits brings the timer's firing forward, so that no recovery came while the pages did.
-test('@lesson briefs that wait one after another keep no recovery away: the worker\'s clock set back, the first firing past an interval of the timer\'s own clock brings it', WAITS, async (t) => {
+// minutes further off, and each brief that waited brings the timer's firing forward, so that no recovery came while the pages did.
+test('@lesson briefs that waited one after another keep no recovery away: the worker\'s clock set back, the first firing past an interval of the timer\'s own clock brings it', WAITS, async (t) => {
     await emptyQueue();
     const p = await project();
-    const w = await waitingWorker(t);
+    const w = await briefWorker(t);
     w.setBack(600_000);
-    await handWrittenStages(p).finished('past', 1, T0 - 2 * 86_400_000, T0 - 2 * 86_400_000);
-    const past = async () => (await s.sql`SELECT 1 FROM core.ingest_jobs WHERE finished_at < ${new Date(T0 - 86_400_000).toISOString()}::timestamptz`).length;
+    const past = pastRetention(p);
+    await past.write('past');
     // The timer's own clock at each firing: 110, 220 and 330 seconds.
     for (const n of [1, 2, 3]) {
         w.advance(100_000);
-        const page = aPage(p, 4920 + n, `pdf_${`6${n}`.repeat(8)}`, 1);
+        const page = aPage(p, 4920 + n, `pdf_${`6${n}`.repeat(8)}`, 1, true);
         await enqueueIngestJob(s.db, page, new Date(T0 - 600_000 + n * 110_000 - 10_000));
         await w.ended(3 * n - 2);
+        await queuedFor((await briefOf(page)).jobId, -600_000 + n * 110_000);
         await until(t, () => w.timer.armed().some((delay) => delay <= 10_000), 'a timer armed for the brief');
         w.advance(10_000);
         w.timer.fireUpTo(10_000);
         await w.ended(3 * n);
-        if (n < 3) assert.equal(await past(), 1, `none at ${n * 110} seconds`);
+        if (n < 3) assert.equal(await past.left(), 1, `none at ${n * 110} seconds`);
     }
-    await until(t, async () => await past() === 0, 'the recovery\'s sweep');
-});
-
-test('a brief\'s wait that is no whole number of milliseconds, one at least, is refused when the worker is made, the next page\'s as the longest', () => {
-    const made = (briefWait: NonNullable<IngestWorkerOptions['briefWait']>) => () => createIngestWorker({ changeOwners: TEST_CHANGE_OWNERS,
-        database: {} as DatabaseHandle, masker: NO_RESEAL, models: { transport: answering(), lineup: TEST_LINEUP, requests: CACHE_ON_NO_FAST },
-        embeddings: { transport: embeddingDouble(), embeddingModelName: 'text-embedding-3-large' }, briefWait,
-    });
-    assert.doesNotThrow(made({ quietMs: 1, longestMs: 1 }), 'the control');
-    for (const ms of [0, -1, 1.5, Number.NaN, 2 ** 53]) {
-        assert.throws(made({ ...BRIEF_WAIT_HERE, quietMs: ms }), (error: unknown) => error instanceof TypeError && /brief's wait/.test(error.message), String(ms));
-        assert.throws(made({ ...BRIEF_WAIT_HERE, longestMs: ms }), (error: unknown) => error instanceof TypeError && /brief's longest wait/.test(error.message), String(ms));
-    }
+    await until(t, async () => await past.left() === 0, 'the recovery\'s sweep');
 });
 
 test('a document deleted while its brief waits: at its instant the brief finds none, and ends with no model called', WAITS, async (t) => {
     await emptyQueue();
     const p = await project();
-    const w = await waitingWorker(t);
-    const page = aPage(p, 4875, `pdf_${'58'.repeat(8)}`, 1);
-    await enqueueIngestJob(s.db, page, new Date(T0));
+    const w = await briefWorker(t);
+    const page = aPage(p, 4875, `pdf_${'58'.repeat(8)}`, 1, true);
+    await committedAt(t, w, page, 0);
     await w.ended(1);
     await s.sql`DELETE FROM core.documents WHERE project_id = ${p.projectId}`;
-    await w.firedAt(10_000);
+    w.setNow(300_000);
+    w.timer.fireUpTo(300_000);
     await w.ended(2);
     assert.deepEqual([(await briefOf(page)).outcome, w.briefs()], [{ written: 0, unchanged: 'older_version' }, 0]);
 });
@@ -2388,13 +2044,14 @@ test('@lesson a brief that falls due while a claim runs is found by the read aft
     const p = await project();
     let nowMs = T0;
     let step = 0;
-    const w = await worker(t, { briefWait: BRIEF_WAIT_HERE, now: () => { nowMs += step; return nowMs; } });
+    const w = await worker(t, { now: () => { nowMs += step; return nowMs; } });
     await w.worker.start();
     await until(t, () => w.timer.armings() === 2, 'the worker idle after its start');
-    const page = aPage(p, 4880, `pdf_${'57'.repeat(8)}`, 1);
+    const page = aPage(p, 4880, `pdf_${'57'.repeat(8)}`, 1, true);
     await enqueueIngestJob(s.db, page, new Date(T0));
     await w.ended(1);
-    await until(t, () => w.timer.armed().includes(10_000), 'a timer armed for the brief\'s wait');
+    await queuedFor((await briefOf(page)).jobId, 10_000);
+    await until(t, () => w.timer.armed().includes(10_000), 'a timer armed for the brief');
     // A clock that moves a millisecond at every reading: the pass claims just before the instant, and arms just after it.
     nowMs = T0 + 9_998;
     step = 1;

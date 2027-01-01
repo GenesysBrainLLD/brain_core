@@ -421,8 +421,8 @@ export async function succeedInTransaction(tx: Transaction, lease: IngestJobLeas
 }
 
 /**
- * A wait a job is put back for, a retry's, a deferral's or that of a brief not begun, as the worker decided it (services/core/src/worker/ingestWorker.ts):
- * `waitMs` past `at`, on the worker's clock as every instant the claim compares; against the horizon, `horizonMs` past the job's first wait, on the
+ * A wait a job is put back for, a retry's or a deferral's, as the worker decided it (services/core/src/worker/ingestWorker.ts): `waitMs`
+ * past `at`, on the worker's clock as every instant the claim compares; against the horizon, `horizonMs` past the job's first wait, on the
  * server's. A wait that would carry the job past its horizon ends it, failed at `at`, with `pastHorizon`, the worker's outcome for it.
  */
 export type IngestJobWait = {
@@ -439,15 +439,14 @@ export type IngestJobWait = {
 export type IngestJobWaited = 'queued' | 'failed' | null;
 
 /** `ms` milliseconds, an interval of a statement's parameter: a number of the caller's, whole or not. */
-export const millisecondsOf = (ms: number) => sql`(${ms}::pg_catalog.float8 * interval '1 millisecond')`;
+const millisecondsOf = (ms: number) => sql`(${ms}::pg_catalog.float8 * interval '1 millisecond')`;
 
 /**
- * The one statement that puts a job its lease holds back to wait -- a retry, its attempt counted; a deferral, its deferral counted
- * instead; or a brief not begun, neither counted -- or ends it failed past its horizon, its lease let go either way. The horizon is the server's
- * clock: the job's first wait (`first_wait`), which the row keeps, and a wait that ends at the horizon is kept. Nothing is notified: the worker
- * wakes itself for it.
+ * The one statement that puts a job its lease holds back to wait -- a retry, its attempt counted, or a deferral, its deferral counted
+ * instead -- or ends it failed past its horizon, its lease let go either way. The horizon is the server's clock: the job's first wait
+ * (`first_wait`), which the row keeps, and a wait that ends at the horizon is kept. Nothing is notified: the worker wakes itself for it.
  */
-async function waitOrEnd(db: Executor, lease: IngestJobLease, wait: IngestJobWait, kind: 'retry' | 'deferral' | 'busy' | 'unbegun'): Promise<IngestJobWaited> {
+async function waitOrEnd(db: Executor, lease: IngestJobLease, wait: IngestJobWait, kind: 'retry' | 'deferral' | 'busy'): Promise<IngestJobWaited> {
     const outcome = declaredOutcome('failed', wait.pastHorizon);
     const availableAt = new Date(wait.at.getTime() + wait.waitMs);
     const first = db.$with('first_wait').as(db.select({
@@ -457,8 +456,10 @@ async function waitOrEnd(db: Executor, lease: IngestJobLease, wait: IngestJobWai
     const past = sql`(pg_catalog.statement_timestamp() + ${millisecondsOf(wait.waitMs)} > ${first.since} + ${millisecondsOf(wait.horizonMs)})`;
     const waited = db.$with('waited').as(db.update(ingestJobs).set({
         state: sql<IngestJobState>`CASE WHEN ${past} THEN 'failed' ELSE 'queued' END`,
-        ...(kind === 'retry' ? {} : { attempts: sql`CASE WHEN ${past} THEN ${ingestJobs.attempts} ELSE ${ingestJobs.attempts} - 1 END` }),
-        ...(kind === 'deferral' || kind === 'busy' ? { deferrals: sql`CASE WHEN ${past} THEN ${ingestJobs.deferrals} ELSE ${ingestJobs.deferrals} + 1 END` } : {}),
+        ...(kind === 'retry' ? {} : {
+            attempts: sql`CASE WHEN ${past} THEN ${ingestJobs.attempts} ELSE ${ingestJobs.attempts} - 1 END`,
+            deferrals: sql`CASE WHEN ${past} THEN ${ingestJobs.deferrals} ELSE ${ingestJobs.deferrals} + 1 END`,
+        }),
         ...(kind === 'busy' ? { busyDeferrals: sql`CASE WHEN ${past} THEN ${ingestJobs.busyDeferrals} ELSE ${ingestJobs.busyDeferrals} + 1 END` } : {}),
         availableAt: sql`CASE WHEN ${past} THEN ${ingestJobs.availableAt} ELSE ${availableAt.toISOString()}::pg_catalog.timestamptz END`,
         waitingSince: sql`${first.since}`,
@@ -495,15 +496,6 @@ export async function deferIngestJob(db: Executor, lease: IngestJobLease, wait: 
 /** Puts a job its lease holds back as deferIngestJob does, for a busy masker: its busy deferral counted besides, which that masker's pause doubles on. */
 export async function deferBusyIngestJob(db: Executor, lease: IngestJobLease, wait: IngestJobWait): Promise<IngestJobWaited> {
     return waitOrEnd(db, lease, wait, 'busy');
-}
-
-/**
- * Puts a brief's job its lease holds back in the queue, not begun, available `wait.waitMs` past `wait.at`: a newer version of its document may still replace its
- * own (documentStages.ts, newerToCome). Neither its attempt nor a deferral is counted, so that a refusal it meets later waits as it would have; its first wait is
- * kept, which its longest counts from (waitOrEnd). One statement.
- */
-export async function putOffIngestJob(db: Executor, lease: IngestJobLease, wait: IngestJobWait): Promise<IngestJobWaited> {
-    return waitOrEnd(db, lease, wait, 'unbegun');
 }
 
 /**
