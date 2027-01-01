@@ -408,12 +408,18 @@ under `gb --admin`, whose session mints no edge credential. No `gbe_` is minted 
   beside `pages` in the file of each later edition: without it the pages are a new document's, and nothing gives it back later.
 - **A version left open.** A run with `--whole` that is cut short may leave its version open, and the same line completes it, with the same
   key or for the same person: its stderr says how many pages are confirmed, unless the run was killed. With another key of the app the line
-  sends every page again, as a newer version, and says so: each page waits for the last under the key that sent it, and would be refused if
-  that one had ended. Until the version is whole, a page of the document sent alone is refused, `version_open`, exit 1, and `nextStep` is
+  sends every page again, as a newer version, and says so: each page waits for the last under the key that sent it, and the version would be
+  refused whole if that one had ended. Until the version is whole, a page of the document sent alone is refused, `version_open`, exit 1, and `nextStep` is
   the line to run. A newer version of the document ends the open one, and so does a week with no new page. A run that goes on with a version
   that has ended, or whose document was deleted since, stops at the first page that nobody will read, `document_incomplete`, exit 1, with
   nothing sent after it, and the same line, run once more, sends every page as the newest version. A core of 1.0.x does not say that a
   version has ended: with one, a run that goes on after a week, or beside a newer version, ends 0 all the same.
+- **A version refused whole.** A run with `--whole` whose every page was taken ends 0, and its version may yet be refused as it is written:
+  the key of a page ended, or a person was erased, a veto came or the masking profile began to mask more since the page was masked. Nothing of
+  it is written then, and the version before stays. With `--wait` or `--wait-all` the stderr says so, once, with why, and the same line, run
+  again, sends the whole file as a newer version of the same document, whether or not the file names it; `--wait` ends 0 all the same, and
+  `--wait-all` ends 2. Without them, `gb jobs get` of any page's job says it, and the file is to hold the `sourceDoc`. A core of 1.0.x writes
+  the other pages, and each refused one is said by its number.
 - **A typed write** (`gb memories ingest --type <typ_…@version> --records <file>`, `-` for the standard input). It names a declared version
   of the catalog by its id and number, as `gb types list` gives them, and carries records alone, a JSON list of objects of the type's
   fields. [Agents working together](agents-together.md) says how the masker holds them to the type.

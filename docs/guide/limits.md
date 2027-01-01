@@ -704,10 +704,11 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   failed. A page sent after that, or once a newer edition has come, is masked and taken into no version, its `version` 0: `gb` stops there,
   while the SDKs' `ingestDocument` goes on to its last page and gives each one's `version` back. Send the document again from its first
   page, by its `sourceDoc` and `whole`, without `resume`.
-- **A page of a document sent whole may be refused as the version is written, and a reader then gets the edition before's in its place**,
-  beside the other pages of the new one. Every page waits for the last, and one is refused where the key that sent it has ended by then, or
-  where, since it was masked, a person was erased, a veto came or the masking profile began to mask more. Its job says so, `refused`, and
-  why: send the edition whole again. Where another key goes on with a document, `gb` sends every page again by itself, and the SDKs do not.
+- **A document sent whole is written whole or not at all.** Every page waits for the last, and one is refused where the key that sent it has
+  ended by then, or where, since it was masked, a person was erased, a veto came or the masking profile began to mask more. One page refused
+  refuses the edition: a reader keeps the one before, or has none where none came before, and every page's job ends `refused`, by that
+  page's reason. Send the whole file again. `gb`, with `--wait` or `--wait-all`, says so and gives the line; where another key goes on with
+  a document it sends every page again by itself, and the SDKs do not. A page sent alone is refused alone.
 - **While the model provider's quota is spent, a write's job waits**: it goes back to the queue without counting the attempt, and comes
   back after the wait the provider names, a second at least; where the provider names none, it waits 5, 10, 20 and 40 minutes, then an
   hour at a time. A job whose wait would end more than a week after its first wait ends failed, `wait_past_horizon`, with `until`, the date

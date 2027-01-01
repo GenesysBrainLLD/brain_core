@@ -48,8 +48,9 @@ document's brief is asked for once the last has come ([What it is and how it
 works](how-it-works.md#the-ingest-a-write-then-three-stages)).
 Sent whole -- `whole: true` from the SDKs, `--whole` from the CLI --, each page names its version and the list of that version's pages;
 the version is complete, and its first stage runs, once every page of its list has arrived. That stage retires the writer's pages the list
-leaves out, so a version sent whole names every page the document keeps. Short of its last page, a version is over once a newer one of the
-document comes, or a week passes with no new page: nobody reads any of it, and it takes no page more ([Limits](limits.md)).
+leaves out, so a version sent whole names every page the document keeps; and it writes every page or none, for one page refused refuses them
+all, and the document stays as it was. Short of its last page, a version is over once a newer one of the document comes, or a week passes
+with no new page: nobody reads any of it, and it takes no page more ([Limits](limits.md)).
 So a document whose pages are all there is sent whole, at each edition; pages that come over time, or one that changed, are sent alone.
 A document sent whole, and a page of it sent again alone, is the example of [The two SDKs](sdks.md#pages-documents-and-what-neither-does);
 the CLI's lines are in [Everyday tasks](tasks.md#a-document-written-and-deleted).

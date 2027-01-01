@@ -136,8 +136,9 @@ Space they created keeps its receipt, their subject in it (above).
 Whoever erases them is told the destinations a release showed their names to, day by day, to decide whom to tell.
 
 A page masked before an erasure of a person in its project committed, and not built by its first stage yet, ends refused,
-`masked_before_an_erasure`, nothing it carried kept: the core holds no clear text to mask it again, so its client sends it again. Of one
-page written twice across an erasure, the version holds the writing masked after it, and no word of the other.
+`masked_before_an_erasure`, nothing it carried kept: the core holds no clear text to mask it again, so its client sends it again. Of a
+document sent whole the edition is refused with it, the one before kept, and the whole file is sent again. Of one page written twice across
+an erasure, the version holds the writing masked after it, and no word of the other.
 An erasure of a name the project holds no sealed value of -- one no committed page named -- cannot find that name where it stands in
 clear: its record says `handles_missing` at each try, it takes nothing of theirs and never says it finished until a document names them
 again, and the project's other erasures go on.

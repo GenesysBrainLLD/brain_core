@@ -38,7 +38,7 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 - A command's help in JSON names the flags every command takes too, `globalFlags`.
 - **A document sent whole from the command line**, `gb memories ingest --document <path> --whole`: its pages are one version, which takes
   the document's place once all of it is written; pages that the file no longer has go. Cut short, the same line completes it within a
-  week, with the same key.
+  week, with the same key. Refused whole as it is written (below), `--wait` and `--wait-all` say so, and the same line sends it again.
 - **A write followed to its end.** `--wait-all`, on `gb memories ingest` and on `gb jobs get`, goes on past the write's job, whose end is
   its first stage's, until its brief and its records are written, minutes later on a long document. Its exit status says how the last stage
   ended: 0 where it succeeded, 2 where it was refused, 1 where it failed or was abandoned. It is 0 too where a later version of the document
@@ -94,6 +94,10 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   memories ingest --document` and the SDKs' `ingestDocument` say that others follow; a program of several calls says it with `pagesFollow`,
   `pages_follow` in Python, or the header `GB-Pages-Follow: true`. Nothing changes for a page by itself, a document sent whole or a client
   of 1.0.x.
+- **A document sent whole is written whole or not at all.** Every page waits for the last, and one is refused where its key has ended by
+  then, or where a person was erased, a veto came or the masking profile began to mask more since it was masked. A reader then got the other
+  pages of the new edition beside that page of the one before, or a document with a page missing. Now the edition before stays, whole, and
+  every page's job ends `refused`, by that page's reason: send the whole file again. A page sent alone is refused alone, as before.
 - An empty `GB_CREDENTIALS` still names no file, and the command goes on with the credential that comes next: the standard error now says
   so, with which, and to unset it or have it name a file.
 - The next step of a core's refusal is cut at 500 characters by `gb` and by its MCP server, as the rest of what a core writes in one is.

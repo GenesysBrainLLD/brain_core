@@ -876,15 +876,21 @@ others -- held, or refused within the day, for their sender goes on --, never fr
 What the core holds of the document, once the first stages of the versions received have run:
 - **The moment of the change is the commit of the version's first stage**, not a page's 202, which admits the page alone, its job `queued`
   until a first stage reads it. The stage runs once the version is complete, every page of its list admitted -- a page sent alone is
-  complete at once --, and commits the version as one: each page of its list as the newest write admitted on it for this version or an
-  earlier one holds it, declared as the version is (below), and never older than the write of that page committed last; else as the version
-  a reader sees holds it; and no page outside the list. Until that commit a reader reads the version before whole, and from it the new
-  version whole; its brief and its records follow, each in a stage of its own, the brief of a page that others follow once they have come
-  ([the data](../data.md#the-stages)). A page refused at the stage keeps its page as the version before held it, and a version refused, or a
-  stage failed for good, leaves the document as it was. Each page is held to the key that sent it until that stage: where the pages of one
-  version went with two keys, and the first has ended, its pages are refused, `credential_revoked`. So a version goes with one key, and one
-  that another key goes on with is sent again from its first page, as a newer one; a person's pages are the person's, whichever session
-  sends them.
+  complete at once --, and commits the version as one: a version sent whole as its own pages, every one of its list and no other; a page
+  sent alone as that page and, of each other page of its list, the newest write admitted on it for an earlier version, declared as the
+  version is (below), and never older than the write of that page committed last, else the page as the version a reader sees holds it, and no
+  page outside the list. Until that commit a reader reads the version before whole, and from it the new version whole; its brief and its
+  records follow, each in a stage of its own, the brief of a page that others follow once they have come ([the
+  data](../data.md#the-stages)).
+- **A page refused at the stage** was held under a key that has ended, or masked before an erasure of a person in its project, before a veto
+  of one of its identities or under a masking profile that left more in clear, or is one its contract refuses by then. Sent alone it is
+  refused alone, and the document keeps its page as it was. **Of a version sent whole it refuses them all**: the document stays as it was, and
+  each page's job ends `refused`, one that does not stand by its own reason, the others by that of the first of them, `invalid_request` with no
+  path where that one is a place in a body not theirs. The rule is the same where the stage that reads the version first is that of a page
+  sent alone after it: the version stands under that page whole, or not at all. A version that a page sent alone closed short of its last page
+  is no such version: what it had is written with that page, each page refused by itself. So a version goes with one key, and one that another
+  key goes on with is sent again from its first page, as a newer one; a person's pages are the person's, whichever session sends them. A
+  version refused, or a stage failed for good, leaves the document as it was.
 - **An empty page** stores nothing, and retires the earlier version's same page, its job succeeding with `written` 0. No model's
   extraction decides whether a page is written: the first stage writes its passages and their vectors, and the brief and the records a
   model extracts follow. A page's job that wrote nothing says why in `unchanged`, `older_version` or `another_list` (above); the third

@@ -624,6 +624,12 @@ A first stage takes each page's newest write, never one older than the write of 
 ticket (`olderThanCommitted` in `stageOne.ts`; `core.received_pages`). So neither how long a masking took nor the order in which jobs run or
 commit decides what a reader sees.
 
+A version sent whole is an edition, taken whole or not at all (`compose` in `stageOne.ts`): a page of its list refused -- by its writer, an
+erasure since its masking, a veto, the project's profile or its contract --, or held no more since an erasure ended it, refuses every page
+of it, and the document stays as it was. The first stage of a page sent alone after it holds to the same rule, by the editions past the
+version a reader sees, which its read brings with the pages held (`StageOneSource.editions`). One whose first stage has no job was closed by
+a page sent alone, and is written with what it had.
+
 A sealed ingest under an API key takes its number in its first statement, where the key holds and no job has the operation's key, before
 the key's client thumbprint is compared with the proof's in memory (`keyRefused` in `apiKeys.ts`), and before the route refuses an end user
 no row of the key's app holds (`404 end_user_not_found`, `sealedIngestRoute.ts`): a proof under another client's key and that refusal each

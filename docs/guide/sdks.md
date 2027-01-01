@@ -426,8 +426,10 @@ The other tools answer masked, even asked in clear.
   document had come, or, of pages sent whole, theirs had ended, by a week with no new one, by an erasure of those that had come or by a page
   sent alone. `ingestDocument` goes on to the last page all the same, with no refusal. Nobody then reads that edition whole: send it again
   from its first page, under its `sourceDoc`, with `whole` and no `resume`. Do the same where another key would go on with a document sent
-  whole: its pages wait for the last under the key that sent them, and where that key has ended, a reader gets the edition before's in their
-  place.
+  whole: its pages wait for the last under the key that sent them, and where that key has ended, the edition is refused whole.
+  **Of a document sent whole, follow any page's job to its end.** The edition is written whole or not at all: where a page of it does not
+  stand by then, its key ended or a person erased since, say, every page's job ends `refused`, a reader keeps the edition before, and the
+  whole file is sent again the same way.
   A page sent alone while a version of the document is open is refused, `409 version_open`, naming that version in `openVersion`. Given
   back as `closes` (`closes=` in Python), with the pages sent alone, the first page closes that version with the pages it holds, and is
   admitted. `closes` is given only with pages sent alone, never with `whole` or a `version`. A page that names another version than the
