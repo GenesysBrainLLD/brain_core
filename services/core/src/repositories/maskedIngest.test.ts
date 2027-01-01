@@ -1268,6 +1268,45 @@ async function rolledBack<T>(body: (q: postgres.TransactionSql) => Promise<T>): 
     return value;
 }
 
+/** How many times a write's statement, run, ran each of its scans of the jobs for what waits for a version, the pages failed beside one refused last; null where its plan has none. */
+async function jobsRead(input: MaskedEnqueue): Promise<readonly [waiting: number | null, failed: number | null]> {
+    type Ran = { readonly 'Relation Name'?: string; readonly Alias?: string; readonly 'Actual Loops': number; readonly Plans?: readonly Ran[] };
+    // By the name the statement gives a scan, which the plan numbers where another part of it has the same.
+    const loops = new Map<string, number>();
+    const walk = (node: Ran): void => {
+        const name = String(node.Alias).replace(/_\d+$/u, '');
+        if (node['Relation Name'] === 'ingest_jobs') loops.set(name, (loops.get(name) ?? 0) + node['Actual Loops']);
+        for (const child of node.Plans ?? []) walk(child);
+    };
+    // The statement explained as it runs, its rows written; its answer, which the plan is in the place of, left by the throw.
+    await assert.rejects(enqueueMaskedIngest(sending(async (text, params) => {
+        const [row] = await s.db.execute(sql`EXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, FORMAT JSON) ${bound(text, params)}`) as unknown as Array<{ 'QUERY PLAN': Array<{ Plan: Ran }> }>;
+        walk(row!['QUERY PLAN'][0]!.Plan);
+        throw new RolledBack();
+    }), input));
+    assert.ok(loops.size > 0, 'the control: a plan, and the jobs in it');
+    return [loops.get('h') ?? null, loops.get('e') ?? null];
+}
+
+// @lesson -- the receipt is on the path of every write: what waits for a document's version is asked where one is open, and the pages failed where one
+// refused is met. Red with the first asked of every page (maskedIngest.ts, doc_seen): a read of the jobs more for each one that finds its document there.
+test('a write reads what waits for its document\'s version where one is open alone: of a page sent alone and of a version\'s first page, run, its scan of the jobs never runs; a memory\'s has none', WAITS, async () => {
+    const w = await world();
+    const of = (patch: Partial<MaskedEnqueue>) => enqueued(w, sealedFor([]), patch);
+    const page = (pageNumber: number, version: { readonly id: string; readonly pages: string } | null = null) => of({ page: { sourceDoc: DOC_OPEN, pageNumber, version } });
+    const memory = of({});
+    for (const first of [memory, page(1)]) assert.ok((await enqueueMaskedIngest(s.db, first)).ok);
+    const version = { id: VERSION_OPEN, pages: '1-3' };
+    assert.deepEqual(await jobsRead(of({ memoryId: memory.memoryId })), [null, null], 'a memory written again');
+    assert.deepEqual([await jobsRead(page(2)), await jobsRead(page(1, version))], [[0, 0], [0, 0]], 'no version open');
+    assert.deepEqual(await jobsRead(page(2, version)), [1, 0], 'a version open, a page held for it');
+    const refused = await s.sql`UPDATE core.ingest_jobs SET state = 'refused', outcome = ${s.sql.json({ reason: 'masked_before_an_erasure' })}, finished_at = ${AT}, request = NULL,
+        type_map = NULL, tier3_ns = NULL, sealed = NULL WHERE project_id = ${w.projectId} AND kind = 'page' AND state = 'held' AND document_version =
+        (SELECT d.received_version FROM core.documents AS d WHERE d.project_id = ${w.projectId} AND d.source_doc = ${DOC_OPEN})`;
+    assert.equal(refused.count, 2, 'the control: its two pages refused');
+    assert.deepEqual(await jobsRead(page(3, version)), [1, 1], 'a version open, its pages refused');
+});
+
 test('the erasure: a project\'s delete takes the four tables through their keys, and leaves another project\'s; seen red with each key dropped', WAITS, async () => {
     const w = await world();
     const v = await world();
