@@ -9,8 +9,8 @@ import { BASE_VOCABULARY } from '../catalog/typeContract.ts';
 import { EMBEDDING_SPACE_STAMP } from '../embedding/space.ts';
 import { CONTEXT_DOCUMENTS } from '../../../../packages/masker-wire/src/index.ts';
 import {
-    RECORD_SEARCH_K, readCountedPassages, readCountedRecords, readCountedTableLines, readAgentContext, readPassagePlaces, readRecordPlaces, readRoles,
-    readSearchSource, readTraversal, searchRecords, type StoreRead,
+    NOT_WHOLE_NAMED, RECORD_SEARCH_K, WALK_US_MOST, readCountedPassages, readCountedRecords, readCountedTableLines, readAgentContext, readPassagePlaces, readRecordPlaces, readRoles,
+    readSearchSource, readTraversal, readUnitPage, searchRecords, type StoreRead,
 } from './storeReads.ts';
 import { READERS, SCOPES } from './testing/readRuleCrossing.ts';
 import {
@@ -174,4 +174,23 @@ test('every read of an agent and every count of its first context holds to decid
     }
     assert.deepEqual([...clearSeen].sort(), [false, true], 'not vacuous: rows read in clear and rows not');
     assert.ok(crossed > 5 && saidAside > 0, 'not vacuous: readers read documents and records in scopes, statements said among what they may read');
+});
+
+// The documents not read whole that a page of units is told beside (storeReads.ts, notReadWhole), on the same rows, two sections of each document's three left: as many
+// as the kernel allows, with their sections, and the first of them by id, each decided again. Red with the count outside the rule, under the records' facts, or under a part of it.
+test('the documents a page of units says were not read whole are those decideMemoryRead allows, for every reader in every scope', async () => {
+    await s.sql`UPDATE core.documents SET records_residue = records_residue || '{"sections": 3, "unread": 1, "saturated": 1}' WHERE stage = 3`;
+    const types = new Map((await s.sql<Array<{ project_id: string; type_id: string }>>`SELECT project_id, type_id FROM core.record_types WHERE type_name = 'event'`).map((r) => [r.project_id, r.type_id]));
+    let crossed = 0;
+    for (const [readerName, reader] of READERS) {
+        for (const scope of SCOPES) {
+            const at = `${readerName} in ${JSON.stringify(scope)}`;
+            const allowed = STORED.documents.filter(({ key }) => decideMemoryRead(FACTS.documents.get(key)!, reader, scope).readable);
+            if (allowed.length > 0) crossed += 1;
+            const { notWhole } = await readUnitPage(s.db, { reader, scope, generation: 0, day: '2026-11-19', typeId: types.get(scope.projectId) ?? 'typ_none', keyFields: [], rows: 1, walkMost: WALK_US_MOST });
+            const first = allowed.slice(0, NOT_WHOLE_NAMED).map(({ key }) => (JSON.parse(key) as string[])[2]);
+            assert.deepEqual(notWhole, allowed.length === 0 ? null : { documents: allowed.length, sections: 3 * allowed.length, unread: allowed.length, inPart: allowed.length, first }, at);
+        }
+    }
+    assert.ok(crossed > 5, 'not vacuous: readers read documents in scopes');
 });

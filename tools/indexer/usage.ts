@@ -391,13 +391,14 @@ export const CHECKS: Check[] = [
             + 'core.written_as_one, core.record_participants, core.passage_lexicon, a passage\'s words as BM25 reads them and its vector, '
             + 'in its Space\'s partition, and core.record_vectors, a record\'s vector in its Space\'s partition -- are read through their '
             + 'table symbols by these modules only: '
-            + 'services/core/src/repositories/storeReads.ts, in sixty reads of them, each under the read rule but one '
+            + 'services/core/src/repositories/storeReads.ts, in sixty-one reads of them, each under the read rule but one '
             + '(services/core/src/repositories/readRule.ts), its rows decided again by the kernel and its counts held to it by '
             + 'storeReadRule.test.ts and the suites its head names -- a document\'s row beside the rows read through it, a table\'s first line beside its lines, '
             + 'the passages a line and its table\'s first stand in, a pair of forms written as one, and a memory that replaces another, its document\'s first, each for its write, '
             + 'a record\'s participants and its document through the record, the documents of a unit\'s statements, their times, writers and '
             + 'replacements, the documents of a set of records, and of a graph\'s, of a unit\'s history and of a page of units, for each one\'s place in '
-            + 'its day and a nearest record\'s for what its row says of its writing, the records an identity takes part in and the identities they reach, a '
+            + 'its day and a nearest record\'s for what its row says of its writing, the documents a page of units says were not read whole for their records, '
+            + 'the records an identity takes part in and the identities they reach, a '
             + 'graph\'s steps in its traversal\'s one statement, the passages and the documents that name a write\'s namespace, its page\'s or its '
             + 'brief\'s; the documents a unit\'s statements stand in and those that replace them, the passage whose words displace a search\'s row, '
             + 'and, under no rule, the documents a turn\'s rows showed beside them, read again at the versions shown, the kernel deciding each '
@@ -518,7 +519,7 @@ export const CHECKS: Check[] = [
         sql: `SELECT (COUNT(*) = 0
                       AND (SELECT COUNT(*) FROM table_access WHERE mode = 'read'
                              AND "table" IN ('documents', 'passages', 'table_lines', 'written_as_one', 'record_participants', 'passage_lexicon', 'record_vectors')
-                             AND module = 'services/core/src/repositories/storeReads.ts') = 60
+                             AND module = 'services/core/src/repositories/storeReads.ts') = 61
                       AND (SELECT COUNT(*) FROM table_access WHERE mode = 'read'
                              AND "table" IN ('documents', 'passages', 'table_lines', 'written_as_one', 'record_participants', 'passage_lexicon', 'record_vectors')
                              AND module = 'services/core/src/repositories/storeErasure.ts') = 35
