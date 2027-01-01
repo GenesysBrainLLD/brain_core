@@ -11,6 +11,7 @@
 // made anew: the refusal says how to know that key, by this one's thumbprint, and the command that ends it (lostKey).
 
 import { GenesysBrainError, SCHEMAS, Secret, exportClientKey, generateClientKey, refusedHere } from '../../../../packages/sdk/src/index.ts';
+import { beforeWrite } from '../../../../packages/sdk/src/client.ts';
 import { validate, type Json } from '../../../../packages/surface/src/jsonSchema.ts';
 import { resolveSchema, secondsOf } from '../args.ts';
 import {
@@ -48,6 +49,8 @@ const listedIn = (answered: unknown, sent: unknown): unknown =>
 type MadeKey = {
     readonly keyId: string | null; readonly appId: string | null; readonly spaces: readonly string[] | null; readonly readSpaces: readonly string[] | null;
     readonly operations: readonly string[] | null; readonly clear: string | null; readonly readClear: string | null;
+    /** The end a command that puts another in its place asks: what this one asked, or of an adoption's heir the old key's, which it has; null for a rotation's own. */
+    readonly expiresAt: string | null;
 };
 
 /**
@@ -63,7 +66,7 @@ function madeKey(input: Readonly<Record<string, unknown>>, answer: Readonly<Reco
     return {
         keyId: asDeclared('replaces', answer.keyId), appId: asDeclared('appId', app ?? scope.appId), spaces: asDeclared('spaces', scope.spaces),
         readSpaces: asDeclared('readSpaces', scope.readSpaces), operations: asDeclared('operations', scope.operations), clear: asDeclared('clear', scope.clear),
-        readClear: asDeclared('readClear', scope.readClear),
+        readClear: asDeclared('readClear', scope.readClear), expiresAt: adoption ? instantOf(answer.expiresAt) : typeof input.expiresAt === 'string' ? input.expiresAt : null,
     };
 }
 
@@ -82,11 +85,11 @@ const administering = (ctx: Context, ...words: readonly string[]): string[] => [
 /**
  * The words of the command that recovers a key no store is known to hold -- an adoption's heir answered without it, a key whose store was
  * refused or not confirmed, one whose answer never came --: that key rotated with overlap 0, ending it and storing its heir, under the same
- * profile and project, the key's app, Spaces, operations and clear text, the name and the end the command asked, which no heir inherits, into
- * the store named or the file `into`.
+ * profile and project, the key's app, Spaces, operations and clear text, the name the command asked and the key's end, neither of which a
+ * rotation takes of the key it ends, into the store named or the file `into`.
  */
 function rotationWords(ctx: Context, run: CommandRun, input: Readonly<Record<string, unknown>>, key: MadeKey, into?: string): string[] | null {
-    const { keyId, appId, spaces, readSpaces, operations, clear, readClear } = key;
+    const { keyId, appId, spaces, readSpaces, operations, clear, readClear, expiresAt } = key;
     // Null where a member of it is not known (madeKey): no command is made of a peer's text.
     if (keyId === null || appId === null || spaces === null || readSpaces === null || operations === null || clear === null || readClear === null) return null;
     const out = into ?? run.parsed.flags.get('out');
@@ -95,7 +98,7 @@ function rotationWords(ctx: Context, run: CommandRun, input: Readonly<Record<str
     return administering(ctx, 'keys', 'create', '--project', String(input.projectId), '--replaces', keyId, '--overlap', '0', '--app', appId, '--spaces', spaces.join(','),
         ...(readSpaces.length === 0 ? [] : ['--read-spaces', readSpaces.join(',')]), '--operations', operations.join(','), '--clear', clear,
         ...(readClear === KEYS_CREATE.readClear!.default ? [] : ['--read-clear', readClear]), ...(typeof input.name === 'string' ? ['--name', input.name] : []),
-        ...(typeof input.expiresAt === 'string' ? ['--expires-at', input.expiresAt] : []), ...(typeof out === 'string' ? ['--out', out] : []));
+        ...(expiresAt === null ? [] : ['--expires-at', expiresAt]), ...(typeof out === 'string' ? ['--out', out] : []));
 }
 
 /** The command that recovers a key (rotationWords), as a person copies it; null where none is made. */
@@ -150,7 +153,7 @@ async function liveAtTheCore(run: CommandRun, projectId: string, keyId: string, 
         return key.expiresAt === null || key.expiresAt === undefined || Date.parse(key.expiresAt) > nowMs;
     } catch (error) {
         if (error instanceof GenesysBrainError && error.status === 404) return false;
-        throw error;
+        throw error instanceof GenesysBrainError ? beforeWrite(error) : error;
     }
 }
 
@@ -161,7 +164,7 @@ async function liveAtTheCore(run: CommandRun, projectId: string, keyId: string, 
  * be, one request sooner.
  */
 const adoptedKey = async (run: CommandRun, projectId: string, keyId: string): Promise<Readonly<Record<string, unknown>>> =>
-    await run.client.getKey({ projectId, keyId }, run.options) as unknown as Readonly<Record<string, unknown>>;
+    await run.client.getKey({ projectId, keyId }, run.options).catch((error: unknown) => { throw error instanceof GenesysBrainError ? beforeWrite(error) : error; }) as unknown as Readonly<Record<string, unknown>>;
 
 /** The app of an adopted key, which names the keychain's item its heir goes to; refused, and no adoption sent, where the core names it in no form of an app's id. */
 function appOfKey({ appId: named }: Readonly<Record<string, unknown>>, keyId: string): string {
@@ -186,12 +189,14 @@ const ID_FOUND = '<keyId>';
  * to hold; where it is not, the same line, which makes its client key anew and is another request; and nothing where nobody can tell.
  */
 function lostKey(ctx: Context, run: CommandRun, input: Readonly<Record<string, unknown>>, adoption: boolean, thumbprint: string, scope: MadeKey): Written {
-    if (input.dryRun === true) return { said: 'A dry run makes no key: give the line again.', again: false };
-    const { recovery, template } = recoveryOf(ctx, run, input, { ...scope, keyId: ID_FOUND }, replacedOf(input, {}, adoption));
+    const replaced = replacedOf(input, {}, adoption);
+    const { recovery, template } = recoveryOf(ctx, run, input, { ...scope, keyId: ID_FOUND }, replaced);
     const line = recovery ?? template;
+    // An heir holds none of the read Spaces deleted since its old key was made, and its rotation names those it holds.
+    const spaces = replaced !== null && (scope.readSpaces?.length ?? 0) > 0 ? ', its read Spaces as the list shows them' : '';
     const list = commandLine(administering(ctx, 'keys', 'list', '--project', String(input.projectId), '--all'));
     const ends = line === undefined ? 'rotate that key with no overlap, by what the list shows of it (gb keys create --help)'
-        : `this ends that key and stores another in its place, its keyId in the place of ${ID_FOUND}${recovery === null ? ' and a new file of yours in that of <path>' : ''}: ${line}`;
+        : `this ends that key and stores another in its place, its keyId in the place of ${ID_FOUND}${recovery === null ? ' and a new file of yours in that of <path>' : ''}${spaces}: ${line}`;
     const [what, whose] = adoption ? ['adoption', 'the new key\'s'] : ['key', 'its'];
     return {
         said: `The ${what} may have been made, and ${whose} secret went with the answer. Wait a minute, then look for it: ${list} shows each key's clientKeyThumbprint, and this one's is ${thumbprint}. `
