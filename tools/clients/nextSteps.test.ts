@@ -312,7 +312,9 @@ test('@lesson the next step a core wrote is cut as the rest of its refusal is, o
         printStepOf({ err: (s) => { diagnostic += s; } }, error);
         assert.deepEqual([lineOf(json.err, 'gb: next step'), lineOf(text.err, 'gb: next step'), lineOf(diagnostic, 'gb: next step')], [`${kept}${after}`, `${kept}${after}`, `${kept}${after}`], 'the stderr');
         assert.equal(lineOf(text.out, 'nextStep'), kept, 'text, each member at the bound');
-        assert.equal((await localRefusal('genesysbrain_ingest', LOCAL_TOOLS.genesysbrain_ingest, error)).nextStep, `${kept}${atTheTool}`, 'the local MCP server');
+        // The key and the ids the SDK sent the write under are the local server's to keep: no argument of its tools', they are not said to a host.
+        const local = await localRefusal('genesysbrain_ingest', LOCAL_TOOLS.genesysbrain_ingest, error);
+        assert.deepEqual([local.nextStep, error.write !== null, 'write' in local], [`${kept}${atTheTool}`, lost, false], 'the local MCP server');
     }
     assert.deepEqual(Object.entries(PROBLEMS).filter(([, { nextStep }]) => nextStep.length > PRINTED_TEXT_MAX).map(([code]) => code), [], 'the core\'s own steps');
 });

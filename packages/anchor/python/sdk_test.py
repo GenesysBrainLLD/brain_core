@@ -904,6 +904,29 @@ class Documents(unittest.TestCase):
             json.dumps(raised.to_problem())
 
 
+def with_points(value):
+    """A value whose every integer is the double of its value, as a program's JSON reader may hand it: 2 as 2.0, a truth value as it is."""
+    if isinstance(value, dict):
+        return {name: with_points(held) for name, held in value.items()}
+    if isinstance(value, list):
+        return [with_points(held) for held in value]
+    return float(value) if isinstance(value, int) and not isinstance(value, bool) else value
+
+
+class NumbersWithTheirPoint(unittest.TestCase):
+    def test_a_documents_pages_and_its_stop_are_the_same_with_each_whole_number_a_double(self):
+        """@lesson -- red with a page 2.0 held as a double, or a stop handed back with one refused (genesysbrain_client/document.py, _held;
+        genesysbrain/client.py, _held_stop, _whole_members): in JSON the two are one number, and the TypeScript SDK reads both as one. Each
+        document of the file that resumes from a stop or names its pages' numbers, sent as it is with its integers."""
+        numbered = [case for case in VECTORS["documents"] if "input" in case and case["input"].get("resume") is not None or any(isinstance(page, dict) for page in case.get("input", {}).get("pages", []))]
+        self.assertGreater(len([case for case in numbered if "pages" in case["expected"]["outcome"]]), 3, "documents that end whole among them")
+        for case in numbered:
+            # One whose number is off its form is refused by its own words, whatever it is written as.
+            given = {name: with_points(value) if name in ("pages", "resume") else value for name, value in case["input"].items()}
+            with self.subTest(case["name"]):
+                Documents("check").check({**case, "input": given})
+
+
 class StopOfAnyMapping(unittest.TestCase):
     def test_a_stop_of_any_mapping_holds_its_keys_to_their_form(self):
         """a stop given back as a mapping that is no dict, a read-only view of one: its keys held to their form as a dict's are, a quoted one
