@@ -81,6 +81,10 @@ test('@lesson a model that gives the records written already once more is not as
     const wide = lines(numbered(40, 'w').join(' + '), 'x1', 'x2');
     const again = await reading([wide], { byLine: true, gives: (shown) => shown });
     assert.deepEqual([again.read, again.value!.inPart, again.calls.length], [[...numbered(PART_RECORDS, 'w'), 'x1', 'x2'], [0], 4]);
+    // So too where the words it stops on are some of its part, and the rest is read to its end.
+    const some = lines(...numbered(20, 'a'), ...numbered(40, '- nothing '), numbered(30, 'w').join(' + '), 'x1', 'x2');
+    const given = await reading([some], { byLine: true, gives: (shown) => shown.filter(({ statement }) => !statement.startsWith('-')) });
+    assert.deepEqual([given.read, given.value!.inPart, given.calls.length], [[...numbered(20, 'a'), ...numbered(PART_RECORDS, 'w'), 'x1', 'x2'], [0], 4]);
     // Records that rest on no words of the text: where the answer stopped is not known, and its section is told.
     const unsaid = await reading([section('a', [40]), section('b', [5])], { unquoting: true });
     assert.deepEqual([unsaid.read.length, unsaid.value!.inPart, unsaid.calls.length], [PART_RECORDS + 5, [0], 2]);
@@ -205,9 +209,14 @@ test('@lesson a provider that takes ten calls a minute, whatever wait it says, i
         assert.deepEqual([read, value!.unread, value!.inPart], [everyFact(sections), [], []], `a wait of ${retryAfterMs} ms: ${calls.length} calls in ${seconds} s`);
         assert.ok(calls.length > 24 && seconds < 400, `${calls.length} calls, ${seconds} s`);
     }
-    const thousands = await reading([section('a', [3])], { leftMs: 3_600_000, of: (call) => (call.at < 3_000_000 ? { fails: new ModelCallRetryable({ status: 503, retryAfterMs: 100 }), seconds: 0.1 } : null) });
-    assert.equal(thousands.read.length, 3, 'the refusals of an hour are none of the calls it is asked in');
-    assert.ok(thousands.calls.length < MOST_CALLS);
+    const hours = await reading([section('a', [3])], { leftMs: 7_200_000, of: (call) => (call.at < 6_000_000 ? { fails: new ModelCallRetryable({ status: 503 }), seconds: 0.1 } : null) });
+    assert.ok(hours.read.length === 3 && hours.calls.length > MOST_CALLS, `the refusals of hours are none of the calls it is asked in: ${hours.calls.length}`);
+});
+
+// @lesson -- red with the calls of a version not bounded (run, MOST_CALLS): one whose every answer is cut is asked for line by line, a thousand calls paid for nothing.
+test('@lesson a version whose every call is cut is asked in MOST_CALLS calls at the most, and ends with the failure', async () => {
+    const { calls, error } = await reading(Array.from({ length: 8 }, (_, k) => section(String(k), [60])), { of: () => ({ fails: LEFT, seconds: 1 }) });
+    assert.deepEqual([calls.length, error], [MOST_CALLS, LEFT]);
 });
 
 // @lesson -- red with a wait held past the job's time (failed, `wait >= leftMs`): the attempt ends with nothing written, where the other parts had come; red with

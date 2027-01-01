@@ -141,9 +141,9 @@ export function readSections(toRead: readonly ToRead[], ports: ReadingPorts, bou
         /** The calls that may be made are made, in the order they were asked; the sections none is left of are masked; and the reading ends once nothing is under way. */
         const next = (): void => {
             for (const ask of over === null ? [...waiting] : []) {
-                // What is left of a section waits for room, for what the others turn out not to want; its first call never does. Room for fewer than a tenth of
-                // what an answer holds is not worth its section read again.
-                const room = ask.in.answered === null ? Number.POSITIVE_INFINITY : Math.floor(roomFor(ask.in));
+                // A section has its share whoever comes first, and past it waits for what the others turn out not to want. Room for fewer than a tenth of what an
+                // answer holds is not worth its section read again.
+                const room = Math.floor(roomFor(ask.in));
                 if (underWay.size >= PARTS_AT_ONCE || room < Math.max(1, Math.min(ask.likely, PART_RECORDS / 10))) continue;
                 waiting.splice(waiting.indexOf(ask), 1);
                 void run({ ...ask, likely: Math.min(ask.likely, room) }, room < ask.likely ? room : ask.most);
@@ -189,7 +189,7 @@ export function readSections(toRead: readonly ToRead[], ports: ReadingPorts, bou
             // One that brings nothing new would stop on the same words again: they are given up, told, and the rest asked for. So is what follows records that rest
             // on no words of the part: where it stopped is not known.
             const brought = one.answered.read.length > had;
-            const left = leftBy(ask.part ?? wholeOf(one.of.section), answer.read, brought, roomFor(one));
+            const left = leftBy(ask.part ?? wholeOf(one.of.section), answer.read, brought);
             if (!brought || left.length === 0) one.left = true;
             waiting.push(...left.map(({ part, likely }, k) => ({ ...ask, part, likely, failed: 0, last: false, among: left.length === 1 ? null : k })));
         };

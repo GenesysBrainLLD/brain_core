@@ -316,11 +316,12 @@ export async function runStageThree(ports: StageThreePorts, job: StageJob, optio
                 leftMs: () => ports.leftMs(AFTER_CALLS), pause: ports.pause, leadMs: ports.leadMs, triedAgain: job.attempt < INGEST_JOB_ATTEMPTS,
             }, MAX_VERSION_RECORDS);
         };
-        // Each record's texts as it is stored, retyped when the masker answered: its vector that text's, asked once for the records given.
-        const vectorsOf = async (pieces: readonly Piece[]): Promise<Map<RecordRow, readonly number[]>> => {
-            const records = pieces.flatMap((piece) => piece.read.records);
+        // What was read, its records within a version's bound, each with its vector: of its texts as they are stored, retyped when the masker answered, asked once.
+        const vectored = async (read: Omit<Extracted, 'vectors'>, held: Extracted['vectors'] = new Map()): Promise<Extracted> => {
+            const { pieces, inPart } = bounded(read.pieces);
+            const records = pieces.flatMap((piece) => piece.read.records).filter((record) => !held.has(record));
             const vectors = records.length === 0 ? [] : await ports.embedRecords(records.map((record) => record.vectorText));
-            return new Map(records.map((record, index) => [record, vectors[index]!]));
+            return { ...read, pieces, inPart: new Set([...read.inPart, ...inPart]), vectors: new Map([...held, ...records.map((record, index) => [record, vectors[index]!] as const)]) };
         };
         // Kept under the mark and the source it read, while the records' switch is on; else read again whole.
         const kept = moved !== null && moved.mark === mark && moved.fingerprint === fingerprint && source.recordExtraction ? moved : null;
@@ -334,10 +335,10 @@ export async function runStageThree(ports: StageThreePorts, job: StageJob, optio
                 day,
             });
             const pieces = read === null ? [] : [{ of: null, read }];
-            extracted = {
+            extracted = await vectored({
                 mark, fingerprint, generation: source.material.registryGeneration, created: [], vocabularyOfCreated: new Map(), typesRefused: {},
-                atBound: false, pieces, unread: new Set(), inPart: new Set(), failure: null, vectors: await vectorsOf(pieces), refusedSince: read === null ? typedRecords.records.length : 0,
-            };
+                atBound: false, pieces, unread: new Set(), inPart: new Set(), failure: null, refusedSince: read === null ? typedRecords.records.length : 0,
+            });
         } else if (kept === null) {
             // The schema step on the catalog read, then the sections read with the types it chose.
             let created: readonly TypeContract[] = [];
@@ -381,11 +382,10 @@ export async function runStageThree(ports: StageThreePorts, job: StageJob, optio
                     unread = everySection;
                 }
             }
-            const within = bounded(pieces);
-            extracted = {
-                mark, fingerprint, generation: source.material.registryGeneration, created, vocabularyOfCreated, typesRefused, atBound, pieces: within.pieces,
-                unread: new Set(unread), inPart: new Set([...inPart, ...within.inPart]), failure, vectors: await vectorsOf(within.pieces), refusedSince: 0,
-            };
+            extracted = await vectored({
+                mark, fingerprint, generation: source.material.registryGeneration, created, vocabularyOfCreated, typesRefused, atBound, pieces, unread: new Set(unread),
+                inPart: new Set(inPart), failure, refusedSince: 0,
+            });
         } else {
             // Only the catalog moved since the attempt kept: its records of a contract the catalog still holds are kept as read, their
             // maskings, epochs and claims held at the commit as any; a type it creates whose name another stage took is joined where their
@@ -412,15 +412,14 @@ export async function runStageThree(ports: StageThreePorts, job: StageJob, optio
             const asked = kept.pieces.flatMap((piece) => (piece.of === null || names.get(piece)!.size === 0 ? [] : [{ ...piece.of, types: [...names.get(piece)!].map((name) => again.get(name)!) }]));
             const reading = asked.length === 0 ? null : await readAll(asked, `:again:${restart}`);
             const regenerated = (reading?.read ?? []).map(({ of, records: read }) => onlyOf({ of, read }, new Set(of.types.map((type) => type.typeName))));
-            const vectors = new Map([...kept.vectors, ...await vectorsOf(regenerated)]);
             const keptPieces = kept.pieces.map((piece) => (names.get(piece)!.size === 0 ? refusing(piece, refused) : replacing(refusing(piece, refused), names.get(piece)!)));
-            extracted = {
+            extracted = await vectored({
                 ...kept, created: kept.created.filter((type) => !changed.has(type.typeName)),
                 typesRefused: refusalsOf(kept.typesRefused, incompatible === 0 ? {} : { incompatible_contract: incompatible }),
                 // What the first reading gave of a section holds of its other types: one whose names were not read again is read in part.
                 inPart: new Set([...kept.inPart, ...reading?.unread ?? [], ...reading?.inPart ?? []]), failure: reading?.failure ?? kept.failure,
-                pieces: [...keptPieces, ...regenerated], vectors, refusedSince: kept.refusedSince + records.filter((record) => refused.has(record.memoryType)).length,
-            };
+                pieces: [...keptPieces, ...regenerated], refusedSince: kept.refusedSince + records.filter((record) => refused.has(record.memoryType)).length,
+            }, kept.vectors);
         }
         const publication = document.spacePublication as { readonly sourceDigest?: string } | null;
         try {

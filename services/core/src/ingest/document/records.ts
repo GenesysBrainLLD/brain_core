@@ -258,10 +258,9 @@ const restsOn = ({ passage, words }: Read, stretch: Stretch): boolean => words !
  * What an answer that stopped at the records it was asked for leaves of its part: each piece that none of its records rests on, past its end or passed over on
  * the way, and what the last of them rests on, which may state more, unless `again` says that it has no more to give. In as many parts as the records to come are likely to fill, by what each
  * line of its tables and each sentence of its prose gave so far; a line of a table, where none was read yet, is likely one, and what was passed over none. With
- * each part, how many it is likely to give; where there is no `room` for them all, as many as an answer holds, since not all are read. None where no record of it
- * rests on words of the part: what it left is not known.
+ * each part, how many it is likely to give. None where no record of it rests on words of the part: what it left is not known.
  */
-export function leftBy(part: Part, read: readonly Read[], again = true, room = Number.POSITIVE_INFINITY): ReadonlyArray<{ readonly part: Part; readonly likely: number }> {
+export function leftBy(part: Part, read: readonly Read[], again = true): ReadonlyArray<{ readonly part: Part; readonly likely: number }> {
     const pieces = piecesOf(part);
     const last = read.findLast((record) => pieces.some((piece) => restsOn(record, piece)));
     if (last === undefined) return [];
@@ -278,7 +277,7 @@ export function leftBy(part: Part, read: readonly Read[], again = true, room = N
     if (left.length === 0) return [];
     const whole = left.reduce((sum, piece) => sum + likely(piece), 0);
     if (whole === 0) return [{ part: joined(left), likely: 1 }];
-    const parts = evenly(left, Math.ceil(whole / (whole > room ? PART_RECORDS : PART_LIKELY)), likely);
+    const parts = evenly(left, Math.ceil(whole / PART_LIKELY), likely);
     return parts.map((one) => ({ part: one, likely: whole / parts.length }));
 }
 
@@ -989,26 +988,25 @@ const entriesIn = (value: unknown): readonly unknown[] => (Array.isArray(value) 
 export function gather(held: Answered | null, answer: Answered): Answered {
     if (held === null) return answer;
     const read = [...held.read];
-    const again = new Map<number, Read>();
+    const again: Read[] = [];
     for (const record of answer.read) {
-        const at = held.read.findIndex((one, k) => !again.has(k) && fuller(one, record) !== null);
-        if (at < 0) {
-            read.push(record);
-            continue;
+        const at = held.read.findIndex((_, k) => fuller(read[k]!, record) !== null);
+        if (at < 0) read.push(record);
+        else {
+            again.push(record);
+            read[at] = { ...fuller(read[at]!, record)!, attribution: [...entriesIn(read[at]!.attribution), ...entriesIn(record.attribution)] };
         }
-        again.set(at, record);
-        read[at] = { ...fuller(held.read[at]!, record)!, attribution: [...entriesIn(held.read[at]!.attribution), ...entriesIn(record.attribution)] };
     }
     const place = ({ passage, words }: Read): readonly [number, number] => [passage.ordinal, words?.start ?? passage.text.length];
     read.sort((a, b) => place(a)[0] - place(b)[0] || place(a)[1] - place(b)[1]);
     const typed = new Map(held.typed);
     for (const [name, counts] of answer.typed) typed.set(name, Object.fromEntries(TYPED_COUNTS.map((why) => [why, (typed.get(name)?.[why] ?? 0) + (counts[why] ?? 0)])));
-    for (const { type } of again.values()) typed.set(type.typeName, { ...typed.get(type.typeName), answered: typed.get(type.typeName)!.answered! - 1 });
+    for (const { type } of again) typed.set(type.typeName, { ...typed.get(type.typeName), answered: typed.get(type.typeName)!.answered! - 1 });
     const sum = (why: Exclude<keyof RecordCounts, 'subjects'>): number => held.counts[why] + answer.counts[why];
     const names = Object.keys(held.counts).filter((why): why is Exclude<keyof RecordCounts, 'subjects'> => why !== 'subjects');
     return {
         read, passages: [...held.passages, ...answer.passages], typed,
-        counts: { ...held.counts, ...Object.fromEntries(names.map((why) => [why, sum(why)])), answered: sum('answered') - again.size },
+        counts: { ...held.counts, ...Object.fromEntries(names.map((why) => [why, sum(why)])), answered: sum('answered') - again.length },
     };
 }
 

@@ -231,6 +231,14 @@ test('@lesson two answers of a section are one reading: a record both give once,
         const one = await answering(section, [painted('gate', { event: { from: '2026-05-04', to: null, label: null } })]);
         assert.equal(gather(one, await answering(section, [painted('gate', over)])).read.length, 2, JSON.stringify(over));
     }
+    const [gate] = [await answering(section, [painted('gate')])];
+    assert.equal(gather(gate!, { ...gate!, read: gate!.read.map((one) => ({ ...one, type: { ...one.type, typeName: 'test_work' } })) }).read.length, 2, 'of another type');
+    // Each is compared with what its like has become: of two that state more, each another thing, neither goes; two that one states between them both do.
+    const [by, whose, full] = [{ method: 'by hand' }, { claimed_by: 'TEST one' }, { method: 'by hand', claimed_by: 'TEST one' }].map((more) => painted('gate', { fields: { topic: 'gate', finding: 'painted', method: null, claimed_by: null, ...more } }));
+    const stated = (of: Answered) => of.read.map(({ generated: { fields } }) => [fields.method ?? null, fields.claimed_by ?? null]);
+    assert.deepEqual(stated(gather(gate!, await answering(section, [by!, whose!]))), [['by hand', null], [null, 'TEST one']]);
+    const one = gather(await answering(section, [full!]), await answering(section, [by!, whose!]));
+    assert.deepEqual([stated(one), one.counts.answered], [[['by hand', 'TEST one']], 1]);
     const nothing = (statement: string) => [5, 'The lamp was lit.', { fields: {}, statement }] as [number, string, Record<string, unknown>];
     assert.deepEqual(gather(await answering(section, [nothing('TEST a')]), await answering(section, [nothing('TEST b'), nothing('TEST a')])).read.map(({ generated }) => generated.statement), ['TEST a', 'TEST b']);
     // What its next call is told of: the statements of the records that rest on its part, and of one whose words stand nowhere in a passage of it.

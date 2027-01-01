@@ -45,8 +45,9 @@ async function typed(w: StageWorld, ref: string, more: Record<string, string> = 
     assert.deepEqual(await runStageThree(laterPorts(w, s.db, doubles), await throughStages(s, w, written, 3, doubles)), { kind: 'committed', written: 1 });
 }
 
-/** A document read: a line of it a ticket, its reference as the line writes it, one a paragraph of a section of its own where `apart`. */
-async function read(w: StageWorld, refs: readonly string[], options: { readonly more?: Record<string, string>; readonly apart?: true; readonly db?: Database } = {}) {
+type Reading = { readonly more?: Record<string, string>; readonly apart?: true; readonly db?: Database; readonly held?: (ref: string) => Promise<void>; readonly masked?: () => void };
+/** A document read: a line of it a ticket, its reference as the line writes it, one a paragraph of a section of its own where `apart`; an answer waits for `held`, and `masked` is told of each masking. */
+async function read(w: StageWorld, refs: readonly string[], options: Reading = {}) {
     const line = (ref: string) => `TEST The ticket ${ref} is closed.`;
     const written = await receive(s, w, { content: refs.map((ref) => (options.apart ? `${line(ref)} ${'p'.repeat(960)}.${`\n\n${'q'.repeat(980)}.`.repeat(17)}` : line(ref))).join('\n\n') });
     const doubles = laterDoubles([]);
@@ -54,13 +55,16 @@ async function read(w: StageWorld, refs: readonly string[], options: { readonly 
     const model = { completeJson: async (call: ModelCall) => {
         if (call.caller.startsWith(SCHEMA_CALLER)) return { use: ['test_ticket'], create: [] };
         if (!call.caller.startsWith(RECORDS_CALLER)) return inner.completeJson(call);
+        for (const ref of refs) if (call.prompt.includes(line(ref))) await options.held?.(ref);
         return { passages: [], records: passagesAsked(call.prompt).flatMap(({ ordinal, text }) => refs.filter((ref) => text.includes(line(ref))).map((ref) => ({
             type: 'test_ticket', fields: { ref, status: 'TEST closed', site: null, ...options.more }, participants: [], statement: line(ref), evidence: line(ref), passage: ordinal, event: { from: null, to: null, label: null },
             mark: { asserts: 'states', fields: null }, attribution: [],
         }))) };
     } };
     const three = await throughStages(s, w, written, 3, doubles);
-    assert.deepEqual(await runStageThree({ ...laterPorts(w, options.db ?? s.db, doubles), model }, three), { kind: 'committed', written: refs.length });
+    const ports = laterPorts(w, options.db ?? s.db, doubles);
+    const derivedMask = (...asked: Parameters<typeof ports.masker.derivedMask>) => { options.masked?.(); return ports.masker.derivedMask(...asked); };
+    assert.deepEqual(await runStageThree({ ...ports, masker: { ...ports.masker, derivedMask }, model }, three), { kind: 'committed', written: refs.length });
     return { written, doubles };
 }
 
@@ -128,6 +132,20 @@ test('@lesson the keys the project holds are looked for in one statement a stage
     log.clear();
     await read(w, ['LB-1042', '(2)', 'Gate'], { apart: true, db: logged.db });
     assert.equal(looks(), 0);
+});
+
+// @lesson -- red with every section held to the last one's answer (stageThree.ts, `keyed`): a document of no such key has its maskings begin minutes later.
+test('@lesson a section none of whose keys is looked for is masked as soon as it is read, whatever the others still wait for', WAITS, async () => {
+    const w = await desk();
+    let [first, told] = [() => {}, false];
+    const masked = new Promise<void>((resolve) => { first = () => { told = true; resolve(); }; });
+    let before: boolean | null = null;
+    await read(w, ['LB-1', 'LB-2', '[LB-3]'], { apart: true, masked: first, held: async (ref) => {
+        if (ref !== '[LB-3]') return;
+        await Promise.race([masked, new Promise((resolve) => { setTimeout(resolve, 3_000); })]);
+        before = told;
+    } });
+    assert.equal(before, true);
 });
 
 // @lesson -- red with a key told held by its reference alone (writtenKeys.ts, keysHeld): another ticket of the same reference, at another site, is taken for the

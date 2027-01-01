@@ -98,6 +98,22 @@ test('@lesson a version holds MAX_VERSION_RECORDS records at the most, shared by
     assert.ok(over.residue.beyondBound! > 0 && (over.outcome as { recordsDropped?: number }).recordsDropped === over.residue.beyondBound, JSON.stringify(over.residue));
 });
 
+// @lesson -- red with a section whose records the version's bound cuts not told (stageThree.ts, bounded): its calls read it to its end, and the count of its facts is short with nobody told.
+test('@lesson sections read to their end that state together more than a version holds keep as many records each, and are told read in part', WAITS, async () => {
+    const w = await stageWorld(s);
+    // Eight sections of a hundred and twenty-six lines: twenty-five facts in the first fifty-five, then forty-six, more than those let expect.
+    const states = (n: number) => (n < 55 ? (n * 5) % 11 < 5 : ((n - 55) * 46) % 71 < 46);
+    const line = (at: number, n: number) => (states(n) ? `TEST ${at}.${String(n).padStart(3, '0')} ` : '').padEnd(139, 'q');
+    const content = Array.from({ length: 8 }, (_, at) => Array.from({ length: 18 }, (_p, p) => Array.from({ length: 7 }, (_l, n) => line(at, p * 7 + n)).join('\n')).join('\n\n')).join('\n\n');
+    const written = await receive(s, w, { content });
+    const { doubles, calls } = facts(laterDoubles([]));
+    const outcome = await runStageThree(laterPorts(w, s.db, doubles), await throughStages(s, w, written, 3, doubles));
+    assert.deepEqual([calls.filter(({ whole }) => whole).length, calls.length], [8, 24], 'the control: each section whole, and what is left in two parts, both read to their end');
+    assert.deepEqual(outcome, { kind: 'committed', written: MAX_VERSION_RECORDS, recordsDropped: 8 * 71 - MAX_VERSION_RECORDS, unread: { sections: 8, unread: 0, inPart: 8, failure: null } });
+    const records = await recordsOf(written.documentId);
+    assert.deepEqual(Array.from({ length: 8 }, (_, at) => records.filter(({ content: text }) => text.startsWith(`TEST ${at}.`)).length), Array.from({ length: 8 }, () => MAX_VERSION_RECORDS / 8));
+});
+
 // @lesson -- red with the records of a part named by a write its stage did not save, or a passage's keys left off a record of its second part: her name stays.
 test('@lesson an erasure of a person whom two answers of one section name takes every record of hers alone, rewrites the others\', and leaves her tag in no row; the other records stay as they were', WAITS, async () => {
     const w = await stageWorld(s);
