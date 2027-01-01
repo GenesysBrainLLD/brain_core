@@ -124,7 +124,7 @@ const ANSWER: Readonly<Record<MaskerRefusal, RefusalAnswer>> = {
     model_stopped: { kind: 'defect' },
 };
 
-/** The member a payload's content is, where its masking is past a bound: a write's, a turn's, a search's; a tool's has no one. */
+/** The member a payload's content is, where its masking is past a bound: a write's, a turn's, a search's; a tool's, whose texts are many, the payload whole. */
 const CONTENT_OF: Readonly<Partial<Record<PayloadName, string>>> = { ingest: '/content', chat: '/text', search: '/question' };
 
 /** What a route does with a refusal by its code alone: the problem, with no place, a defect, a wait. */
@@ -145,6 +145,5 @@ export function refusalAnswer({ refusal, issues }: Pick<MaskerRefused, 'refusal'
     if (issues !== null) {
         return { ...answer, issues: (issues as readonly RecordRefusal[]).map((issue) => (issue.position === undefined ? issue : { ...issue, message: unknownMember(issue.position) })) };
     }
-    const member = CONTENT_OF[of];
-    return answer.issues === undefined ? answer : { ...answer, issues: answer.issues.flatMap((issue) => (issue.path !== '/content' ? [issue] : member === undefined ? [] : [{ ...issue, path: member }])) };
+    return answer.issues === undefined ? answer : { ...answer, issues: answer.issues.map((issue) => (issue.path === '/content' ? { ...issue, path: CONTENT_OF[of] ?? '' } : issue)) };
 }

@@ -659,8 +659,8 @@ test('an erasure\'s reseal\'s answer is handed on in its shape on its own path, 
 
 // @lesson -- red with what is past a bound told at a write's member whatever was asked (refusals.ts, CONTENT_OF): who says a turn, or asks a
 // question, is told of a content they never wrote.
-test('@lesson what the masking finds too much is told at the member that holds it: a write\'s content, a turn\'s text, a search\'s question; of a tool\'s call, whose texts are many, at none', () => {
+test('@lesson what the masking finds too much is told at the member that holds it: a write\'s content, a turn\'s text, a search\'s question; of a tool\'s call, whose texts are many, at the call whole', () => {
     const told = (of: PayloadName) => { const answer = refusalAnswer({ refusal: 'too_many_identities', issues: null }, of); return answer.kind === 'problem' ? [answer.code, answer.issues] : answer; };
     for (const [of, path] of [['ingest', '/content'], ['chat', '/text'], ['search', '/question']] as const) assert.deepEqual(told(of), ['content_too_long', [{ path, code: 'too_many_identities' }]], of);
-    assert.deepEqual(told('records'), ['content_too_long', []]);
+    assert.deepEqual(told('records'), ['content_too_long', [{ path: '', code: 'too_many_identities' }]]);
 });
