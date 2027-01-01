@@ -150,6 +150,47 @@ test('@lesson between a typed write\'s stages, a value its type makes hers is re
         JSON.stringify(written3));
 });
 
+// @lesson -- red with a typed record's values told by its text alone (storeErasure.ts, standingWithHer's `byType`), in flight (inFlightValues) or written (herRows): no line of
+// the amount names anybody, its type does, and what she owes stays beside her name's [REDACTED]; red with it given to her wherever the record names her: another's goes; red with the
+// type read of another version, which gives the amount to the surveyor, or of any project; and red with it told of a record whose passage holds another's name in clear.
+test('@lesson an amount whose type gives it to her, her name read as a place\'s: her erasure takes it from the record, in flight and written; one it gives to another name stays', async () => {
+    const [herAsPlace, otherPlace] = [HER, BO.replace('b1b1', 'd1d1')].map((tag) => tag.replace('PERSON', 'LOCATION')) as [string, string];
+    for (const written3 of [false, true]) {
+        const w = await stageWorld(s);
+        for (const [projectId, version, person] of [[w.projectId, 1, 'debtor'], [w.projectId, 2, 'surveyor'], [(await stageWorld(s)).projectId, 1, 'surveyor']] as const) await s.db.insert(recordTypes).values({
+            projectId, typeId: DEBT_ID, typeName: 'debt_item', version, origin: 'declared', standard: null, description: 'TEST A debt of a berth.',
+            fields: DEBT_FIELDS.map((f) => ({ ...f, description: `TEST The ${f.name}.` })), unitKey: ['berth'], personalValues: [{ field: 'due', person }],
+            period: null, succession: 'state', subject: [['berth']],
+        });
+        const namespace = 'b7'.repeat(8), [hers, theirs] = [`[AMOUNT_${namespace}_1]`, `[AMOUNT_${namespace}_2]`];
+        const records = [{ berth: 'Berth 4', debtor: herAsPlace, surveyor: BO, due: hers }, { berth: 'Berth 5', debtor: otherPlace, surveyor: BO, notes: `TEST ${herAsPlace} saw it.`, due: theirs }];
+        const rendered = renderRecords('debt_item', records, DEBT_FIELDS);
+        const written = await receive(s, w, { content: rendered.text, source: 'said', namespace, tier3Tags: [hers, theirs].map((tag) => ({ tag, personal: false })),
+            typed: { type: { id: DEBT_ID, version: 1 }, records, at: rendered.starts } });
+        for (const n of [1, 2, 3] as const) if (n === 1 || written3) assert.equal((await stage(w, written, n)).kind, 'committed');
+        const report = await erasePersonRows(s.db, { projectId: w.projectId, tags: [HER, herAsPlace], erasureKeys: [], pieceKeys: [] }, noMasker);
+        for (const n of [2, 3] as const) if (!written3) assert.equal((await stage(w, written, n)).kind, 'committed');
+        const rows = await s.sql<Array<{ fields: Record<string, string> }>>`SELECT extracted_fields AS fields FROM core.memories WHERE document_id = ${written.documentId} ORDER BY extracted_fields ->> 'berth'`;
+        assert.deepEqual(rows.map((r) => [r.fields.debtor, r.fields.due]), [[REDACTED, REDACTED], [otherPlace, theirs]], written3 ? 'written' : 'in flight');
+        assert.deepEqual(report.valuesHers, [hers], 'reported hers, for the dictionary\'s reseal');
+        const passages = (await s.sql<Array<{ text: string }>>`SELECT text FROM core.passages WHERE document_id = ${written.documentId}`).map((p) => p.text).join('\n');
+        assert.deepEqual([passages.includes(hers), passages.includes(theirs)], [false, true], 'and from the passage its record cites');
+    }
+    // In flight, its passage holding another's name in clear: nothing is told, since who else the amount may belong to no tag shows.
+    const w = await stageWorld(s), namespace = 'b8'.repeat(8), amount = `[AMOUNT_${namespace}_1]`;
+    await s.db.insert(recordTypes).values({
+        projectId: w.projectId, typeId: DEBT_ID, typeName: 'debt_item', version: 1, origin: 'declared', standard: null, description: 'TEST A debt of a berth.',
+        fields: DEBT_FIELDS.map((f) => ({ ...f, description: `TEST The ${f.name}.` })), unitKey: ['berth'], personalValues: [{ field: 'due', person: 'debtor' }], period: null, succession: 'state', subject: [['berth']],
+    });
+    const records = [{ berth: 'Berth 4', debtor: herAsPlace, surveyor: BO, notes: 'TEST Cleo saw it.', due: amount }], rendered = renderRecords('debt_item', records, DEBT_FIELDS);
+    const written = await receive(s, w, { content: rendered.text, source: 'said', namespace, tier3Tags: [{ tag: amount, personal: false }], erasureKeys: [`ek1_${'6'.repeat(64)}`],
+        typed: { type: { id: DEBT_ID, version: 1 }, records, at: rendered.starts } });
+    assert.equal((await stage(w, written, 1)).kind, 'committed');
+    const report = await erasePersonRows(s.db, { projectId: w.projectId, tags: [HER, herAsPlace], erasureKeys: [], pieceKeys: [] }, noMasker);
+    const [inFlight] = await s.sql<Array<{ due: string }>>`SELECT typed_records -> 'records' -> 0 -> 'fields' ->> 'due' AS due FROM core.documents WHERE document_id = ${written.documentId}`;
+    assert.deepEqual([report.valuesHers, inFlight?.due], [[], amount], 'another\'s name in clear');
+});
+
 /** A pledge, its amount due before its notes: the passage its record cites holds the amount, a later one her name. */
 const PLEDGE_ID = `typ_${'7'.repeat(24)}`;
 const PLEDGE_FIELDS: readonly TypedField[] = [

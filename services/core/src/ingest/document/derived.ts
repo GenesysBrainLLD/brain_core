@@ -12,6 +12,7 @@ import { ESCAPE, REDACTED, insideAWord, parseTags, tagAt, tier12Tag, tier3Tag } 
 import type { DerivedText, DerivedTextKeys } from '../../../../../packages/masker-wire/src/index.ts';
 import type { ExtractionModel } from '../../model/ports.ts';
 import { retyped } from '../contract.ts';
+import { NAME_TYPES } from '../../schema/columns.ts';
 import type { DerivedResult, DerivedSource, DerivedWrite, MaskDerived } from './types.ts';
 
 /** The model port a generating call goes through: the JSON answer alone (packages/model-client/src/json.ts, JsonCompletion, implements it). */
@@ -230,6 +231,9 @@ export const isIdentityTag = (value: unknown): value is string => identityTypeOf
 
 /** Whether `value` is one strict person's tag and nothing else: a subject an attribution may name (core.value_subjects_ok). */
 export const isPersonTag = (value: unknown): value is string => identityTypeOf(value) === 'PERSON';
+
+/** Whether `value` is one strict tag of a name and nothing else, a person's, an organization's or a place's: the three a person's own name is read as. */
+export const isNameTag = (value: unknown): boolean => NAME_TYPES.includes(identityTypeOf(value) ?? '');
 
 // ------------------------------------------------------------------------------------------------------------- numbers
 
