@@ -95,7 +95,7 @@ export const WORKER_OUTCOMES: WorkerOutcomes = {
         // transition refused by the guard, or the stage ended before any transition -- a newer version took its document, a stage out of
         // its turn, its document gone --, older_version; its stage done by a try before it, nothing written.
         { id: 'succeeded-written', state: 'succeeded', site: `${STAGES}, runStage`, outcome: STAGE_ENDS.written(3) },
-        // A third stage that dropped records its model answered -- one citing no passage of its section, among the others -- counts them.
+        // A third stage that dropped records its model answered -- one that rests on no words of its part, among the others -- counts them.
         { id: 'succeeded-records-dropped', state: 'succeeded', site: `${STAGES}, runStage`, outcome: STAGE_ENDS.dropped(3, 2) },
         { id: 'succeeded-stage-left', state: 'succeeded', site: `${STAGES}, runStage and endStageUnwritten`, outcome: STAGE_ENDS.left },
         { id: 'succeeded-stage-done', state: 'succeeded', site: `${STAGES}, runStage and endStageUnwritten`, outcome: STAGE_ENDS.done },
