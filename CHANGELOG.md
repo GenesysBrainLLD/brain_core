@@ -97,7 +97,6 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   under `unread_note` what to do. Documents that a 1.0 release read are told of too. One that nothing was read of for another reason, as a
   short memory for which no type was chosen or a document whose records are still to come, is not. Where there is none to tell of, a reply
   is as it was.
-
 - **The worker's line says why the provider refused.** `job_attempt_ended` holds `outcome.provider`, the outcome, the status and the
   provider's code, one of a closed set, as a search's line does: of each attempt that an answer of the provider's ended, one put off
   for a quota among them. It said `unlisted` of a key refused. Of a document whose text was not read whole for its records it says how many
