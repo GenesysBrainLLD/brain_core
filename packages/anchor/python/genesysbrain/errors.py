@@ -7,7 +7,7 @@ every text it is made with -- its code, title, detail, the core's request id, ev
 member's name among them -- is redacted of each value a Secret wrapped (secret.py) before the exception is made, so that its str, its repr,
 a traceback and every attribute hold none. The peer's text is otherwise kept whole, for a program."""
 
-from .generated import CLIENT_PROBLEMS, PROBLEMS
+from .generated import CLIENT_PROBLEMS, OPERATIONS, PROBLEMS
 from .secret import redact_json
 
 # The actions a problem names (packages/surface/src/schemas/common.ts, ACTIONS), the client's own refusals among them.
@@ -17,8 +17,8 @@ ACTIONS = (
 )
 
 
-# What a write is sent under, by its keyword here and by the name the core and the TypeScript SDK give it.
-WRITE_MEMBERS = {"idempotency_key": "idempotencyKey", "memory_id": "memoryId", "message": "message", "zone": "zone"}
+# Each input's name as the declaration and the TypeScript SDK write it, by its keyword here.
+_DECLARED = {entry["python"]: entry["name"] for operation in OPERATIONS.values() for entry in operation["inputs"]}
 
 
 class GenesysBrainError(Exception):
@@ -71,7 +71,7 @@ class GenesysBrainError(Exception):
         if self.document is not None:
             out["document"] = self.document
         if self.write is not None:
-            out["write"] = {WRITE_MEMBERS[name]: value for name, value in self.write.items()}
+            out["write"] = {_DECLARED[name]: value for name, value in self.write.items()}
         return out
 
 

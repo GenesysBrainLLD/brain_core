@@ -103,7 +103,7 @@ function payloadRefused(of: PayloadName, error: unknown): EdgeAnswer {
     if (error.code === 'memory_id_reserved' || error.code === 'zone_invalid') return problem(error.code);
     if (error.code === 'clear_invalid') return markRefused(error.code);
     // Whatever is wrong with a member, the edge says it under one code.
-    return offForm(of, placesOf(error.code, error.issues)?.[0] ?? WHOLE, WHOLE.code);
+    return offForm(of, placesOf(error.issues)?.[0] ?? WHOLE, WHOLE.code);
 }
 
 /** The edge's ingest body read: its payload, the envelope's rules but the consent, which is the edge's; or the 400. */

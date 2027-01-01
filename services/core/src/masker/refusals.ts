@@ -138,7 +138,7 @@ export const refusalKind = (refusal: MaskerRefusal): RefusalAnswer => ANSWER[ref
 export function refusalAnswer({ refusal, issues }: Pick<MaskerRefused, 'refusal' | 'issues'>, of: PayloadName): RefusalAnswer & { readonly place?: string } {
     const answer = ANSWER[refusal];
     if (answer.kind !== 'problem') return answer;
-    const places = placesOf(refusal, issues);
+    const places = placesOf(issues);
     if (places !== null) {
         return { ...answer, issues: places.flatMap((one) => payloadIssue(of, one) ?? []), ...(places[0] === undefined ? {} : { place: placeLogged(places[0]) }) };
     }

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import https from 'node:https';
 import {
-    BUDGET_HEADER, ERASURE_KEY as WIRE_ERASURE_KEY, FULL_BUDGET_HEADER, KEPT_CANONICAL_BYTES, MASKER_PATHS, MAX_DICTIONARY_PIECES, MAX_ERASURE_IDENTITIES, PIECE_KEY as WIRE_PIECE_KEY, SERVICE_IDENTITY, type CompletionRequest, type CompletionStep,
+    BUDGET_HEADER, ERASURE_KEY as WIRE_ERASURE_KEY, FULL_BUDGET_HEADER, KEPT_CANONICAL_BYTES, MASKER_PATHS, MAX_DICTIONARY_PIECES, MAX_ERASURE_IDENTITIES, PAYLOAD_ISSUES, PIECE_KEY as WIRE_PIECE_KEY, RECORD_ISSUES, SERVICE_IDENTITY, type CompletionRequest, type CompletionStep,
     type ComputeAnswer, type ComputeRequest, type DerivedMaskAnswer, type DerivedMaskRequest, type EpochResealRequest,
     type ErasureForgetRequest, type ErasureHandlesAnswer, type ErasureHandlesRequest, type ErasureKeepAnswer, type ErasureKeepPartRequest, type ErasureKeepRequest, type ErasureResealRequest, type ErasureRewriteAnswer,
     type ErasureOthersRequest, type ErasureRewriteRequest, type IngestFingerprintRequest, type IngestMaskAnswer, type IngestMaskRequest, type KeyMintRequest, type QuestionMaskAnswer, type QuestionMaskRequest,
@@ -76,8 +76,8 @@ test('@lesson a typed write\'s refusal keeps each issue\'s place beside its reco
 // form, or a word of the payload beside it, would be read by whoever asked.
 test('@lesson a payload\'s refusal keeps its place, a path of names and places, its code and the member\'s position; one of another form, or with a word more, is none the channel takes', WAITS, async (t) => {
     const signal = new AbortController().signal;
-    const refusedWith = async (issues: unknown): Promise<unknown> => {
-        const channel = await channelTo(t, () => ({ status: 422, body: { refusal: 'payload_invalid', issues } }));
+    const refusedWith = async (issues: unknown, refusal = 'payload_invalid'): Promise<unknown> => {
+        const channel = await channelTo(t, () => ({ status: 422, body: { refusal, issues } }));
         return channel.questionMask({} as QuestionMaskRequest, signal).then(() => 'answered', (error: unknown) => (error instanceof MaskerRefused ? error.issues : 'failed'));
     };
     const place = { path: '/where/doc/1', code: 'payload_invalid' };
@@ -85,6 +85,10 @@ test('@lesson a payload\'s refusal keeps its place, a path of names and places, 
     for (const off of [{ ...place, path: '/where/Corvina Haldane' }, { ...place, path: 'where' }, { ...place, code: 'Corvina' }, { ...place, position: -1 }, { ...place, position: '1' }, { ...place, said: 'Corvina Haldane' }]) {
         assert.equal(await refusedWith([off]), null, JSON.stringify(off));
     }
+    // Told from a record's by its code, whatever it is refused as: no code is both.
+    assert.deepEqual(PAYLOAD_ISSUES.filter((code) => (RECORD_ISSUES as readonly string[]).includes(code)), []);
+    for (const refusal of ['fields_invalid', 'consent_missing', 'consent_not_given', 'mask_input_refused']) assert.deepEqual(await refusedWith([place], refusal), [place], refusal);
+    assert.equal(await refusedWith([place, { path: '/records/0/berth', code: 'kind' }]), null, 'a payload\'s place beside a record\'s');
 });
 
 test('a refusal of the closed set is its error, one of no set the channel\'s failure', WAITS, async (t) => {

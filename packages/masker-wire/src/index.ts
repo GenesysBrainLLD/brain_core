@@ -1370,12 +1370,9 @@ export function refusalAsks(body: unknown): number | null {
     return typeof asks === 'number' && Number.isSafeInteger(asks) && asks >= 1 ? asks : null;
 }
 
-/** The refusals of a payload off its form, or of a text of it: what each is about is a place of it (PayloadRefusal). */
-const PLACED: ReadonlySet<string> = new Set(['payload_invalid', 'fields_invalid', 'consent_missing', 'consent_not_given', 'mask_input_refused'] satisfies MaskerRefusal[]);
-
-/** What a refusal is about, as a payload's places, or null where it is about none: of a typed write's records, or of nothing it says. */
-export const placesOf = (refusal: MaskerRefusal, issues: ReadonlyArray<RecordRefusal> | ReadonlyArray<PayloadRefusal> | null): ReadonlyArray<PayloadRefusal> | null =>
-    (PLACED.has(refusal) ? issues as ReadonlyArray<PayloadRefusal> | null : null);
+/** What a refusal is about, as a payload's places, by the codes they stand under; or null where it is about none: of a typed write's records, or of nothing it says. */
+export const placesOf = (issues: ReadonlyArray<RecordRefusal> | ReadonlyArray<PayloadRefusal> | null): ReadonlyArray<PayloadRefusal> | null =>
+    (issues !== null && (issues as readonly unknown[]).every(isPayloadRefusal) ? issues as ReadonlyArray<PayloadRefusal> : null);
 
 /**
  * What a refusal is about in the payload, where it says: of a typed write's records, the paths of each value its contract refuses --
@@ -1385,9 +1382,9 @@ export const placesOf = (refusal: MaskerRefusal, issues: ReadonlyArray<RecordRef
  */
 export function refusalIssues(body: unknown): ReadonlyArray<RecordRefusal> | ReadonlyArray<PayloadRefusal> | null {
     if (body === null || typeof body !== 'object') return null;
-    const { issues, refusal } = body as { readonly issues?: unknown; readonly refusal?: unknown };
+    const { issues } = body as { readonly issues?: unknown };
     if (!Array.isArray(issues) || issues.length === 0 || issues.length > RECORD_ISSUES_MOST) return null;
-    if (typeof refusal === 'string' && PLACED.has(refusal)) return issues.every(isPayloadRefusal) ? issues : null;
+    if (issues.every(isPayloadRefusal)) return issues;
     const read: RecordRefusal[] = [];
     for (const issue of issues as unknown[]) {
         if (issue === null || typeof issue !== 'object') return null;

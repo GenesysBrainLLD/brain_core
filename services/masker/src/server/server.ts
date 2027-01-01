@@ -541,7 +541,7 @@ export async function startMaskerServer(options: MaskerServerOptions): Promise<S
             if (clientGone) return unanswered();
             if (error instanceof MaskerRefused) {
                 // The place of a payload off its form; a record's is a field of its type's, which the core's answer says and no line.
-                const place = placesOf(error.code, error.issues)?.[0];
+                const place = placesOf(error.issues)?.[0];
                 return answered(req, res, call, arrived, MASKER_REFUSAL_STATUS, {
                     refusal: error.code, budgetMs, ...(place === undefined ? {} : { place: placeLogged(place) }), ...(error.asks === null ? {} : { counts: { asks: error.asks } }),
                 },

@@ -55,7 +55,7 @@ const MASKING: Partial<Readonly<Record<MaskerRefusal, EdgeAnswer>>> = {
  */
 function maskingFailed({ code, issues }: MaskerRefused, of: 'ingest' | 'search'): EdgeAnswer {
     if (code !== 'mask_input_refused') return maskingRefused(code, of === 'ingest' ? '/content' : '/question');
-    const places = placesOf(code, issues) ?? [];
+    const places = placesOf(issues) ?? [];
     return { ...problem('invalid_request', { issues: places.flatMap((place) => payloadIssue(of, place) ?? []) }), refusal: code, ...(places[0] === undefined ? {} : { place: placeLogged(places[0]) }) };
 }
 
