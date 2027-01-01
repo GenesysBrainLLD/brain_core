@@ -344,7 +344,7 @@ export function inReservedForm(hex: string): string {
 
 /**
  * A new memory id, 16 random bytes in lowercase hex in a client's form: 127 random bits, the one form a write binds. The one copy the clients
- * and both MCP servers mint with, a write's id never a model's.
+ * and the local MCP server mint with, a write's id never a model's.
  */
 export const newMemoryId = (): string => inClientForm([...globalThis.crypto.getRandomValues(new Uint8Array(16))].map((byte) => byte.toString(16).padStart(2, '0')).join(''));
 

@@ -587,9 +587,10 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   step says the bound. A record a document's third stage extracts past either bound is not written.
 - **Turning the records back on reads no document again**: each third stage reads the records' switch as it runs, so a version whose
   third stage ran while records were off has no extracted records until its document gets a next version.
-- **The hosted MCP's ingest is not idempotent**: each call mints a new idempotency key and memory id, so a host that calls it again after a
-  lost answer may write the memory twice. The refusal says where the write may have been made, and how to look for it first ([The
-  MCP](mcp.md#the-hosted-server)).
+- **The same call of the hosted MCP's ingest is the same write for five minutes, and another past ten**: between the two it is either, by
+  where in the clock the first fell. So a host that lost an answer and calls again later than five minutes on may write the memory twice;
+  the refusal it was given says to look for the write first then. And two notes alike by one host, for one person in one Space, within those
+  minutes are one memory ([The MCP](mcp.md#the-hosted-server)).
 - **The feed does not show a closing grant**: a grant given or deleted changes no document, so the next poll holds no item for it and
   its `reread` is false. An agent that follows the feed reads its units again after one ([Agents working together](agents-together.md)).
 
@@ -755,6 +756,10 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   made stale. What stays is their pairs' scores and their windows' provenance, sealed under a key of the masker's, and keyed digests of
   their prompts. A project past the step's bounds, 256 MiB of inputs or 20,000 identities of names, publishes no step, so these rows stay
   until a step publishes or the project is deleted.
+- **The id of a memory written through the hosted MCP is drawn of its call, its text among it**, under a key that the masker alone holds
+  ([The MCP](mcp.md#the-hosted-server)), and stays where any memory's id does, past an erasure of what it said and past its deletion.
+  Whoever lacks that key can try no text against it; whoever holds it beside the database can, until the key is taken out of the masker's
+  secrets ([the installation's guide](../../deploy/README.md), section 4, "The continuations' keys").
 - **A project's and a Space's creation receipts outlive every deletion and erasure**: each keeps the subject by which the identity
   provider names whoever created it, and a digest of the creation's Idempotency-Key.
 - **An erasure leaves the forms of a person's name no masking read**: a part of the name alone, another spelling, and, where nothing

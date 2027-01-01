@@ -8,7 +8,7 @@
 // retired epoch key does not encrypt (epoch_retired). K_wrap's rotation is rewrap() and holdsSameKey(); the reply signer is
 // currentReplySigner(); K_cont's ring is the continuation's (gbcap/1). counts() is what a log line takes: never a key or a wrap.
 
-import { sign, timingSafeEqual, type KeyObject } from 'node:crypto';
+import { createHmac, sign, timingSafeEqual, type KeyObject } from 'node:crypto';
 import type { Env } from '../../../../packages/anchor/src/index.ts';
 import type { ReplySigner } from '../../../../packages/seal/src/index.ts';
 import { systemRandom, type Random } from '../codec/gbc1.ts';
@@ -57,6 +57,12 @@ export type Custody = {
     currentContinuationKey(): ContinuationKey;
     /** A key of K_cont's ring by kid, the current one or one still accepted, or null. */
     continuationKey(kid: string): Uint8Array | null;
+    /**
+     * The MACs of a call of the hosted MCP's, which its write's ids are drawn of (edge/mcp/sameCall.ts): one by each key of K_cont's ring, the
+     * current one's first. Every replica gives the same ones, and a key still accepted gives those of a call made before the ring turned. Each is
+     * under a key made of the ring's for this use alone, which stays here.
+     */
+    callMacs(call: string): readonly Uint8Array[];
     /** The kid of the K_wrap a minting seals under. */
     wrapKid(): string;
     /** Whether this masker holds the K_wrap of a kid: which of the wraps the core carries it can open. */
@@ -74,6 +80,10 @@ export type Custody = {
     /** How many wraps were opened for real, and how many openings the cache answered. */
     counts(): { readonly opened: number; readonly cached: number };
 };
+
+/** What the key of the hosted MCP's calls is made by from a key of K_cont's ring, a label of this use alone: the kid's is `gbcap/1 kid` (keyring.ts). */
+const CALL_KEY_LABEL = 'gbcall/1 key';
+const hmac = (key: Uint8Array, text: string): Uint8Array => new Uint8Array(createHmac('sha256', key).update(text, 'utf8').digest());
 
 const ROOT_PURPOSES: readonly WrapPurpose[] = [WRAP_PURPOSE.root, WRAP_PURPOSE.retired];
 const EPOCH_PURPOSES: readonly WrapPurpose[] = [WRAP_PURPOSE.epoch, WRAP_PURPOSE.retired];
@@ -258,6 +268,11 @@ export function buildCustody(secrets: MaskerSecrets, options: { readonly clock: 
         continuationKey(kid: string): Uint8Array | null {
             const key = secrets.continuationKeys.keys.get(kid);
             return key === undefined ? null : Uint8Array.from(key);
+        },
+
+        callMacs(call: string): readonly Uint8Array[] {
+            const { current, keys } = secrets.continuationKeys;
+            return [current, ...[...keys.keys()].filter((kid) => kid !== current)].map((kid) => hmac(hmac(keys.get(kid) as Uint8Array, CALL_KEY_LABEL), call));
         },
 
         wrapKid: () => wrapKeys.current,

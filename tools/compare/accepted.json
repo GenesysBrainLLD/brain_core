@@ -3,5 +3,15 @@
         "change": "gb --admin: another reading of a command: store {\"default\":\"memory\",\"kinds\":[\"memory\"]} is {\"default\":\"keychain\",\"kinds\":[\"keychain\",\"memory\"]}",
         "reason": "The store says where the CLI keeps the administrator's session, and gb describe --admin, which prints this command's description, lists the keychain now: what gb --admin prints and its exit statuses stay the same. The session is kept so that an administrator signs in once in its 15 minutes; --no-keep holds it in memory alone.",
         "changelog": "`gb --admin` keeps the administrator's session in the system's keychain for the 15 minutes the core gives it"
+    },
+    {
+        "change": "genesysbrain_ingest (hosted): another reading of a tool: annotations.idempotentHint false is true",
+        "reason": "The same call made again soon is the same write at the hosted server now, as at the local one, whose tool has said so since 1.0.0 by the same rule: a server that keeps a call's key, or draws it of the call, is idempotent for as long. A host that reads the hint may make a call again by itself, as it does for the local tool, and writes nothing twice by it in those minutes; before, it asked its person or its model.",
+        "changelog": "The same call of the hosted MCP's ingest is the same write for five minutes."
+    },
+    {
+        "change": "mcp.json: a part of a document the comparison does not read: servers.hosted.minting {\"inputs\":{\"speaker\":\"a sentence\"},\"keepsSeconds\":0} is {\"inputs\":{\"publishToSpace\":\"a sentence\",\"speake… #91892ac4",
+        "reason": "The hosted server's ids are one write's for 300 seconds, 0 before, and its tool says publishToSpace as the local one does: the other choice is another write, with no word of a key that no host holds. No host is given the view itself, and the SDK's constant is read from the local server's, which stays 300.",
+        "changelog": "The same call of the hosted MCP's ingest is the same write for five minutes."
     }
 ]

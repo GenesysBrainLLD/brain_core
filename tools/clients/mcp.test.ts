@@ -342,15 +342,17 @@ test('@lesson the local genesysbrain_ingest takes no key, no memory id and no pa
         assert.notEqual(pairs[at]![1], pairs[0]![1], `${what}: and another memory id`);
     }
     assert.deepEqual(called.map((input) => [input.projectId, input.spaceId]), Array(6).fill([PROJECT, SPACE]), 'the manifest\'s');
-    // What each server says: the local ingest idempotent within the time it keeps the pair, the hosted one not, each saying why.
+    // What each server says: its ingest idempotent within that time, each saying how.
     const view = JSON.parse(readFileSync(join(REPO, 'packages', 'surface', 'emitted', 'mcp.json'), 'utf8')) as { tools: Array<{ server: string; name: string; description: string; annotations: { idempotentHint?: boolean } }> };
     const ingest = (server: string) => view.tools.find((tool) => tool.server === server && tool.name === 'genesysbrain_ingest')!;
-    assert.deepEqual([ingest('local').annotations.idempotentHint, ingest('hosted').annotations.idempotentHint], [true, false]);
+    assert.deepEqual([ingest('local').annotations.idempotentHint, ingest('hosted').annotations.idempotentHint], [true, true]);
     assert.match(ingest('local').description, new RegExp(`keeps them for the call's arguments ${MCP_KEEPS_SECONDS} seconds`));
-    assert.match(ingest('hosted').description, /anew at each call/);
-    // The publication as the local server reads it: no key the model holds, the other choice another write.
-    const publication = String((ingest('local') as unknown as { inputSchema: { properties: { publishToSpace: { description: string } } } }).inputSchema.properties.publishToSpace.description);
-    assert.ok(!/Idempotency-Key/.test(publication) && /The call with the other choice is another write/.test(publication), publication);
+    assert.match(ingest('hosted').description, new RegExp(`the same call asked again by the same caller within ${MCP_KEEPS_SECONDS} seconds of the first, its answer lost, is the same operation`));
+    // The publication as each server reads it: no key the model holds, the other choice another write.
+    for (const server of ['local', 'hosted']) {
+        const publication = String((ingest(server) as unknown as { inputSchema: { properties: { publishToSpace: { description: string } } } }).inputSchema.properties.publishToSpace.description);
+        assert.ok(!/Idempotency-Key/.test(publication) && /The call with the other choice is another write/.test(publication), `${server}: ${publication}`);
+    }
 });
 
 // @lesson -- red with replaces withheld from the local ingest's schema, or dropped on its way to the SDK (apps/cli/src/mcp/server.ts, callTool),

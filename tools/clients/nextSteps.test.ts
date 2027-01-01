@@ -606,7 +606,8 @@ const errorsOf = (tool: HostedToolName): string[] => [...new Set([...SURFACE.ope
 async function hostedRefusal(args: Record<string, unknown>, refused: { readonly code: string; readonly status: number }, tool: HostedToolName = 'genesysbrain_get_job'): Promise<Record<string, unknown> | number> {
     const refuses = async () => ({ ok: false, refusal: refused });
     const work = {
-        core: { readJob: refuses, admit: refuses, admitSearch: refuses, listSpaces: refuses }, jobFields: new Set(JOB_FIELDS), searchFields: new Set<string>(), question: {},
+        core: { readJob: refuses, checkCredential: async () => ({ ok: true, value: { subject: 'TEST', limits: null, host: 'TEST' } }), admit: refuses, admitSearch: refuses, listSpaces: refuses },
+        deps: { custody: { callMacs: () => [new Uint8Array(32)] }, clock: () => 0 }, jobFields: new Set(JOB_FIELDS), searchFields: new Set<string>(), question: {},
         declared: {
             job: new Set(errorsOf('genesysbrain_get_job')), ingest: new Set(errorsOf('genesysbrain_ingest')), search: new Set(errorsOf('genesysbrain_search')), spaces: new Set(errorsOf('genesysbrain_spaces')),
         },
@@ -638,7 +639,7 @@ test('@lesson the hosted MCP\'s refusal says its cause\'s next step: arguments o
     assert.deepEqual([(read as Record<string, unknown>).code, (read as Record<string, unknown>).nextStep], ['invalid_request', toolArgumentsStep('genesysbrain_ingest')], 'the reader\'s');
     const said = new Set<string>();
     for (const tool of Object.keys(HOSTED_TOOLS) as HostedToolName[]) {
-        // The codes of a key as its client sent it, or used twice: the server mints a new one at each call, so that no call of its meets them.
+        // The codes of a key as its client sent it, or used twice: the server draws it of the call, so that no call of its meets them.
         for (const code of errorsOf(tool).filter((one) => !['idempotency_key_required', 'malformed_idempotency_key', 'idempotency_key_reused'].includes(one))) {
             const problem = await hostedRefusal(HOSTED_TOOLS[tool].args, { code, status: DECLARED_PROBLEMS[code as keyof typeof DECLARED_PROBLEMS].status }, tool);
             // A credential the core refuses is answered 401 with the challenge, which tells the host to authorize again: no tool's result.
@@ -648,7 +649,7 @@ test('@lesson the hosted MCP\'s refusal says its cause\'s next step: arguments o
             }
             const known = PROBLEMS[String(problem.code)]!;
             const when = code === 'space_rekeying' ? 'once the Space\'s rekeying ends' : 'in 5 seconds';
-            const again = `${tool === 'genesysbrain_ingest' ? 'Nothing was written: call' : 'Call'} ${tool} again ${when}.`;
+            const again = `${tool === 'genesysbrain_ingest' ? 'Nothing was written by this call: call' : 'Call'} ${tool} again ${when}.`;
             // The table's step, but for a failure of the core's own, whose step there names a key.
             const own = problem.code === 'internal' ? FAILED : known.nextStep;
             assert.deepEqual([problem.action, problem.retryable, problem.nextStep], [known.action, known.retryable, known.action === 'retry' ? again : own], `${tool}, ${code}`);
@@ -665,7 +666,7 @@ test('@lesson the hosted MCP\'s refusal says its cause\'s next step: arguments o
     const headers = { authorization: `Bearer gbe_${'A'.repeat(43)}`, 'content-type': 'application/json', 'mcp-protocol-version': MCP_PROTOCOL_VERSION, 'mcp-method': 'tools/list' };
     const body = { jsonrpc: '2.0', id: 1, method: 'tools/list', params: { _meta: META } };
     const { answer } = await hosted.serve({ headers, body: async () => asRead(body), lengthen: () => {} }, new AbortController().signal);
-    assert.deepEqual([answer.status, (answer.body as { error: { data: unknown } }).error.data], [503, { code: 'unavailable', nextStep: 'Send the request again in 5 seconds: if it was a write, nothing was written.' }]);
+    assert.deepEqual([answer.status, (answer.body as { error: { data: unknown } }).error.data], [503, { code: 'unavailable', nextStep: 'Send the request again in 5 seconds: if it was a write, it wrote nothing.' }]);
 });
 
 /** The names a host writes, in four scripts: none comes back in a refusal of the protocol's. */

@@ -226,17 +226,25 @@ whatever its use. Each mint, from a code or a refresh, asks the identity provide
 there renews nothing, `invalid_grant`. A renewal fetches no client document, and the family keeps the client id, redirect, resource and
 scope it was granted with.
 
-The hosted server keeps nothing between its replicas: it mints each write's key and memory id anew at every call, so a call of
-`genesysbrain_ingest` sent again is another write, never the same one ([Limits](limits.md#types-and-agents)). A write refused with
-`unavailable` or `deadline_exceeded` says in its next step what is known of it, in the tool's result, or, where the request's deadline
-passed, in a JSON-RPC error, HTTP `503`:
+A write through `genesysbrain_ingest` has its operation's key and its memory id drawn by the server of the call itself, never by the model:
+of its person and its host, of the project and the Space, and of its arguments, each one left out taken as its default. So the same call
+made again within 300 seconds of the first is the same write, and is answered with the first's job, `repeated` true: whether the first's
+answer was lost or not, whichever replica takes the second, the server started again or the host's token renewed between them. The server
+keeps nothing for that. Where the first is still under way, the two may each be answered with a job of its own, of the one memory. Ten
+minutes after the first, the same call is another write; between the five minutes and the ten it is either, by where in the clock the first
+fell. Any other argument makes another write at once, and so does another person or another host. A write whose job failed, or whose memory
+has been deleted, is sent anew ten minutes on, since the same call may be given the first's job back until then.
 
-- **It may have been made**, where it was sent to the core's queue and no answer said whether it was, nor gave its job's id. Wait a minute
-  and look for it with `genesysbrain_search`: found, it need not be written again; not found, it may still be waiting to be indexed, where no
-  search finds it, so look again later, or stop and tell your person before any other call. A failure of the core's own at its queue,
-  `internal`, says the same, and to report it where it comes again.
-- **Nothing was written**, where it reached no queue: the call may be sent again, after the seconds the step says, since a tool's result has
-  no `Retry-After`.
+A write refused with `unavailable` or `deadline_exceeded` says in its next step what is known of it, in the tool's result, or, where the
+request's deadline passed, in a JSON-RPC error, HTTP `503`:
+
+- **It may have been made**, where it was sent to the core's queue and no answer said whether it was, nor gave its job's id. Call again with
+  the same arguments, after the seconds the step says: within 300 seconds of the first call it is the same write. Past them, look for it
+  first with `genesysbrain_search`: found, it need not be written again; not found, it may still be waiting to be indexed, where no search
+  finds it, so look again later, or stop and tell your person before any other call. A failure of the core's own at its queue, `internal`,
+  says the same, and to report it where it comes again.
+- **This call wrote nothing**, where it reached no queue: it may be made again, after the seconds the step says, since a tool's result has
+  no `Retry-After`. The step says nothing of a call before it that may have written.
 
 Its writes are an agent's, said, unless the call says otherwise, and carry its person's mandate; it serves no turn of the chat. It counts no
 write before the masker does: a memory past the masker's bound, its body within the edge's 256 KiB, reaches it and is refused,

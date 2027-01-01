@@ -197,7 +197,8 @@ Every request the hosted server answers with anything of the installation's is a
 | --- | --- |
 | `server/discover`; `initialize`, `notifications/initialized` and `ping`; the list of tools; any other notification | 1, `/v1/edge/credential` |
 | A call of `genesysbrain_get_job` or `genesysbrain_spaces` | 1, its read |
-| A call of `genesysbrain_ingest` or `genesysbrain_search` that passes the edge's checks | 2, its admission, then the enqueue or the search; an ingest whose Space's epoch turned between them, both again |
+| A call of `genesysbrain_search` that passes the edge's checks | 2, its admission, then the search |
+| A call of `genesysbrain_ingest` that passes the edge's checks | 3, `/v1/edge/credential`, its admission, then the enqueue; an admission more in half the clock, and where the masker's ring holds an old key ([the same call](#the-same-call-at-the-hosted-mcp)); where the Space's epoch turned between the last admission and the enqueue, both again; the same call made again, no enqueue |
 | A `GET` or a `DELETE`, 405; a refusal of the protocol; a tool's arguments off its schema or refused by the edge's reader; a write that copies a 65th tag | none |
 
 So an older host connects in three calls, its opening, its notification and its list, where one of `2026-07-28` makes two or one, and a
@@ -387,8 +388,30 @@ the ticket:
 - Its `stale_epoch` means the Space's epoch turned between the two calls: the edge admits and masks once more, and a second is 503
   `unavailable`, its line naming `epoch_not_current`.
 - An enqueue sent that has no answer, or one of 5xx, does not say whether the write was made: the edge's refusal is marked so
-  (`EdgeAnswer`, `unconfirmed`), the one its deadline answers among them. A REST client asks again under its key; the hosted MCP, which
-  minted the key and keeps it nowhere, tells its host to look for the write first (`services/masker/src/edge/mcp/server.ts`).
+  (`EdgeAnswer`, `unconfirmed`), the one its deadline answers among them. A REST client asks again under its key; the hosted MCP tells its
+  host, which holds none, to make the same call again, and how long that is the same write (`services/masker/src/edge/mcp/server.ts`).
+
+### The same call at the hosted MCP
+
+An MCP host gives its ingest no key and no memory id, and calls again after an answer it lost. The masker draws both of the call
+(`services/masker/src/edge/mcp/sameCall.ts`): who makes it, the subject and the host that `/v1/edge/credential` names, never the credential,
+which is renewed; its project and its Space; and its payload as the edge's reader made it, each default in its place. Every replica draws
+the same, so nothing is kept between two calls. The ids are drawn of the call's MAC under a key of `K_cont`'s ring (`callMacs`,
+`services/masker/src/custody/custody.ts`), so nobody tries a text against them without the masker's secrets.
+
+Time is cut in steps of `MCP_KEEPS_SECONDS`, 300 s (`packages/surface/src/mcp.ts`). The key is drawn of the steps two by two, the memory id
+of them two by two the other way, one step on: so two calls less than a step apart share one of the two at the least, wherever in the clock
+the first falls, and two calls two steps apart share neither.
+
+| The second call, by the first's step | They share | The first answered | The first still under way |
+| --- | --- | --- | --- |
+| the same step | both | its job, found at the admission | the core answers the second's enqueue with the first's job |
+| the next, the memory id turned | the key | its job, its fingerprint compared under either memory id | the core refuses the second's enqueue, `idempotency_key_reused`; the edge admits it again and finds the job |
+| the next, the key turned | the memory id | its job, found by the admission under the key before, which such a step makes first | two writes of one memory, each its job |
+| any later | nothing | another write | |
+
+A masker looks under each key its ring still accepts too, so that a ring turned between the two calls changes nothing. The key itself goes
+to the core by its digest alone, as the operation's, and the memory id as any client's.
 
 ### The ticket key
 
@@ -748,7 +771,8 @@ The masker's keys (`services/masker/src/custody/`):
   client signed, the envelope's first), its consent, the reply key's thumbprint, the epoch, the masked question's digest, a results
   namespace of its own and the question's dictionary, padded to its families' caps. Its phase is `rehydrate` or `compute`, alive 21 s,
   or `answer`, alive `ANSWER_REQUEST_MS` and a second. `K_cont` also seals what the masker keeps for one request and reads again itself
-  (`requestSealed.ts`), its associated data the profile, the key's kid and the request's envelope id.
+  (`requestSealed.ts`), its associated data the profile, the key's kid and the request's envelope id. And a key made of it is the MAC's of a
+  hosted MCP's call ([the same call](#the-same-call-at-the-hosted-mcp)).
 
 The masker keeps nothing in a database. In its memory alone: the opened keys, for 5 minutes, each served only for the very bytes of the
 wrap it opened from (`services/masker/src/custody/cache.ts`); the sessions; an operation's book; and the release's ledger

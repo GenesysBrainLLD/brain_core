@@ -3,11 +3,11 @@
 // workspace, Space, epoch, purpose or recipient refused, and a workspace's own wraps opening under it at every epoch
 // (0, 1, a large one, MAX_EPOCH); the root minted fresh and handed out as deriveTagKeys of itself, the epoch key fresh
 // entropy drawn for it; a retired key opened to decrypt alone; K_wrap's re-wrap, after which every wrap opens under the
-// new kid and the old kid's rows can go; the reply signer; the ingress and K_cont rings.
+// new kid and the old kid's rows can go; the reply signer; the ingress and K_cont rings, and the MACs K_cont's gives a hosted MCP's call.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createCipheriv, randomBytes, verify } from 'node:crypto';
+import { createCipheriv, createHmac, randomBytes, verify } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { compileAnchor, memoryAnchorState, verifyCertificate } from '../../../../packages/anchor/src/index.ts';
@@ -16,7 +16,9 @@ import { MAX_EPOCH } from '../codec/gbc1.ts';
 import { deriveTagKeys, forgetTagKeys } from '../tags/keys.ts';
 import { WRAP_KID_LABEL, WrapRefused, openSelfWrap, sealSelfWrap, wrapAssociatedData } from './gbwrap.ts';
 import { CONTINUATION_KID_LABEL, freshSymmetricKey, type SymmetricKey } from './keyring.ts';
-import { NOW_S, testCustody, type Material } from './testing/material.ts';
+import { secretsText } from './secretStore.ts';
+import { startCustody } from './start.ts';
+import { NOW_S, manualClock, storeOf, testCustody, testMaterial, type Material } from './testing/material.ts';
 import type { MintedWrap, SelfWrap } from './types.ts';
 
 const random = (n: number) => new Uint8Array(randomBytes(n));
@@ -241,6 +243,20 @@ test('the ingress keys, in service and retired, by kid; K_cont\'s ring, the curr
     assert.equal(custody.continuationKey(fresh(CONTINUATION_KID_LABEL).kid), null);
     custody.currentContinuationKey().key.fill(0);
     assert.deepEqual(custody.continuationKey(current.kid), current.key, 'a caller that zeroes its copy zeroes nothing else');
+});
+
+// @lesson -- red with a call's MAC under a key of K_cont itself, which seals the continuations, or under its kid's label; with an old key's left out, or
+// the current one's not the first.
+test('@lesson a hosted MCP\'s call\'s MACs: one by each key of K_cont\'s ring, the current one\'s first wherever the ring lists it, each under that key\'s own HMAC of gbcall/1 key; the same of every custody of one ring', async () => {
+    const [old, current, older] = [fresh(CONTINUATION_KID_LABEL), fresh(CONTINUATION_KID_LABEL), fresh(CONTINUATION_KID_LABEL)];
+    const material = testMaterial(mintTestAnchor(), { continuationKeys: [old, current, older] });
+    const text = secretsText({ ...material.document, continuationKeys: { ...material.document.continuationKeys, current: current.kid } });
+    const held = () => startCustody({ store: storeOf(text), anchor: material.anchor.spec, clock: manualClock() });
+    const hmac = (key: Uint8Array, message: string) => new Uint8Array(createHmac('sha256', key).update(message, 'utf8').digest());
+    const call = '["TEST é"]';
+    const [one, another] = [await held(), await held()];
+    assert.deepEqual(one.callMacs(call), [current, old, older].map(({ key }) => hmac(hmac(key, 'gbcall/1 key'), call)));
+    assert.deepEqual(another.callMacs(call), one.callMacs(call));
 });
 
 test('@lesson an epoch key opens under the material\'s Space alone: none is malformed, and the Space "null" holds a slot of its own', async () => {

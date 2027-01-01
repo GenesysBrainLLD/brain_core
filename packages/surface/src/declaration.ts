@@ -12,7 +12,7 @@
 import type { Declaration, Headers, Operation } from './model.ts';
 import { z, components } from './zod.ts';
 import { PARAMETERS } from './parameters.ts';
-import { MCP_REVISION, MCP_REVISIONS } from './mcp.ts';
+import { MCP_KEEPS_SECONDS, MCP_REVISION, MCP_REVISIONS } from './mcp.ts';
 import { BOUNDARY_CODES, EDGE_CODES, PROFILE_ADD } from './problems.ts';
 import { RELEASE } from './release.ts';
 import * as changes from './schemas/changes.ts';
@@ -63,20 +63,18 @@ function schemasOf(...modules: ReadonlyArray<Record<string, unknown>>): Declarat
 }
 
 /**
- * How long the local MCP keeps a call's minted key and memory id: a host gives a call up past its own timeout, a minute in the common SDKs,
- * and its model asks again within its turn, so five minutes find the job of a retry whose answer was lost; two writes meant alike merge
- * within them alone, and the core keeps the key's job a day, longer.
- */
-export const LOCAL_MCP_KEEPS_SECONDS = 300;
-
-/**
- * What an MCP's ingest tool writes where its call says none (packages/masker-wire, MCP_WRITING): each server's words for the two inputs, the
- * local server's under the credential its manifest names, which a key alone may not declare a person under.
+ * An MCP's ingest tool's words for the inputs that its operation says otherwise: the two it writes where its call says none (packages/masker-wire,
+ * MCP_WRITING), and the one whose operation's own words name the key, which its server holds. The local server's are under the credential its
+ * manifest names, which a key alone may not declare a person under.
  */
 const MCP_WRITING_SAID = {
     speaker: 'Who spoke the text: agent, the default here, the agent that calls this tool, or person, a person\'s own words relayed. The row says it, as '
         + 'declared, to every reader.',
     source: 'What the text is: said, the default here, a statement, or document, a text uploaded.',
+    publishToSpace: "true publishes the family to its Space: the members the Space's read gate admits read its rows beside its writer, where without it a "
+        + "key's rows stay in its app's namespace, and a subject's in its own. false is the same as none. The call with the other choice is another write, a key "
+        + 'and a memory id of its own. Refused, 400 invalid_request (publication_unrepresentable), where no publication the read rule reads can name the writer: '
+        + 'a key that names an end user (GB-End-User).',
 };
 const LOCAL_WRITING_SAID = {
     ...MCP_WRITING_SAID,
@@ -342,18 +340,11 @@ export const SURFACE: Declaration = {
                 description: 'The local MCP server is the CLI: it seals with packages/client, its credentials from the environment or the keychain; stdout MCP alone, its logs on stderr. '
                     + 'Its list holds the tools its credential may call: a key\'s by what the core says of it, asked once a list; every one where no key calls, or where the core does not say.',
                 minting: {
-                    keepsSeconds: LOCAL_MCP_KEEPS_SECONDS,
+                    keepsSeconds: MCP_KEEPS_SECONDS,
                     description: `The server mints the operation's key, and a write's memory id, never the model, and keeps them for the call's arguments `
-                        + `${LOCAL_MCP_KEEPS_SECONDS} seconds, in its process alone: the same call asked again within them of a server that goes on running, its answer `
+                        + `${MCP_KEEPS_SECONDS} seconds, in its process alone: the same call asked again within them of a server that goes on running, its answer `
                         + 'lost, is the same operation; other arguments, past them, or once the server is started again, another. An argument left out is its default.',
-                    // An input whose operation's own words name the key the server holds, said as the server reads it.
-                    inputs: {
-                        ...LOCAL_WRITING_SAID,
-                        publishToSpace: "true publishes the family to its Space: the members the Space's read gate admits read its rows beside its writer, where "
-                            + "without it a key's rows stay in its app's namespace, and a subject's in its own. false is the same as none. The call with the other "
-                            + 'choice is another write, a key and a memory id of its own. Refused, 400 invalid_request (publication_unrepresentable), where no '
-                            + 'publication the read rule reads can name the writer: a key that names an end user (GB-End-User).',
-                    },
+                    inputs: { ...LOCAL_WRITING_SAID },
                 },
                 // What a call names none of, the working folder's manifest gives (genesysbrain.json), as the CLI's commands take it.
                 manifest: {
@@ -369,9 +360,10 @@ export const SURFACE: Declaration = {
                 description: "The hosted MCP server, in the masker's process: every tools/call takes the edge's form of its operation, with a gbe_ of the audience edge-mcp the core's authorization server mints. "
                     + 'It keeps nothing between two requests: no session is minted, for a host that opens with initialize neither.',
                 minting: {
-                    keepsSeconds: 0,
-                    description: "The server mints the operation's key, and a write's memory id, anew at each call, never the model, keeping nothing between its "
-                        + 'replicas: a call asked again is another write.',
+                    keepsSeconds: MCP_KEEPS_SECONDS,
+                    description: "The server draws the operation's key, and a write's memory id, of the call itself, never the model, keeping nothing between its "
+                        + `replicas: the same call asked again by the same caller within ${MCP_KEEPS_SECONDS} seconds of the first, its answer lost, is the same operation; `
+                        + `other arguments are another, and so is the same call ${2 * MCP_KEEPS_SECONDS} seconds on. An argument left out is its default.`,
                     inputs: { ...MCP_WRITING_SAID },
                 },
                 authorization: {

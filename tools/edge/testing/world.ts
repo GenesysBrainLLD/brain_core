@@ -42,7 +42,7 @@ import type { DeadlineTimer } from '../../../services/masker/src/server/schedule
 import { startMaskerServer, type StartedMasker } from '../../../services/masker/src/server/server.ts';
 import { chatOn } from '../../../services/masker/src/model/chat.ts';
 import type {
-    CompletionRequest, ComputeRequest, EdgeAdmitAnswer, EdgeAdmitRequest, EdgeEnqueued, EdgeSearchAdmitAnswer, EdgeSearchAdmitRequest, EdgeSearchAnswer, EdgeSearchRequest,
+    CompletionRequest, ComputeRequest, EdgeAdmitAnswer, EdgeAdmitRequest, EdgeCredentialAnswer, EdgeEnqueued, EdgeSearchAdmitAnswer, EdgeSearchAdmitRequest, EdgeSearchAnswer, EdgeSearchRequest,
 } from '../../../packages/masker-wire/src/index.ts';
 import type { EmbeddingTransport } from '../../../services/core/src/embedding/transport.ts';
 import type { Random } from '../../../services/masker/src/codec/gbc1.ts';
@@ -124,8 +124,9 @@ function worldTimer(): WorldTimer {
     return timer;
 }
 
-/** What a suite does to the masker's calls on their way: an admission's answer changed, a rotation before the enqueue, its answer changed or lost, a ticket, a search or its answer changed. */
+/** What a suite does to the masker's calls on their way: a credential's read's answer or an admission's changed, a rotation before the enqueue, its answer changed or lost, a ticket, a search or its answer changed. */
 export type EdgeHooks = {
+    afterCredential?: (answer: CoreAnswer<EdgeCredentialAnswer>) => Promise<CoreAnswer<EdgeCredentialAnswer>> | CoreAnswer<EdgeCredentialAnswer>;
     afterAdmit?: (answer: CoreAnswer<EdgeAdmitAnswer>, request: EdgeAdmitRequest) => Promise<CoreAnswer<EdgeAdmitAnswer>> | CoreAnswer<EdgeAdmitAnswer>;
     beforeEnqueue?: (request: EdgeEnqueue) => Promise<EdgeEnqueue> | EdgeEnqueue;
     afterEnqueue?: (answer: CoreAnswer<EdgeEnqueued>) => Promise<CoreAnswer<EdgeEnqueued>> | CoreAnswer<EdgeEnqueued>;
@@ -169,7 +170,12 @@ export type EdgeWorld = {
     /** The TEST authority that signs the edge's certificate: what a suite's own client of the edge trusts. */
     readonly edgeCa: string;
     /** A request to the edge, by its name over TLS: its answer whole, a refusal held to the declaration of `operationId` when given. */
-    request(method: string, path: string, init?: { readonly bearer?: string; readonly headers?: Readonly<Record<string, string>>; readonly body?: unknown; readonly rawBody?: string | Buffer; readonly operationId?: string }): Promise<EdgeReply>;
+    request(method: string, path: string, init?: { readonly bearer?: string; readonly headers?: Readonly<Record<string, string>>; readonly body?: unknown; readonly rawBody?: string | Buffer; readonly operationId?: string; readonly edgePort?: number }): Promise<EdgeReply>;
+    /**
+     * Another masker of the same core, beside the world's or in its place once it is closed: on the world's secrets unless given others, and on its models,
+     * its clock, its hooks and its lines. Its edge's port, where `request` is told to go, and its end.
+     */
+    another(secrets?: string): Promise<{ readonly edgePort: number; close(): Promise<void> }>;
     /** A request as bytes, for what Node's client would not send: two Host fields, two Authorization fields. */
     raw(bytes: Buffer): Promise<{ readonly statusLine: string; readonly head: string; readonly text: string }>;
     /**
@@ -350,7 +356,10 @@ export async function edgeWorld(t: TestContext, options: {
             const answer = await real.enqueue(hooks.beforeEnqueue === undefined ? request : await hooks.beforeEnqueue(request), signal);
             return hooks.afterEnqueue === undefined ? answer : hooks.afterEnqueue(answer);
         },
-        checkCredential: (request, signal) => real.checkCredential(request, signal),
+        async checkCredential(request, signal) {
+            const answer = await real.checkCredential(request, signal);
+            return hooks.afterCredential === undefined ? answer : hooks.afterCredential(answer);
+        },
         listSpaces: (request, signal) => real.listSpaces(request, signal),
         async admitSearch(request, signal) {
             const answer = await real.admitSearch(request, signal);
@@ -364,27 +373,31 @@ export async function edgeWorld(t: TestContext, options: {
     };
     const edgeAuthority = testIdentity({ commonName: 'TEST edge authority' });
     const edgeLeaf = testIdentity({ commonName: EDGE_HOST, issuer: edgeAuthority, dnsName: EDGE_HOST });
-    const masker = await startMaskerServer({
-        store: storeOf(material.text), anchor: anchor.spec, clock: h.clock.now, scheduler: manualScheduler(), ner: port, judge: options.judge ?? judgeDouble(), port: 0, timer,
-        chat: chatOn(double, TEST_LINEUP, CACHE_ON_NO_FAST),
-        ...(options.release === undefined ? {} : { release: options.release }),
-        ...(options.turns === undefined ? {} : { turns: options.turns }),
-        ...(options.random === undefined ? {} : { random: options.random }),
-        ...(options.harnessDurations === true ? { since: h.clock.now } : {}),
-        tls: maskerTls, sink: { write: (text: string) => { maskerLines.push(text); } },
-        edge: {
-            tls: { key: keyPem(edgeLeaf), cert: edgeLeaf.certificate }, port: 0, publicOrigin: EDGE_ORIGIN, issuer: ISSUER, servedDocument: edgeServedDocument(),
-            mcpView: mcpViewDocument(), core,
-            ...(options.mcpOrigins === undefined ? {} : { mcpOrigins: options.mcpOrigins }),
-            ...(options.limits === undefined ? {} : { limits: options.limits }),
-            ...(options.connectionsPerAddress === undefined ? {} : { connectionsPerAddress: options.connectionsPerAddress }),
-        },
-    });
-    closers.push(async () => {
-        const closing = masker.close();
-        timer.fireAll();
-        await closing;
-    });
+    const maskerOn = async (secrets: string): Promise<StartedMasker> => {
+        const started = await startMaskerServer({
+            store: storeOf(secrets), anchor: anchor.spec, clock: h.clock.now, scheduler: manualScheduler(), ner: port, judge: options.judge ?? judgeDouble(), port: 0, timer,
+            chat: chatOn(double, TEST_LINEUP, CACHE_ON_NO_FAST),
+            ...(options.release === undefined ? {} : { release: options.release }),
+            ...(options.turns === undefined ? {} : { turns: options.turns }),
+            ...(options.random === undefined ? {} : { random: options.random }),
+            ...(options.harnessDurations === true ? { since: h.clock.now } : {}),
+            tls: maskerTls, sink: { write: (text: string) => { maskerLines.push(text); } },
+            edge: {
+                tls: { key: keyPem(edgeLeaf), cert: edgeLeaf.certificate }, port: 0, publicOrigin: EDGE_ORIGIN, issuer: ISSUER, servedDocument: edgeServedDocument(),
+                mcpView: mcpViewDocument(), core,
+                ...(options.mcpOrigins === undefined ? {} : { mcpOrigins: options.mcpOrigins }),
+                ...(options.limits === undefined ? {} : { limits: options.limits }),
+                ...(options.connectionsPerAddress === undefined ? {} : { connectionsPerAddress: options.connectionsPerAddress }),
+            },
+        });
+        closers.push(async () => {
+            const closing = started.close();
+            timer.fireAll();
+            await closing;
+        });
+        return started;
+    };
+    const masker = await maskerOn(material.text);
     // A masker releases nothing of an envelope issued before its start and the skew, nor of an edge's request taken before them
     // (services/masker/src/calls/release.ts): where it releases, the world's requests come past them, as a masker in service takes them.
     if (options.release !== undefined) h.clock.advance(ENVELOPE_SKEW_SECONDS * 1000);
@@ -427,7 +440,7 @@ export async function edgeWorld(t: TestContext, options: {
             ...(init.bearer === undefined ? {} : { authorization: `Bearer ${init.bearer}` }),
             ...init.headers,
         };
-        const reply = named(await sendTo(edgePort, edgeAuthority.certificate, method, path, headers, body), path);
+        const reply = named(await sendTo(init.edgePort ?? edgePort, edgeAuthority.certificate, method, path, headers, body), path);
         if (reply.status >= 400 && init.operationId !== undefined) {
             assert.equal(reply.headers['content-type'], 'application/problem+json', reply.text);
             const answered = reply.body as { readonly code?: string };
@@ -503,6 +516,10 @@ export async function edgeWorld(t: TestContext, options: {
             resolve({ status: Number(out.slice(cut + 1)), text: out.slice(0, cut), argv });
         });
     });
+    const another: EdgeWorld['another'] = async (secrets = material.text) => {
+        const started = await maskerOn(secrets);
+        return { edgePort: started.edge?.port ?? 0, close: () => started.close() };
+    };
     const child: EdgeWorld['child'] = async (subject = SUBJECT, over = {}) => {
         const { bearer: mother } = await h.signIn(subject);
         const [{ session_id: motherId }] = await h.scratch.sql<Array<{ session_id: string }>>`SELECT session_id FROM core.authentication_sessions WHERE token_hash = ${bearerSecretHash(mother)}`;
@@ -598,7 +615,7 @@ export async function edgeWorld(t: TestContext, options: {
         return JSON.parse(new TextDecoder().decode(opened.plaintext)) as Record<string, unknown>;
     };
     return {
-        h, masker, model, coreCalls, material, ner, timer, hooks, calls, answers, relays: maskerRelay === null || coreRelay === null ? null : { masker: maskerRelay, door: null, core: coreRelay }, maskerLines, edgePort, edgeCa: edgeAuthority.certificate, request, raw, continued, curl, child, mcpToken, hostApp,
+        h, masker, model, coreCalls, material, ner, timer, hooks, calls, answers, relays: maskerRelay === null || coreRelay === null ? null : { masker: maskerRelay, door: null, core: coreRelay }, maskerLines, edgePort, edgeCa: edgeAuthority.certificate, request, another, raw, continued, curl, child, mcpToken, hostApp,
         rotate, holding, statements, epochWrap: () => epochWrap, worker, tool, conversation, chatted,
     };
 }

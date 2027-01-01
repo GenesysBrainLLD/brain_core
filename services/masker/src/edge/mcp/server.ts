@@ -10,23 +10,24 @@
 // read, the other methods by the credential's read alone; refused, 401 with invalid_token. A protocol's error, a body the edge's reader refuses and the
 // edge's refusals around it at its route among them (rpcRefusal), is JSON-RPC's, its next step in its data; a tool's, the edge's or the core's, its result
 // with isError, in its text its code, its cause's next step and its Spaces' positions. A search asked in clear is told each family's exit by its admission's
-// policy, HOST_UNVERIFIED for a host no administrator approved; the ingest masked, a job metadata.
+// policy, HOST_UNVERIFIED for a host no administrator approved; the ingest masked, a job metadata. An ingest's key and its
+// memory's id are drawn of the call itself and of whose its credential is, read alone first: the same call made again soon is the same write
+// (sameCall.ts).
 
-import { randomUUID } from 'node:crypto';
 import type { IncomingHttpHeaders } from 'node:http';
 import { resolverOf, validate, type Json } from '../../../../../packages/surface/src/jsonSchema.ts';
 import {
-    MCP_CAPABILITIES, MCP_REVISION, MCP_REVISIONS, idWritten, initialized, namesRevision, revisionCarried, revisionNamed, todaysResult, type McpRead,
+    MCP_CAPABILITIES, MCP_KEEPS_SECONDS, MCP_REVISION, MCP_REVISIONS, idWritten, initialized, namesRevision, revisionCarried, revisionNamed, todaysResult, type McpRead,
 } from '../../../../../packages/surface/src/mcp.ts';
 import {
     EDGE_DETAILS, INTERNAL_AT_A_TOOL, LOOK_FOR_A_WRITE, MCP_REFUSALS, PROBLEMS, againWhen, problemOf, toolArgumentsStep, versionRequested, type McpRefusal,
     type ProblemCode,
 } from '../../../../../packages/surface/src/problems.ts';
-import type { IngestPayload } from '../../envelope/payload.ts';
 import { EDGE_RETRY_AFTER_SECONDS, type EdgeAnswer, type EdgeExtras } from '../answers.ts';
-import { MCP_WRITING, newMemoryId } from '../../../../../packages/masker-wire/src/index.ts';
+import { MCP_WRITING } from '../../../../../packages/masker-wire/src/index.ts';
 import { namesEndUser, presentedCredential, readEdgeIngest, readEdgeSearch } from '../request.ts';
 import { edgeCredential, edgeIngest, edgeJob, edgeSearch, edgeSpaces, type EdgeClock, type EdgeWork } from '../work.ts';
+import { callOf, idsOf } from './sameCall.ts';
 
 /** JSON-RPC's codes, and MCP's own (basic/index; the Streamable HTTP transport). */
 export const RPC = Object.freeze({
@@ -40,8 +41,8 @@ const KEPT = Object.freeze({ ttlMs: 3_600_000, cacheScope: 'public' });
 /** A hosted tool as tools/list lists it, and the operation it runs. */
 type HostedTool = { readonly definition: Readonly<Record<string, unknown>>; readonly operationId: string; readonly inputSchema: Json };
 
-/** The ids an ingest's call mints, new at each call: its operation's key, a lowercase UUIDv4, and a memory id of a client's form. */
-export const mintedPair = (): { readonly idempotencyKey: string; readonly memoryId: string } => ({ idempotencyKey: randomUUID(), memoryId: newMemoryId() });
+/** The memory's id that every ingest's arguments are read under, before its own is drawn of them: no write has it. */
+const UNDRAWN = '0'.repeat(32);
 
 /** The hosted tools of the MCP view whose every operation the edge serves, in the view's order. */
 export function hostedTools(view: Uint8Array, served: ReadonlySet<string>): readonly HostedTool[] {
@@ -106,12 +107,14 @@ const HOSTED_REFUSALS = Object.freeze({
 
 /**
  * THE STEP OF A CALL THAT MAY BE MADE AGAIN, in this server's own words, since the table's names two things its host does not have. An
- * Idempotency-Key: this server mints one anew at each call, so a call made again is another write, and the step says what is known of the first,
- * that nothing was written, or that it may have been (EdgeAnswer, unconfirmed). And Retry-After, a header a tool's result has no place for: the
- * step says the seconds, or that a Space's rekeying is to end first, whose length nobody knows.
+ * Idempotency-Key: this server draws a write's of the call itself (sameCall.ts), so the step of one that may have been made (EdgeAnswer,
+ * unconfirmed) says for how long the same call is the same write, and what to do past that; any other's says that this call wrote nothing, since
+ * the same one before it may have. And Retry-After, a header a tool's result has no place for: the step says the seconds, or that a Space's
+ * rekeying is to end first, whose length nobody knows.
  */
-const perhapsWritten = (code: ProblemCode | undefined): string => `The write may have been made, but no answer gave its job's id: wait a minute, ${LOOK_FOR_A_WRITE}, `
-    + `since each call is another write${code === 'internal' ? '; where it fails so again, report it to the operator' : ''}.`;
+const perhapsWritten = (answer: EdgeAnswer): string => `The write may have been made, but no answer gave its job's id. Call genesysbrain_ingest again in ${secondsOf(answer)}: `
+    + `within ${MCP_KEEPS_SECONDS / 60} minutes of the first call, with the same arguments, it is the same write. Past them it may be another: first ${LOOK_FOR_A_WRITE}.`
+    + (answer.problem === 'internal' ? ' Where it fails so again, report it to the operator.' : '');
 /** A code's own step, `internal`'s without the key the table's names. */
 const stepOf = (code: ProblemCode): string => (code === 'internal' ? INTERNAL_AT_A_TOOL : PROBLEMS[code].nextStep);
 const secondsOf = ({ headers }: EdgeAnswer): string => {
@@ -121,14 +124,14 @@ const secondsOf = ({ headers }: EdgeAnswer): string => {
 /** A tool's refusal's, for its result; none where its code's step is its own. */
 function calledAgain({ definition, operationId }: HostedTool, answer: EdgeAnswer): string | undefined {
     const { problem: code } = answer;
-    if (answer.unconfirmed === true) return perhapsWritten(code);
+    if (answer.unconfirmed === true) return perhapsWritten(answer);
     if (code === undefined || PROBLEMS[code].action !== 'retry') return undefined;
-    return `${operationId === 'edgeIngestMemory' ? 'Nothing was written: call' : 'Call'} ${String(definition.name)} again ${againWhen(code, secondsOf(answer))}.`;
+    return `${operationId === 'edgeIngestMemory' ? 'Nothing was written by this call: call' : 'Call'} ${String(definition.name)} again ${againWhen(code, secondsOf(answer))}.`;
 }
 /** A refusal's around the tools, at the route, where what the request asked may not have been read. */
 function sentAgain(answer: EdgeAnswer, code: ProblemCode): string {
-    if (answer.unconfirmed === true) return perhapsWritten(code);
-    return code === 'unavailable' || code === 'deadline_exceeded' ? `Send the request again in ${secondsOf(answer)}: if it was a write, nothing was written.` : stepOf(code);
+    if (answer.unconfirmed === true) return perhapsWritten(answer);
+    return code === 'unavailable' || code === 'deadline_exceeded' ? `Send the request again in ${secondsOf(answer)}: if it was a write, it wrote nothing.` : stepOf(code);
 }
 
 /**
@@ -256,15 +259,18 @@ export function createHostedMcp(options: HostedMcpOptions) {
             const searched = await edgeSearch(options.work, { digest, audience: 'edge-mcp', projectId: String(projectId), consent: read.consent, payload: read.payload, lengthen }, signal);
             return worked(tool, searched.answer, searched.coreCalls);
         }
-        // The ingest: its payload by the edge's reader, the consent masked alone; its key and its memory id minted here, a new pair at each call,
-        // since no replica keeps a call: a host's retry is another write.
+        // The ingest: its payload by the edge's reader, the consent masked alone; its key and its memory's id drawn of the call for its caller, by the
+        // time it came at, so that the same call made again soon is the same write.
         const { projectId, spaceId, ...body } = args;
-        const minted = mintedPair();
-        const read = readEdgeIngest({ ...MCP_WRITING, ...body, memoryId: minted.memoryId });
+        const read = readEdgeIngest({ ...MCP_WRITING, ...body, memoryId: UNDRAWN });
         if (!read.ok) return unread(tool, read.answer);
+        const { payload } = read;
+        const scope = { projectId: String(projectId), spaceId: String(spaceId) };
+        const { custody, clock: now } = options.work.deps;
+        const at = now();
         const ingested = await edgeIngest(options.work, {
-            digest, audience: 'edge-mcp', projectId: String(projectId), spaceId: String(spaceId), idempotencyKey: minted.idempotencyKey, payload: read.payload as IngestPayload,
-            ...(clock === undefined ? {} : { clock }),
+            digest, audience: 'edge-mcp', ...scope, payload, ...(clock === undefined ? {} : { clock }),
+            drawnFor: (caller) => idsOf(custody.callMacs(callOf(caller, scope.projectId, scope.spaceId, payload)), at),
         }, signal);
         return worked(tool, ingested.answer, ingested.coreCalls);
     }
@@ -305,7 +311,7 @@ export function createHostedMcp(options: HostedMcpOptions) {
             if (message.jsonrpc !== '2.0' || typeof message.method !== 'string') return done(rpcError(400, id, RPC.invalidRequest, MCP_REFUSALS.notJsonRpc));
             /** A method no other call admits answered once the credential holds for edge-mcp: its read alone, one call; else its refusal. */
             const admitted = async (answer: () => EdgeAnswer, at?: unknown) => {
-                const read = await edgeCredential(options.work, { digest: credential.digest, audience: 'edge-mcp' }, signal);
+                const read = await edgeCredential(options.work, credential.digest, signal);
                 if (read.answer.status === 200) return done(answer(), read.coreCalls);
                 if (read.answer.status === 401) return done(reauthorize(read.answer), read.coreCalls);
                 return done(rpcRefusal(read.answer, at), read.coreCalls);
