@@ -85,7 +85,7 @@ export function createToolRoute(tool: OpenedToolName, options: ToolRouteOptions)
         // A plan, its steps that depend on a value computed in one call under the continuation its opening minted, none of its results kept.
         private: async (call, read, db, project, signal, beside) => {
             const computation = beside.masked.computation;
-            if (computation === undefined) return { answer: readFailure(new MaskerUnavailable(), now) };
+            if (computation === undefined) return { answer: readFailure(new MaskerUnavailable(), now, tool) };
             const ran = await planTool({
                 db, read, workspace: project.id, computation, currentEpoch: beside.currentEpoch, masker, signal, ...(beside.traceId === undefined ? {} : { traceId: beside.traceId }),
                 budgetMs: () => beside.timeLeft() - AFTER_THE_PLAN_MS, now, ...(beside.clear === undefined ? {} : { clear: beside.clear }),
@@ -108,7 +108,7 @@ export function createToolRoute(tool: OpenedToolName, options: ToolRouteOptions)
             try {
                 masked = await masker.toolMask({ ...call, vocabulary: read.vocabulary, catalog: names ? read.catalog ?? [] : null }, signal, traceId, read.budgetMs);
             } catch (error) {
-                return readFailure(error, now);
+                return readFailure(error, now, tool);
             }
             const decided = read.spacesOf(masked.spaces);
             if (!decided.admitted) return decided.answer;
@@ -124,7 +124,7 @@ export function createToolRoute(tool: OpenedToolName, options: ToolRouteOptions)
             // The call's filters narrow its read, conditions more in the tool's statements, and the tool reads the rest of its call. Off the
             // grammars the masker held them to, the masker failed.
             const { writers, source, ...asked } = masked.call;
-            if ((writers !== undefined && !isWriters(writers)) || (source !== undefined && !isSource(source))) return readFailure(new MaskerUnavailable(), now);
+            if ((writers !== undefined && !isWriters(writers)) || (source !== undefined && !isSource(source))) return readFailure(new MaskerUnavailable(), now, tool);
             const filters = filtersOf({ writers: writers ?? null, source: source ?? null });
             let ran: Ran;
             // The audit line a plan in clear wrote, which names it where its computation fails after it.
@@ -132,7 +132,7 @@ export function createToolRoute(tool: OpenedToolName, options: ToolRouteOptions)
             if (masked.unknown.length > 0) {
                 // A name the catalog does not hold, marked by its member: the tool's refusal from the catalog the first statement read, and
                 // no statement more. A mark of no member this tool names the catalog by is the masker's failure, never a refusal.
-                if (masked.unknown.some((member) => !toolNameMembers(tool).includes(member))) return readFailure(new MaskerUnavailable(), now);
+                if (masked.unknown.some((member) => !toolNameMembers(tool).includes(member))) return readFailure(new MaskerUnavailable(), now, tool);
                 ran = { reply: await unknownNames(masked.unknown, masked.call.type, read.catalog ?? []) };
             } else {
                 try {
@@ -142,7 +142,7 @@ export function createToolRoute(tool: OpenedToolName, options: ToolRouteOptions)
                     });
                 } catch (error) {
                     if (error instanceof CredentialWithdrawn) return withdrawn(error);
-                    return error instanceof MaskerRefused || error instanceof MaskerUnavailable ? withReleased(readFailure(error, now), released) : toolFailure(error);
+                    return error instanceof MaskerRefused || error instanceof MaskerUnavailable ? withReleased(readFailure(error, now, tool), released) : toolFailure(error);
                 }
             }
             if ('answer' in ran) return ran.answer;

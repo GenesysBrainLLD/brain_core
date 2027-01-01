@@ -12,7 +12,7 @@
 import { COPIES_MOST } from '../../masker-wire/src/copies.ts';
 import type { ExitLevel } from '../../masker-wire/src/index.ts';
 import type { ACTIONS } from './actions.ts';
-import { atPlace } from './jsonSchema.ts';
+import { atPlace, unknownMember } from './jsonSchema.ts';
 import { MCP_OLDER_REVISIONS, MCP_REVISION, MCP_REVISIONS } from './mcp.ts';
 
 export type Action = typeof ACTIONS[number];
@@ -112,7 +112,8 @@ export const PROBLEMS = Object.freeze({
     envelope_not_yet_valid: spec(400, 'reseal', false, "The envelope is not valid yet: the client's clock is ahead",
         "Set the client's clock right, then seal the request again."),
     envelope_invalid: spec(400, 'fix_request', false, 'The envelope is invalid',
-        "Seal the request again as the clients seal it, its header and its payload the operation's."),
+        'Where its issues name a place, give what stands there in the form they say, and seal the request again; where they name none, seal it as the '
+            + "clients seal it, its header and its payload the operation's."),
     envelope_header_mismatch: spec(400, 'fix_request', false, "The envelope's header does not match the request",
         "Seal the envelope for this request's method, path and Space."),
     session_mismatch: spec(400, 'fix_request', false, "The envelope names another session", 'Seal the envelope under the session that sends it.'),
@@ -546,9 +547,6 @@ export type NamedSchemaIssue = { readonly path: string; readonly code: string; r
 
 /** An issue's message where a query's pair names no parameter the operation declares: the pair by its place, never its name. */
 export const unknownParameter = (position: number): string => `the query's pair ${atPlace(position)}, names no parameter of the operation`;
-
-/** An issue's message where an object holds a member it does not declare: the member by its place among the object's, never its name. */
-export const unknownMember = (position: number): string => `the member ${atPlace(position)}, is none the object declares`;
 
 /** The value at `path` in a parsed body, an object's own member at each step; undefined where it holds none. */
 function valueAt(body: unknown, path: readonly PropertyKey[]): unknown {

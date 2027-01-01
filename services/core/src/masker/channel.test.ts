@@ -199,9 +199,9 @@ test('@lesson a page its masker cannot read in its call\'s time is the client\'s
     // The masker's answer read as its refusal, a code of the wire's.
     const refusing = await channelTo(t, () => ({ status: 422, body: { refusal: 'content_too_slow' } }));
     await assert.rejects(refusing.ingestMask(NOTHING, new AbortController().signal), (error: unknown) => error instanceof MaskerRefused && error.refusal === 'content_too_slow');
-    assert.deepEqual(refusalAnswer('content_too_slow'), { kind: 'problem', code: 'content_too_long', issues: [{ path: '/content', code: 'content_too_slow' }] });
+    assert.deepEqual(refusalAnswer(new MaskerRefused('content_too_slow'), 'ingest'), { kind: 'problem', code: 'content_too_long', issues: [{ path: '/content', code: 'content_too_slow' }] });
     assert.deepEqual([PROBLEMS.content_too_long.status, PROBLEMS.content_too_long.retryable, PROBLEMS.content_too_long.action], [413, false, 'fix_request']);
-    assert.deepEqual(refusalAnswer('deadline_passed'), { kind: 'deadline' }, 'the control: a budget run out behind other calls, sent again');
+    assert.deepEqual(refusalAnswer(new MaskerRefused('deadline_passed'), 'ingest'), { kind: 'deadline' }, 'the control: a budget run out behind other calls, sent again');
 });
 
 // @lesson -- red with a page's call sent with no full budget, or one it was not given (channel.ts, FULL_BUDGET_HEADER): the masker weighs a

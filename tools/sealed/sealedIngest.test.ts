@@ -45,6 +45,7 @@ import { chatDouble } from '../../services/masker/src/model/testing/chatDouble.t
 import { certifiedKey, newMemoryId, PROJECT, sealedWorld, SPACE, spaceOf, SUBJECT, TARGET, type SealedAnswer, type SealedWorld } from './testing/world.ts';
 import { providerDouble, CACHE_ON_NO_FAST, TEST_LINEUP } from '../../packages/model-client/src/testing/transport.ts';
 import { reachedBy } from '../../services/core/src/repositories/testing/stageWorld.ts';
+import { payloadIssue } from '../../packages/surface/src/payloadForms.ts';
 
 const WAITS = { timeout: 60_000 };
 const [OTHER_PROJECT, OTHER_SPACE] = [projectIdOf('other'), spaceIdOf('other')];
@@ -997,7 +998,7 @@ test('what the client sent and the contract holds is the client\'s to correct, n
     const session = await world.signIn();
     const named = world.ner.calls.length;
     const half = await world.ingest(session, 'Met someone.', { provenance: { sourceDoc: 'pdf_0123456789abcdef' } });
-    assert.deepEqual([half.status, half.body.code, half.outcome], [400, 'envelope_invalid', { refusal: 'payload_invalid' }], JSON.stringify([half.body, half.outcome]));
+    assert.deepEqual([half.status, half.body.code, half.outcome], [400, 'envelope_invalid', { refusal: 'payload_invalid', place: '/provenance' }], JSON.stringify([half.body, half.outcome]));
     assert.equal(world.ner.calls.length, named, 'refused before the model read the page');
     const nul = await world.ingest(session, 'Met some\u0000one.');
     assert.equal(nul.status, 400, JSON.stringify([nul.body, nul.outcome]));
@@ -1021,7 +1022,8 @@ test('@lesson the provenance inside the envelope: a connector\'s text is refused
         { sourceDoc: canary }, { pageNumber: canary }, { docType: canary }, { any: canary }, { nested: { sourceDoc: canary } }, { number: 1e999 },
     ]) {
         const reply = await world.ingest(session, 'Met someone.', { provenance });
-        assert.deepEqual([reply.status, reply.body.code, reply.outcome], [400, 'envelope_invalid', { refusal: 'payload_invalid' }], JSON.stringify(provenance));
+        assert.deepEqual([reply.status, reply.body.code, reply.body.issues, reply.outcome], [400, 'envelope_invalid', [payloadIssue('ingest', { path: '/provenance', code: 'payload_invalid' })],
+            { refusal: 'payload_invalid', place: '/provenance' }], JSON.stringify(provenance));
     }
     assert.deepEqual([await world.holding(canary), await jobsOf(world)], [[], 0]);
     assert.equal(world.ner.calls.length, 0, 'no model paid for what is refused');
@@ -1065,10 +1067,10 @@ test('@lesson a memory that replaces another on the sealed route: bound in its 2
     assert.deepEqual([none.status, none.body.replacement], [202, 'unbound']);
     const jobs = await jobsOf(world);
     const unformed = await world.ingest(session, 'TEST The lease ends in July.', { replaces: { document: `mem_${'a'.repeat(32)}`, because: 'changed' }, replacesHeader: null });
-    assert.deepEqual([unformed.status, unformed.body.code, unformed.outcome], [400, 'envelope_invalid', { refusal: 'payload_invalid' }], 'a memory\'s id for its document');
+    assert.deepEqual([unformed.status, unformed.body.code, unformed.outcome], [400, 'envelope_invalid', { refusal: 'payload_invalid', place: '/replaces' }], 'a memory\'s id for its document');
     const page = { sourceDoc: 'pdf_0123456789abcdef', pageNumber: '1', docType: 'pdf' };
     const beside = await world.ingest(session, 'TEST Page one of the lease.', { provenance: page, replaces: { document, because: 'changed' } });
-    assert.deepEqual([beside.status, beside.body.code, beside.outcome], [400, 'envelope_invalid', { refusal: 'payload_invalid' }]);
+    assert.deepEqual([beside.status, beside.body.code, beside.outcome], [400, 'envelope_invalid', { refusal: 'payload_invalid', place: '/replaces' }]);
     assert.equal(await jobsOf(world), jobs, 'nothing written');
 });
 

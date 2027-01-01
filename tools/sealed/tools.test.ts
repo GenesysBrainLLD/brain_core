@@ -18,6 +18,7 @@ import { LINES_PAGE, PASSAGES_PAGE, RECORDS_PAGE, RECORD_SEARCH_BEST, REPLY_CHAR
 import { nerDouble } from '../../services/masker/src/ner/testing/nerDouble.ts';
 import { catalogOf, documentOf, idIn, publishedOver } from './testing/toolRows.ts';
 import { PROJECT, SPACE, SUBJECT, sealedWorld, toolTarget, type SealedWorld } from './testing/world.ts';
+import { payloadIssue } from '../../packages/surface/src/payloadForms.ts';
 
 /** What a reply asked in clear says where no level forbids a family: each family on request, masked until the clear is rendered. */
 const CLEAR_ASKED = Object.freeze({ requested: 'app_encrypted.v1', effective: 'masked', degradedReason: 'MODE_UNSUPPORTED', families: familyExits({ forbidden: [], key: null, app: null, host: null }) });
@@ -211,7 +212,7 @@ test('@lesson every opened tool: a Space past the envelope\'s own that the reade
         world.h.log.clear();
         const answered = world.answers.length;
         const { answer } = await called(world, session, tool, { spaces: [SPACE, snake], ...payload });
-        assert.deepEqual([answer.status, answer.body.code, answer.outcome], [400, 'envelope_invalid', { refusal: 'payload_invalid' }], `${tool} naming ${snake}: ${JSON.stringify(answer.body)}`);
+        assert.deepEqual([answer.status, answer.body.code, answer.outcome], [400, 'envelope_invalid', { refusal: 'payload_invalid', place: '/spaces/*' }], `${tool} naming ${snake}: ${JSON.stringify(answer.body)}`);
         assert.ok(![answer, statements(world), world.h.log.details(), world.answers.slice(answered)].some((place) => JSON.stringify(place).includes(snake)),
             `${tool}: no word of ${snake} in a statement, its parameters or the answer`);
     }
@@ -272,7 +273,7 @@ test('@lesson a cursor of the replies\' form no key holds is refused by the tool
     }
     assert.ok(!('error' in await data(world, session, 'records', { spaces: [SPACE], type: 'agreement', cursor: page.next_cursor })), 'records: the control, the cursor a reply gave');
     const free = await called(world, session, 'records', { spaces: [SPACE], type: 'agreement', cursor: ['nothing a reply gave'] });
-    assert.deepEqual([free.answer.status, free.answer.body.code, free.answer.outcome], [400, 'envelope_invalid', { refusal: 'payload_invalid' }]);
+    assert.deepEqual([free.answer.status, free.answer.body.code, free.answer.outcome], [400, 'envelope_invalid', { refusal: 'payload_invalid', place: '/cursor/*' }]);
     const { result } = await called(world, session, 'entity', { spaces: [SPACE], tag: NAME }, { consent: { mode: 'clear' } });
     assert.deepEqual(result?.presentation, CLEAR_ASKED);
     assert.equal(result?.data.tag, person, 'masked all the same');
@@ -289,9 +290,10 @@ test('@lesson a cursor of the replies\' form no key holds is refused by the tool
 
 test('@lesson a payload a tool does not read is refused by the masker, envelope_invalid, and a call of more texts in clear than it masks 413, none masked', WAITS, async (t) => {
     const { world, session } = await withTheRows(t);
-    for (const payload of [{ spaces: [SPACE], type: 'agreement', self: NAME }, { spaces: [SPACE], where: {} }]) {
+    for (const [payload, path, position] of [[{ spaces: [SPACE], type: 'agreement', self: NAME }, '', 2], [{ spaces: [SPACE], where: {} }, '/type', undefined]] as const) {
         const odd = await called(world, session, 'records', payload);
-        assert.deepEqual([odd.answer.status, odd.answer.body.code, odd.answer.outcome], [400, 'envelope_invalid', { refusal: 'payload_invalid' }], JSON.stringify(payload));
+        const issue = payloadIssue('records', position === undefined ? { path, code: 'payload_invalid' } : { path, code: 'unrecognized_keys', position });
+        assert.deepEqual([odd.answer.status, odd.answer.body.code, odd.answer.body.issues, odd.answer.outcome], [400, 'envelope_invalid', [issue], { refusal: 'payload_invalid', place: path }], JSON.stringify(payload));
     }
     const many = Array.from({ length: TOOL_MOST_TEXTS + 1 }, (_, i) => `word ${i}`);
     const over = await called(world, session, 'records', { spaces: [SPACE], type: 'table_line', where: { contains_any: many } });
@@ -397,13 +399,13 @@ test('@lesson a name written in a role is masked, and one where a document\'s id
     const role = await data(world, session, 'records', { spaces: [SPACE], type: 'agreement', where: { role: NAME } });
     assert.deepEqual([seen.at(-1)!.answer.call.where, role.total], [{ role: person }, 0], 'a role is words: masked, and no record holds her tag as a role');
     const ran = seen.length;
-    for (const [what, tool, payload] of [
-        ['a document of the filter', 'records', { type: 'agreement', where: { doc: NAME } }], ['a type', 'records', { type: NAME }],
-        ['the document read', 'read', { doc: NAME, page: 1 }], ['an identity as a list', 'entity', { tag: [NAME] }],
-        ['a participant as an object', 'records', { type: 'agreement', where: { participant: { name: NAME } } }],
+    for (const [what, tool, payload, path] of [
+        ['a document of the filter', 'records', { type: 'agreement', where: { doc: NAME } }, '/where/doc'], ['a type', 'records', { type: NAME }, '/type'],
+        ['the document read', 'read', { doc: NAME, page: 1 }, '/doc'], ['an identity as a list', 'entity', { tag: [NAME] }, '/tag'],
+        ['a participant as an object', 'records', { type: 'agreement', where: { participant: { name: NAME } } }, '/where/participant'],
     ] as const) {
         const { answer } = await called(world, session, tool, { spaces: [SPACE], ...payload });
-        assert.deepEqual([answer.status, answer.body.code, answer.outcome], [400, 'envelope_invalid', { refusal: 'payload_invalid' }], what);
+        assert.deepEqual([answer.status, answer.body.code, answer.body.issues, answer.outcome], [400, 'envelope_invalid', [payloadIssue(tool, { path, code: 'payload_invalid' })], { refusal: 'payload_invalid', place: path }], what);
     }
     assert.equal(seen.length, ran, 'the core ran none of them');
     for (const word of [NAME, ...NAME.split(' ')]) assert.deepEqual(await world.holding(word), [], word);

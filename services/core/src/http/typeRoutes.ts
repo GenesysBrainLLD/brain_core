@@ -17,7 +17,7 @@ import { BASE_VOCABULARY, type TypeContract } from '../catalog/typeContract.ts';
 import { typeHeld } from '../ingest/document/schemaStep.ts';
 import { isApiKeyBearer, proveApiKey } from '../keys/apiKeys.ts';
 import { MaskerRefused, MaskerUnavailable, type MaskerChannel } from '../masker/channel.ts';
-import { refusalAnswer } from '../masker/refusals.ts';
+import { refusalKind } from '../masker/refusals.ts';
 import { AdministrationReadFailure } from '../repositories/administration.ts';
 import type { ListedVersion } from '../repositories/catalogNames.ts';
 import type { CarriedWrap } from '../repositories/sealedIngestFacts.ts';
@@ -85,7 +85,7 @@ export function versionStanding(newest: TypeContract, next: Omit<TypeContract, '
 function maskerFailed(error: unknown): RouteAnswer {
     if (error instanceof MaskerUnavailable) return maskerUnavailable('masker_unavailable');
     if (error instanceof MaskerRefused) {
-        const answer = refusalAnswer(error.refusal);
+        const answer = refusalKind(error.refusal);
         if (answer.kind === 'deadline') return maskerDeadline(error.refusal);
         if (answer.kind === 'unavailable') return maskerUnavailable(error.refusal);
         if (answer.kind === 'problem' && answer.code === 'content_too_long') return refused('content_too_long', {}, { refusal: error.refusal });

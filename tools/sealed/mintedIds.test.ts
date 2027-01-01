@@ -11,6 +11,7 @@ import { envelopeProof, generateReplyKey, type KeyHeld } from '../../packages/cl
 import { OTHER_PROJECT_IDS, OTHER_SPACE_IDS } from '../../packages/seal/src/testing/ids.ts';
 import { ORIGIN } from '../../services/core/src/http/testing/harness.ts';
 import { SEARCH_TARGET, SPACE, TARGET, newMemoryId, sealedWorld, toolTarget, type SealedWorld } from './testing/world.ts';
+import { payloadIssue } from '../../packages/surface/src/payloadForms.ts';
 
 const WAITS = { timeout: 120_000 };
 
@@ -83,7 +84,8 @@ test('@lesson a search\'s or a tool\'s further Space in another form, in its sea
         assert.notEqual(control.body.code, 'envelope_invalid', `${operation}: ${JSON.stringify(control.body)}`);
         for (const [what, id] of OTHER_SPACE_IDS) {
             const answer = await posted(world, session, target, await sealed(operation, [SPACE, id]), false);
-            assert.deepEqual([answer.status, answer.body.code, answer.outcome], [400, 'envelope_invalid', { refusal: 'payload_invalid' }], `${operation}, ${what}`);
+            assert.deepEqual([answer.status, answer.body.code, answer.body.issues, answer.outcome], [400, 'envelope_invalid', [payloadIssue(operation, { path: '/spaces/1', code: 'payload_invalid' })],
+                { refusal: 'payload_invalid', place: '/spaces/*' }], `${operation}, ${what}`);
             const statements = world.h.log.statements().filter((text) => !/pg_catalog\.pg_type/.test(text));
             assert.equal(statements.length, 1, `${operation}, ${what}: the core's one statement, its facts' read, before the masker opens the payload: ${JSON.stringify(statements)}`);
             assert.ok([...world.h.log.statements(), ...world.h.log.details()].every((text) => !text.includes(id)), `${operation}, ${what}: in no statement, nor among its parameters`);

@@ -10,7 +10,7 @@ import {
     type DerivedMaskRequest, type MaskerRefusal, UNSET_PROFILE,
 } from '../../../../../packages/masker-wire/src/index.ts';
 import { MaskerRefused } from '../../masker/channel.ts';
-import { refusalAnswer } from '../../masker/refusals.ts';
+import { refusalKind } from '../../masker/refusals.ts';
 import type { DerivedMaterial } from '../../repositories/documentStages.ts';
 import { KNOWN_IDENTITIES_BOUND } from '../../repositories/sealedIngestFacts.ts';
 import { GBC_FIXED_BYTES } from '../../schema/masking-registry.ts';
@@ -131,7 +131,7 @@ test('@lesson a source derived.mask finds unauthentic is a defect of the core\'s
         { projectId: 'TEST_project', clusterId: 'TEST_space' }, MATERIAL, new AbortController().signal, async () => ({}));
     await assert.rejects(refusing('TEST_family', 'TEST_call', [{ text: 'TEST A note.' }], { texts: ['TEST A note.'], writes: [SOURCE_NS], macs: [[]] }),
         (error: unknown) => error instanceof MaskerRefused && error.refusal === 'source_unauthentic');
-    assert.deepEqual(refusalAnswer('source_unauthentic'), { kind: 'defect' });
+    assert.deepEqual(refusalKind('source_unauthentic'), { kind: 'defect' });
 });
 
 // @lesson -- red with a stage's source weighed by its writes' dictionaries at the store's most whatever their shapes (withinSourceBudget): a
