@@ -349,7 +349,8 @@ DELETE FROM core.oauth_refresh_families f WHERE f.subject = ${subject} AND f.clo
 /**
  * Every family of `subject` closed at `at` for `reason`, and its grants in flight ended, behind its exclusive lock alone: its flows not decided; then, on a snapshot past the wait for a
  * decision that holds one, its codes not redeemed and its epoch raised, the tick reading the codes' count to come after their delete: no other kill waits on the clock for what this one waits
- * for. A redeemed code stays, its replay closing its family. How many families; whether the attempt of `order` began before an earlier kill.
+ * for. The epoch's row is written first where none is, its conflict naming no key, as an admission may write it at once and the index of it may be being rebuilt (packages/db,
+ * conflictOfARebuild). A redeemed code stays, its replay closing its family. How many families; whether the attempt of `order` began before an earlier kill.
  */
 export async function closeFamiliesOfSubject(tx: Executor, subject: string, at: number, reason: 'revoked' | 'barred' | 'compromise', order: number | null): Promise<FamiliesClosed> {
     const attempt = order === null ? sql`false` : sql`NOT (${epochHolds(epochOf(subject), order)})`;
@@ -360,7 +361,8 @@ closed AS (
     UPDATE core.oauth_refresh_families f SET closed_at = greatest(${iso(at)}::pg_catalog.timestamptz, f.created_at), closed_reason = ${reason}
     WHERE f.subject = ${subject} AND f.closed_at IS NULL
     RETURNING 1
-)
+),
+epoch_row AS (INSERT INTO core.logout_epochs (subject, epoch) VALUES (${subject}, 0) ON CONFLICT DO NOTHING)
 SELECT (SELECT pg_catalog.count(*) FROM closed)::pg_catalog.int4 AS "closed", ${attempt} AS "begunBeforeKill"`));
     const [raised] = await reduced(tx.execute<{ epoch: string | number }>(sql`WITH codes AS (
     DELETE FROM core.oauth_codes c WHERE c.subject = ${subject} AND c.consumed_at IS NULL RETURNING 1
@@ -372,8 +374,7 @@ ticked AS (
     RETURNING k.value
 ),
 raised AS (
-    INSERT INTO core.logout_epochs AS e (subject, epoch) SELECT ${subject}, t.value FROM ticked t
-    ON CONFLICT (subject) DO UPDATE SET epoch = greatest(e.epoch, excluded.epoch)
+    UPDATE core.logout_epochs e SET epoch = greatest(e.epoch, t.value) FROM ticked t WHERE e.subject = ${subject}
     RETURNING e.epoch
 )
 SELECT r.epoch FROM raised r`));

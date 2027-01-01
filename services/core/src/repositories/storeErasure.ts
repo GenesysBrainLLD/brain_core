@@ -27,7 +27,7 @@ import { changesGone, changesRewritten, tombstonesOf, unlinkedChanges } from './
 import { jsonbAsStored } from './jsonbAsStored.ts';
 import { anyOf, overlaps } from './listParameter.ts';
 import { tagsOfColumn } from './nameTags.ts';
-import { ATTEMPTS, inTransaction, postgresError, TRIED_AGAIN } from './postgresError.ts';
+import { ATTEMPTS, inTransaction, triedAgain } from './postgresError.ts';
 import { ErasureMarkMissing, erasureLine } from './sealedIngestFacts.ts';
 import { batchAdded, keyed, requestKeyed } from './stepAsks.ts';
 import { createdBy, withdrawUnnamed } from './createdTypes.ts';
@@ -1464,7 +1464,7 @@ export type DocumentErasureReport = { readonly erased: boolean; readonly caller?
  * What a document's deletion writes, the upkeep's roots: its row, whose delete takes every row of it by the keys' cascades; its held pages
  * ended; the writes it retired; the vocabulary's counts and parts its units' trigger counts down; its project's row, its step and batch; its fence.
  */
-const DOCUMENT_ROOTS = ['documents', 'ingest_jobs', 'tier3_namespaces', 'vocabulary_counts', 'vocabulary_parts', 'identity_steps', 'document_fences', 'document_changes'];
+export const DOCUMENT_ROOTS: readonly string[] = ['documents', 'ingest_jobs', 'tier3_namespaces', 'vocabulary_counts', 'vocabulary_parts', 'identity_steps', 'document_fences', 'document_changes'];
 
 /** What a document's deletion reads of its row under its lock: what its retirements, its walk and its upkeep name, and its source, which its fence keys. */
 export const SOURCE_COLUMNS = {
@@ -1517,8 +1517,7 @@ export async function eraseDocument(db: Database, document: DocumentErased, now:
                 break;
             }
             // Where Postgres breaks a deadlock or refuses a serialization, the one it ended runs again, up to ATTEMPTS, every transaction's rule.
-            const code = postgresError(error)?.code;
-            if (attempt >= ATTEMPTS || code === undefined || !TRIED_AGAIN.has(code)) throw error;
+            if (attempt >= ATTEMPTS || !triedAgain(error)) throw error;
         }
     }
     if (space !== null) await bindingsSettled(db, document.projectId, memories);
@@ -2692,8 +2691,7 @@ export async function erasePersonRows(db: Database, erasure: PersonErasure, mask
                 for (const id of error.documentIds) known.add(id);
                 continue;
             }
-            const code = postgresError(error)?.code;
-            if (code === undefined || !TRIED_AGAIN.has(code)) throw error;
+            if (!triedAgain(error)) throw error;
         }
     }
     return report;

@@ -33,7 +33,7 @@ import { NO_TYPES, changeWritten, idListOf, movedRowOf, typesNamed, type Changed
 import { instantOf } from './instants.ts';
 import { jsonbAsStored } from './jsonbAsStored.ts';
 import { anyOf } from './listParameter.ts';
-import { ATTEMPTS, postgresError, TRIED_AGAIN } from './postgresError.ts';
+import { ATTEMPTS, postgresError, triedAgain } from './postgresError.ts';
 import { publishedInItsSpace, type ReadFactColumns } from './readRule.ts';
 import { askedStepOf, keyed, requestKeyed, STEPS_TOLD, textsCounted } from './stepAsks.ts';
 import { claimIdentities, registryCtes, type Claimed, type ProposedIdentity } from './registryWrite.ts';
@@ -1431,8 +1431,8 @@ export async function endStageUnwritten(db: Database, job: StageJob, now: () => 
 }
 
 /**
- * One transaction of a stage's, tried again whole on a deadlock or a serialization failure; `again(kind)` rolls it back as `kind`, for
- * the stage to read again.
+ * One transaction of a stage's, tried again whole on a deadlock, a serialization failure or an index's rebuild (triedAgain); `again(kind)` rolls it
+ * back as `kind`, for the stage to read again.
  */
 async function inStageTransaction<T>(db: Database, work: (tx: Transaction, again: (kind: 'marked' | 'moved') => never) => Promise<StageCommit<T>>): Promise<StageCommit<T>> {
     for (let attempt = 1; ; attempt++) {
@@ -1446,7 +1446,7 @@ async function inStageTransaction<T>(db: Database, work: (tx: Transaction, again
             if (isRollback(error) && rolledBack !== null) return { kind: rolledBack };
             const pg = postgresError(error);
             if (pg === null) throw error;
-            if (TRIED_AGAIN.has(pg.code) && attempt < ATTEMPTS) continue;
+            if (triedAgain(error) && attempt < ATTEMPTS) continue;
             throw new StageStoreFailure(pg.code, pg.constraint);
         }
     }
@@ -1672,14 +1672,13 @@ async function endHeldOf(tx: Transaction, document: { readonly projectId: string
     await pagesRetired(tx, [pagesEnded(document.projectId, ended)], at.getTime());
 }
 
-/** A transaction of `work`'s, tried again whole on a deadlock or a serialization failure, ATTEMPTS times at most; any other failure as it came. */
+/** A transaction of `work`'s, tried again whole on a deadlock, a serialization failure or an index's rebuild (triedAgain), ATTEMPTS times at most; any other failure as it came. */
 async function inTransactionTried<T>(db: Database, work: (tx: Transaction) => Promise<T>): Promise<T> {
     for (let attempt = 1; ; attempt++) {
         try {
             return await db.transaction(work);
         } catch (error) {
-            const pg = postgresError(error);
-            if (pg !== null && TRIED_AGAIN.has(pg.code) && attempt < ATTEMPTS) continue;
+            if (triedAgain(error) && attempt < ATTEMPTS) continue;
             throw error;
         }
     }
