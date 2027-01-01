@@ -24,7 +24,7 @@ export type Outcome =
     | { readonly answer: Partial<Omit<ChatAnswer, 'usage'>> }
     /** The model's own refusal of the request, as the client hands it back: a refusal that lasts, on a 200, its code `refusal`. */
     | { readonly declined: string }
-    /** The call failed and another try might not: what the client hands back once its attempts are spent. */
+    /** The call failed and another try might not, its provider overloaded: what the client hands back once its attempts are spent, none of them taken. */
     | { readonly fail: string }
     /**
      * Rate limited, its `retry-after` this many milliseconds, longer than the client waits inside one call
@@ -101,8 +101,8 @@ export function providerDouble(
             if ('text' in outcome) return { content: outcome.text, finishReason: 'stop', usage: DOUBLE_USAGE };
             if ('answer' in outcome) return { content: null, finishReason: 'stop', ...outcome.answer, usage: DOUBLE_USAGE };
             if ('declined' in outcome) throw new ModelCallRefused({ status: 200, code: 'refusal' }, { cause: new Error(outcome.declined) });
-            if ('fail' in outcome) throw new ModelCallRetryable({ status: 503 }, { cause: new Error(outcome.fail) });
-            if ('limited' in outcome) throw new ModelCallRetryable({ status: 429, code: 'rate_limit_exceeded', retryAfterMs: outcome.limited });
+            if ('fail' in outcome) throw new ModelCallRetryable({ status: 503, taken: false, away: true }, { cause: new Error(outcome.fail) });
+            if ('limited' in outcome) throw new ModelCallRetryable({ status: 429, code: 'rate_limit_exceeded', retryAfterMs: outcome.limited, taken: false, away: true });
             if ('refuse' in outcome) throw new ModelCallRefused({ status: 400 }, { cause: new Error(outcome.refuse) });
             if ('defer' in outcome) throw new ModelCallDeferred({ status: 429, code: 'insufficient_quota', retryAfterMs: outcome.defer });
             if ('misconfigured' in outcome) throw new ModelCallMisconfigured({ status: 401, code: 'invalid_api_key' }, { cause: new Error(outcome.misconfigured) });

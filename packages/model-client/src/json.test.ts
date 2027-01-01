@@ -365,6 +365,17 @@ test('a JSON answer that is not JSON, or blank, is asked once more, the same cal
     assert.equal(JSON_ASKS, 2);
 });
 
+// @lesson -- red with the second ask's failure handed on as it came (json.ts, completeJson): its provider took the first, whose answer is paid for.
+test('@lesson a call asked once more, its first answer no JSON, was taken whatever its second ask comes to; one asked once says what its one ask met', async () => {
+    const says = async (...outcomes: readonly Outcome[]) => over(outcomes).model.completeJson(call()).catch((error: unknown) => {
+        assert.ok(error instanceof ModelCallRetryable, String(error));
+        return [error.taken, error.away, error.status, error.retryAfterMs];
+    });
+    assert.deepEqual(await says({ fail: 'TEST' }), [false, true, 503, null]);
+    assert.deepEqual(await says({ text: 'not JSON' }, { fail: 'TEST' }), [true, true, 503, null]);
+    assert.deepEqual(await says({ text: 'not JSON' }, { limited: 120_000 }), [true, true, 429, 120_000], 'its wait kept');
+});
+
 test('the address\'s word on a model is the call\'s own refusal only when the call named that model; a model the lineup chose is the deployment\'s', async () => {
     // @lesson -- every ModelNotServed read as the node's: a lineup model not served would drop every node, and no job would fail.
     const named = over([]);

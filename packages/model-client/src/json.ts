@@ -7,7 +7,7 @@
 // field the request carried is sent none from then on, the call going once more without them. Nothing is logged here.
 
 import { cacheKeyOf, type CallOptions, type ChatAnswer, type ChatRequest, type ChatTextPart, type ProjectRef, type ResponseFormat } from './client.ts';
-import { ModelCallRefused, ModelNotServed } from './outcomes.ts';
+import { ModelCallRefused, ModelNotServed, takenBefore } from './outcomes.ts';
 import type { ChatPurpose } from './settings.ts';
 import type { Usage } from './usage.ts';
 
@@ -223,12 +223,13 @@ export class JsonCompletion {
 
     /**
      * Asked for as JSON, and read as JSON: an answer with no text is `{}`; one whose text is not JSON, or is blank, is asked for once
-     * more, and the second answer's reading decides (JSON_ASKS). A call that did not answer is never asked again here.
+     * more, and the second answer's reading decides (JSON_ASKS). A call that did not answer is never asked again here; one that did not the
+     * second time was taken, by the answer before.
      */
     async completeJson(call: JsonCall): Promise<unknown> {
         const format = formatOf(call);
         for (let ask = 1; ; ask += 1) {
-            const text = textOf(await this.#complete(call, format));
+            const text = textOf(await this.#complete(call, format).catch((error: unknown) => { throw ask === 1 ? error : takenBefore(error); }));
             if (text === null) return {};
             try {
                 return parseJsonAnswer(text);
