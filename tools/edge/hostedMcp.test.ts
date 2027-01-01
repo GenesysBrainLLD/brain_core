@@ -1240,6 +1240,9 @@ const AT_THE_EDGE: Reading = { machineTimed: true };
 const drawnAlike = (read: Phase, ids: readonly string[]): Phase =>
     JSON.parse(ids.reduce((text, id, n) => text.replaceAll(id, String(n).padStart(id.length, '0')), JSON.stringify(read))) as Phase;
 
+/** The memory ids of her REST writes, before any the server draws: what lists memories by their ids lists them in one order in both worlds. */
+const REST_MEMORIES = ['a', 'b'].map((end) => end.padStart(32, '0')) as [string, string];
+
 async function edgeLifecycleOf(t: TestContext, w: World) {
     const judge = surnameJudge();
     const world = await edgeWorld(t, { double: { names: namesOf(w) }, judge, embeddings: worldsEmbeddings(), random: worldsRandom('two worlds'), harnessDurations: true, relays: true });
@@ -1255,9 +1258,9 @@ async function edgeLifecycleOf(t: TestContext, w: World) {
         assert.equal(toolSaid(reply), 'Accepted', reply.text);
     };
     const wayIn = await phaseOf(world, worker, AT_THE_EDGE);
-    await writtenPage(world, worker, rest(pageOf(w), '7a'.repeat(16), '00000000-0000-4000-8000-000000000001'), 3);
+    await writtenPage(world, worker, rest(pageOf(w), REST_MEMORIES[0], '00000000-0000-4000-8000-000000000001'), 3);
     await writtenPage(world, worker, hosted(pageOf(w, 'renewed')), 6);
-    await writtenPage(world, worker, rest(SECOND_PAGE, '6b'.repeat(16), '00000000-0000-4000-8000-000000000002'), 9);
+    await writtenPage(world, worker, rest(SECOND_PAGE, REST_MEMORIES[1], '00000000-0000-4000-8000-000000000002'), 9);
     assert.ok(worker.endings.every((e) => e.state === 'succeeded'), JSON.stringify(worker.endings));
     const written = await wayIn();
     const linked = { classes: (await classesOf(world)).length, judged: judge.calls.filter((c) => c.kind !== 'identity').length };
@@ -1278,10 +1281,9 @@ async function edgeLifecycleOf(t: TestContext, w: World) {
     const read = await wayBack();
     // The core's calls to the masker on the way back, by their paths.
     const back = world.relays!.masker.exchanges.slice(called).map((exchange) => exchange.target);
-    const own = ['7a'.repeat(16), '6b'.repeat(16)];
     const drawn = [...new Set(world.calls.flatMap((call) => {
         const { audience, idempotencyKeyDigest, source } = JSON.parse(call.body.toString('utf8')) as { audience?: string; idempotencyKeyDigest?: string; source?: { memoryId?: string } };
-        return [...(audience === 'edge-mcp' && idempotencyKeyDigest !== undefined ? [idempotencyKeyDigest] : []), ...(source?.memoryId === undefined || own.includes(source.memoryId) ? [] : [source.memoryId])];
+        return [...(audience === 'edge-mcp' && idempotencyKeyDigest !== undefined ? [idempotencyKeyDigest] : []), ...(source?.memoryId === undefined || REST_MEMORIES.includes(source.memoryId) ? [] : [source.memoryId])];
     }))];
     assert.deepEqual(drawn.map((id) => id.length), [64, 64, 32], 'the hosted write\'s: the key it may have been sent under before, its own, its memory\'s');
     return { compared: { written: drawnAlike(written, drawn), read: drawnAlike(read, drawn) }, rendered: shown, linked, back };
