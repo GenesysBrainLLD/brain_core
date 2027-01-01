@@ -20570,7 +20570,7 @@
 {"name":"memberRow","kind":"function","module":"services/core/src/repositories/people.test.ts","file":"services/core/src/repositories/people.test.ts","line":72,"exported":false}
 {"name":"memberSchema","kind":"function","module":"packages/surface/src/schemas/tools.ts","file":"packages/surface/src/schemas/tools.ts","line":51,"exported":false}
 {"name":"memberText","kind":"function","module":"packages/surface/src/mcp.ts","file":"packages/surface/src/mcp.ts","line":39,"exported":false}
-{"name":"memberValues","kind":"function","module":"packages/surface/src/surface.test.ts","file":"packages/surface/src/surface.test.ts","line":355,"exported":false}
+{"name":"memberValues","kind":"function","module":"packages/surface/src/surface.test.ts","file":"packages/surface/src/surface.test.ts","line":367,"exported":false}
 {"name":"memberWithChild","kind":"function","module":"services/core/src/http/logoutEpochEdge.test.ts","file":"services/core/src/http/logoutEpochEdge.test.ts","line":38,"exported":false}
 {"name":"memberWithChild","kind":"function","module":"services/core/src/http/receiptMark.test.ts","file":"services/core/src/http/receiptMark.test.ts","line":25,"exported":false}
 {"name":"members","kind":"function","module":"packages/surface/src/mcp.ts","file":"packages/surface/src/mcp.ts","line":26,"exported":false}
@@ -24749,7 +24749,7 @@
 {"name":"schemaWith","kind":"function","module":"tools/ddl/escapes.test.ts","file":"tools/ddl/escapes.test.ts","line":78,"exported":false}
 {"name":"schemas","kind":"function","module":"tools/compare/smallSurface.ts","file":"tools/compare/smallSurface.ts","line":13,"exported":false}
 {"name":"schemas","kind":"function","module":"tools/surface/variants/helpers.ts","file":"tools/surface/variants/helpers.ts","line":205,"exported":true}
-{"name":"schemasIn","kind":"function","module":"packages/surface/src/surface.test.ts","file":"packages/surface/src/surface.test.ts","line":540,"exported":false}
+{"name":"schemasIn","kind":"function","module":"packages/surface/src/surface.test.ts","file":"packages/surface/src/surface.test.ts","line":552,"exported":false}
 {"name":"schemasOf","kind":"function","module":"packages/surface/src/declaration.ts","file":"packages/surface/src/declaration.ts","line":55,"exported":false}
 {"name":"schemasOf","kind":"function","module":"tools/surface/depth.test.ts","file":"tools/surface/depth.test.ts","line":94,"exported":false}
 {"name":"schemeNames","kind":"function","module":"tools/surface/rules.ts","file":"tools/surface/rules.ts","line":84,"exported":true}
