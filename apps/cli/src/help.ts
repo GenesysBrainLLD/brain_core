@@ -69,7 +69,8 @@ const SAID: Readonly<Record<string, Said>> = Object.freeze({
     out: { takes: '<path>', says: 'A new file at 0600 the secret is written in, in place of the keychain: never over one that is there.' },
     keychain: { says: 'The secret kept in the system\'s keychain, as it is where --out is not given.' },
     file: { takes: '<path>', members: true, says: `A file that holds the call, one JSON object, ${FILE}. Its members:` },
-    wait: { says: 'Follows the write to the end of its job, which writes its passages: its brief and its records may go on after it.' },
+    wait: { says: 'Follows the write to the end of its job, which writes its passages: its brief and its records may go on after it. The exit status is 0 however the job '
+        + 'ended, which its `state` says.' },
     'wait-all': { says: 'Follows the write to the end of its last stage, its brief and then its records: the exit status says how that one ended.' },
     'gb auth login --close-compromise': { says: 'Closes a compromise of your credentials: every session of yours ended, at the provider too, and every key you hold revoked, in every project.' },
     'gb search --file': { takes: '<path>', says: `A file that holds the question, ${FILE}: a command line never holds it.` },
@@ -84,10 +85,10 @@ const SAID: Readonly<Record<string, Said>> = Object.freeze({
     'gb chat history --consent': { takes: '<masked|clear>', says: CONSENT },
     'gb chat history --clear --clear': { says: 'Reads the thread in clear, each value beside its tag.' },
     'gb memories ingest --file': { takes: '<path>', says: `A file that holds the text, ${FILE}. One of --content, --file, --document and --records is given.` },
-    'gb memories ingest --document': { takes: '<path>', says: 'A file that holds a document, a JSON object whose `pages` are the texts of its pages. Sent again, it names the document by its '
-        + '`sourceDoc`, as the ingest printed it: without it the pages are a new document\'s.' },
+    'gb memories ingest --document': { takes: '<path>', says: 'A file that holds a document, a JSON object whose `pages` are the texts of its pages. Keep the `sourceDoc` that the ingest '
+        + 'prints, and put it beside `pages` in the file of the next edition: without it the pages are a new document\'s, and nothing gives it back later.' },
     'gb memories ingest --whole': { says: 'With --document: its pages are one version, which takes the place of the whole document. The pages that the file does not have go, and '
-        + 'until the last page has come a reader reads the version before. Without it, each page is read as soon as it has come, and the pages past the end of a shorter file stay.' },
+        + 'a reader reads the version before until all of the new one is written. Without it, each page is read once it is written, and the pages past the end of a shorter file stay.' },
     'gb memories ingest --type': { takes: '<typeId>@<version>', says: 'With --records: a version of a type the project declared, as gb types list prints it.' },
     'gb memories ingest --records': { takes: '<path>', says: `With --type: a file that holds a JSON list of its records, each an object of its fields by name, ${FILE}.` },
     'gb memories ingest --publish-to-space': { says: 'Publishes it to the people of its Space: without it, a key\'s write is read in its app alone, and a person\'s by themselves.' },
