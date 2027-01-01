@@ -32,9 +32,9 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   it is required, and an example from the guide. `gb --help --format text | less` reads the list page by page. Piped, or with `--format
   json`, help is JSON as before.
 - A command's help in JSON names the flags every command takes too, `globalFlags`.
-- **A document sent whole from the command line**, `gb memories ingest --document <path> --whole`: the pages of the file are one version,
-  which takes the place of the one before once all of it is written, and the pages that the file no longer has go. Keep the `sourceDoc` that
-  it prints, for the file of the next edition. Cut short, the same line run again within a week completes it, unless a newer edition came.
+- **A document sent whole from the command line**, `gb memories ingest --document <path> --whole`: its pages are one version, which takes
+  the document's place once all of it is written; the pages that the file no longer has go. Keep the `sourceDoc` that it prints, for the
+  next edition. Cut short, the same line run again within a week completes it, unless a newer edition came.
 - **A write followed to its end.** `--wait-all`, on `gb memories ingest` and on `gb jobs get`, goes on past the write's job, whose end is
   its first stage's, until its brief and its records are written, minutes later on a long document. Its exit status says how the last stage
   ended: 0 where it succeeded, 2 where it was refused, 1 where it failed or was abandoned. It is 0 too where a later version of the document
@@ -65,10 +65,10 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 ### Changed
 
 - `--wait` ends where it did, with the job, exit 0, and now says on the standard error that the write's brief and its records may go on.
-- **Pages sent one after another have one brief, asked for after the last**, or five minutes after a page that no other follows. `gb memories
-  ingest --document` and the SDKs' `ingestDocument` say by themselves that others follow. A program that sends a document by several calls
-  says it with `pagesFollow`, `pages_follow` in Python, or with the header `GB-Pages-Follow: true` where it posts the pages itself. Nothing
-  changes for a page by itself, a document sent whole or a client of 1.0.x.
+- **Pages sent one after another have one brief, asked for after the last**, or five minutes after a page that no other follows. `gb
+  memories ingest --document` and the SDKs' `ingestDocument` say by themselves that others follow; a program of several calls says it with
+  `pagesFollow`, `pages_follow` in Python, or the header `GB-Pages-Follow: true`. Nothing changes for a page by itself, a document sent
+  whole or a client of 1.0.x.
 - An empty `GB_CREDENTIALS` still names no file, and the command goes on with the credential that comes next: the standard error now says
   so, with which, and to unset it or have it name a file.
 - The next step of a core's refusal is cut at 500 characters by `gb` and by its MCP server, as the rest of what a core writes in one is.
@@ -125,11 +125,10 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   kind of name that its project holds it under, where a row writes another.
 - The `records` tool says that a filter asks its value one way, by the word or by its tag, so that a count that must be whole reads the type's
   records without it.
-- **A document sent whole by an SDK lost pages in silence where it was resumed after a week, or beside a newer edition**: the pages sent
-  last were read without the first, or by nobody. They are now taken into no version, and each answer says `version` 0: look at it after a
-  resumption.
-- `gb memories ingest --document`, refused for a version of the document that is open, names a line that it takes, and says how many pages
-  that line sends again.
+- **A document sent whole by an SDK lost pages in silence where it was resumed after a week, or beside a newer edition.** The pages of a
+  version that is over are now taken into none, and each answer says `version` 0: look at it after a resumption.
+- `gb memories ingest --document`, refused for a version of the document that is open, names a line that it takes, and how many pages that
+  line sends again.
 - Where another key of the app sent the pages before a stop, `--wait` says that the document was sent, not to send it again, and which key
   follows its jobs.
 
