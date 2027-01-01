@@ -12,7 +12,7 @@
 // with isError, in its text its code, its cause's next step and its Spaces' positions. A search asked in clear is told each family's exit by its admission's
 // policy, HOST_UNVERIFIED for a host no administrator approved; the ingest masked, a job metadata. An ingest's key and its
 // memory's id are drawn of the call itself, and made its caller's once the core has read whose its credential is, in the admission: the same call made
-// again soon is the same write (sameCall.ts).
+// again soon is the same write (sameCall.ts), and where its job has ended, its result says so.
 
 import type { IncomingHttpHeaders } from 'node:http';
 import { resolverOf, validate, type Json } from '../../../../../packages/surface/src/jsonSchema.ts';
@@ -20,8 +20,8 @@ import {
     MCP_CAPABILITIES, MCP_KEEPS_SECONDS, MCP_REVISION, MCP_REVISIONS, idWritten, initialized, namesRevision, revisionCarried, revisionNamed, todaysResult, type McpRead,
 } from '../../../../../packages/surface/src/mcp.ts';
 import {
-    EDGE_DETAILS, INTERNAL_AT_A_TOOL, LOOK_FOR_A_WRITE, MCP_REFUSALS, PROBLEMS, againWhen, problemOf, toolArgumentsStep, versionRequested, type McpRefusal,
-    type ProblemCode,
+    EDGE_DETAILS, INTERNAL_AT_A_TOOL, LOOK_FOR_A_WRITE, MCP_REFUSALS, PROBLEMS, againWhen, earlierJobStep, problemOf, toolArgumentsStep, versionRequested,
+    type McpRefusal, type ProblemCode,
 } from '../../../../../packages/surface/src/problems.ts';
 import { EDGE_RETRY_AFTER_SECONDS, type EdgeAnswer, type EdgeExtras } from '../answers.ts';
 import { MCP_WRITING } from '../../../../../packages/masker-wire/src/index.ts';
@@ -121,9 +121,13 @@ const secondsOf = ({ headers }: EdgeAnswer): string => {
     const seconds = headers?.['retry-after'] ?? String(EDGE_RETRY_AFTER_SECONDS);
     return `${seconds} second${seconds === '1' ? '' : 's'}`;
 };
-/** A tool's refusal's, for its result; none where its code's step is its own. */
+/** A tool's answer's, for its result: a refusal's, none where its code's step is its own; or that of a write given an earlier call's job (earlierJobStep). */
 function calledAgain({ definition, operationId }: HostedTool, answer: EdgeAnswer): string | undefined {
     const { problem: code } = answer;
+    if (answer.status < 400) {
+        const { repeated, state } = answer.body as { readonly repeated?: unknown; readonly state?: unknown };
+        return repeated === true ? earlierJobStep(String(state), (2 * MCP_KEEPS_SECONDS) / 60) : undefined;
+    }
     if (answer.unconfirmed === true) return perhapsWritten(answer);
     if (code === undefined || PROBLEMS[code].action !== 'retry') return undefined;
     return `${operationId === 'edgeIngestMemory' ? 'Nothing was written by this call: call' : 'Call'} ${String(definition.name)} again ${againWhen(code, secondsOf(answer))}.`;
@@ -204,7 +208,8 @@ export function createHostedMcp(options: HostedMcpOptions) {
     /**
      * A tool's answer as its result: a refusal, the edge's reader's, the masker's or the core's, with its cause's next step -- `nextStep`
      * where the reader refused the arguments or the call may be made again (calledAgain), else its code's --; what to do next as the core or
-     * the edge wrote it, where one did (EDGE_DETAILS), and no other text.
+     * the edge wrote it, where one did (EDGE_DETAILS), and no other text. An answer's own step, where it has one, is in its text alone, which a model
+     * reads: what a program reads, its structured content, is the operation's answer and nothing more.
      */
     const answeredResult = (answer: EdgeAnswer, nextStep?: string) => {
         if (answer.status >= 400) {
@@ -213,7 +218,7 @@ export function createHostedMcp(options: HostedMcpOptions) {
             const code = (answer.problem ?? 'internal') as ProblemCode;
             return refusedResult(code, { ...(detail === undefined ? {} : { detail }), spacePositions: (answer.body as EdgeExtras | undefined)?.spacePositions, ...(nextStep === undefined ? {} : { nextStep }) });
         }
-        return { content: [{ type: 'text', text: JSON.stringify(answer.body) }], structuredContent: answer.body };
+        return { content: [{ type: 'text', text: JSON.stringify(nextStep === undefined ? answer.body : { ...answer.body as object, nextStep }) }], structuredContent: answer.body };
     };
     /** The 401 of a credential the core refused -- another audience's, ended, revoked, minted by no one --, with the challenge. */
     const reauthorize = (answer: EdgeAnswer): EdgeAnswer => ({ ...answer, headers: { ...answer.headers, 'www-authenticate': refusedChallenge } });

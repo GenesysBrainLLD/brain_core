@@ -166,6 +166,37 @@ test('@lesson a write of the hosted MCP that reached no queue says that this cal
     assert.equal(await jobs(world), 1);
 });
 
+// @lesson -- red with a call given an earlier one's job with no word of what that job is worth now (services/masker/src/edge/mcp/server.ts, calledAgain): a model that made the
+// call again after a failure, or a deletion, believes the memory written; with the word in the structured content too, which a program of 1.0.0 reads; or with a
+// time at which the same call is the same write still.
+test('@lesson a call of the hosted MCP\'s ingest answered with the job of the same call made before it says in its text what to do once that job has ended, by how it ended, and when the same call is another write; nothing while it waits, and nothing of a call\'s own job, ended or not; its structured content the job alone; the step followed, ten minutes after the first call, the memory written anew', WAITS, async (t) => {
+    const world = await edgeWorld(t, { limits: { ...EDGE_LIMITS, perAddress: { perMinute: 6_000, burst: 600 } } });
+    const { bearer } = await world.mcpToken();
+    const resultsOf = (reply: EdgeReply) => {
+        const { content, structuredContent } = (reply.body as { result: { content: ReadonlyArray<{ text: string }>; structuredContent: { jobId: string; state: string; repeated: boolean } } }).result;
+        const { nextStep, ...said } = JSON.parse(content[0]!.text) as Record<string, unknown>;
+        assert.deepEqual([content.length, said], [1, structuredContent], reply.text);
+        return { nextStep, ...structuredContent };
+    };
+    const first = resultsOf(await written(world, bearer));
+    const waiting = resultsOf(await written(world, bearer));
+    assert.deepEqual([first.repeated, first.nextStep, waiting.repeated, waiting.state, waiting.nextStep], [false, undefined, true, 'queued', undefined]);
+    for (const [state, ended] of [['succeeded', 'succeeded, and its memory may have been deleted since'], ['failed', 'failed'], ['refused', 'was refused'], ['abandoned', 'was abandoned']] as const) {
+        await world.h.scratch.sql`UPDATE core.ingest_jobs SET state = ${state}, attempts = 3, request = NULL, type_map = NULL, tier3_ns = NULL, sealed = NULL, finished_at = now(), outcome = '{}'::jsonb WHERE job_id = ${first.jobId}`;
+        for (const revision of [MCP_REVISION, '2025-11-25']) {
+            const again = resultsOf(await written(world, bearer, revision));
+            assert.deepEqual([again.jobId, again.repeated, again.state, again.nextStep], [first.jobId, true, state,
+                `This job is an earlier call's, the same as this one: it ${ended}. Look for the memory with genesysbrain_search; to write it again, call genesysbrain_ingest 10 minutes after that call.`], `${state}, ${revision}`);
+        }
+    }
+    assert.equal(await jobs(world), 1, 'one write');
+    world.h.clock.advance(600_000);
+    // Written anew, and ended as it was received, as a write is that a newer one of its memory overtook: its own job, and no earlier call's.
+    world.hooks.afterEnqueue = (answer) => (answer.ok ? { ok: true, value: { ...answer.value, state: 'succeeded' } } : answer);
+    const anew = resultsOf(await written(world, bearer));
+    assert.deepEqual([anew.repeated, anew.state, anew.nextStep, anew.jobId === first.jobId, await jobs(world)], [false, 'succeeded', undefined, false, 2], 'ten minutes after the first');
+});
+
 // @lesson -- red with a tool's result that names a Retry-After it has no header for (services/masker/src/edge/mcp/server.ts, calledAgain): a host that
 // asks again at once, and is refused again.
 test('@lesson a call of the hosted MCP past its host\'s rate says in its step the seconds until the next, a write\'s that it wrote nothing too; the methods beside the tools and the edge\'s own limit, whose answer has the header, name it', WAITS, async (t) => {

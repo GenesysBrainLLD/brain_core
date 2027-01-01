@@ -19,7 +19,8 @@ import {
     MCP_CAPABILITIES, MCP_REVISION, MCP_REVISIONS, idWritten, initialized, namesRevision, readMessage, revisionCarried, todaysResult, type McpRead,
 } from '../../../../packages/surface/src/mcp.ts';
 import {
-    FAILED_AT_A_TOOL, INTERNAL_AT_A_TOOL, LOOK_FOR_A_WRITE, MCP_REFUSALS, PROBLEMS, againWhen, doorSteps, toolArgumentsStep, versionRequested, type McpRefusal,
+    FAILED_AT_A_TOOL, INTERNAL_AT_A_TOOL, LOOK_FOR_A_WRITE, MCP_REFUSALS, PROBLEMS, againWhen, doorSteps, earlierJobStep, toolArgumentsStep, versionRequested,
+    type McpRefusal,
 } from '../../../../packages/surface/src/problems.ts';
 import {
     CLIENT_STEPS, GenesysBrainError, MCP_KEEPS_SECONDS, MCP_TOOLS, OPERATIONS, refusedHere, type ClientOperation, type GenesysBrain, type McpToolView, type OperationId,
@@ -272,7 +273,11 @@ async function callTool(host: McpHost, mint: ReturnType<typeof mintedFor>, param
         // Its text as the CLI writes its JSON, and its structured content written so by the message that carries it; after them, of a write
         // whose Space the manifest chose among several, which it went to: its host shows the agent a result, and not this server's stderr.
         const went = wentTo(host.manifest ?? null, operation as ClientOperation, args.spaceId !== undefined, 'spaceId');
-        return { content: [jsonText(answer), ...(went === null ? [] : [went])].map((text) => ({ type: 'text', text })), structuredContent: answer };
+        // A write answered with the job of the same call made before it, and not of a try of its own, says in its text what to do once that job has ended.
+        const { repeated, state } = answer as { readonly repeated?: unknown; readonly state?: unknown };
+        const step = tool.operationId === 'ingestMemory' && kept.open > 1 && repeated === true ? earlierJobStep(String(state), MCP_KEEPS_SECONDS / 60) : undefined;
+        const text = jsonText(step === undefined ? answer : { ...answer as object, nextStep: step });
+        return { content: [text, ...(went === null ? [] : [went])].map((said) => ({ type: 'text', text: said })), structuredContent: answer };
     } catch (error) {
         if (signal.reason === ENDED) return refused(cutShort(tool.name, client !== null));
         if (!(error instanceof GenesysBrainError)) throw error;
