@@ -299,6 +299,26 @@ test('@lesson an edition closed short by a page sent alone is written with what 
     }
 });
 
+// @lesson -- red with the version's set read off the edition's list and the pages held since (compose, `fell`): a page refused at its receipt is held by nothing, and
+// what a reader has of it goes with the pages past the list.
+test('@lesson a page sent alone and refused at its receipt, after an edition it closes short: the page stays as a reader has it, as where its stage refuses it', WAITS, async () => {
+    for (const refused of ['at its receipt', 'by its stage']) {
+        const w = await stageWorld(s);
+        const key = await stageKey(s, w), faulty = await anotherKey(w, key);
+        const document = sends(w, key);
+        const before = await document.edition(6, 'The edition before');
+        const [first] = await claimed(s, [stageJob(before[0]!, 1)]);
+        assert.equal((await stageOf(w, first!)).kind, 'committed', 'the control: the edition before committed');
+        await erase(w, NOBODY);
+        const short = await document.edition(3, 'The edition short', {}, {}, 2);
+        const closing = await document.alone(5, 'The page alone', refused === 'at its receipt' ? { mark: 0 } : { key: faulty }, short.id);
+        if (refused === 'by its stage') await keyRevoked(s, faulty);
+        const [job] = await claimed(s, [stageJob(closing, 1), stageJob(before[0]!, 2)]);
+        assert.deepEqual(await stageOf(w, job!), { kind: 'committed', written: 4, ...(refused === 'at its receipt' ? {} : { pagesRefused: 1 }) }, refused);
+        assert.deepEqual((await readOf(closing)).pages, [...of('The edition short', 1, 2), ...of('The edition before', 3, 5)], `page five as it was, four and six past the list: refused ${refused}`);
+    }
+});
+
 // @lesson -- red with a page sent alone refused with the pages sent beside it (compose): nothing of the document changes for the pages that stand.
 test('@lesson pages sent alone are refused alone: the others are written, and the page that does not stand stays as a reader has it', WAITS, async () => {
     const w = await stageWorld(s);

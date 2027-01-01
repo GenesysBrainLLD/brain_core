@@ -243,11 +243,14 @@ function compose(source: StageOneSource, version: number, typeMaps: ReadonlyMap<
     let shape: Edition | null = null;
     let ground: number | null = null;
     let whole: Refusal | null = null;
+    // Whether an edition newer than `shape` fell: the receipts after it took their lists of its own.
+    let fell = false;
     for (const edition of source.editions.toReversed()) {
         const own = writes.filter((page) => page.version === edition.version);
         // One a page sent alone closed is written with what it had: its list holds where a page of it stands, each page refused by itself.
         if (!edition.staged) {
             if (own.some((page) => refusalOf(page) === null)) shape ??= edition;
+            else fell ||= shape === null;
             continue;
         }
         const refusal = editionRefused(edition, own, refusalOf);
@@ -255,6 +258,7 @@ function compose(source: StageOneSource, version: number, typeMaps: ReadonlyMap<
             ground = edition.version;
             break;
         }
+        fell ||= shape === null;
         for (const page of own) refuse(page, refusalOf(page) ?? besideIt(refusal));
         writes = writes.filter((page) => page.version !== edition.version);
         if (edition.version === version) {
@@ -266,9 +270,9 @@ function compose(source: StageOneSource, version: number, typeMaps: ReadonlyMap<
     // Each page's writes, the oldest first, as the read orders them.
     const written = new Map<number, HeldPage[]>();
     for (const page of writes) written.set(page.page, [...(written.get(page.page) ?? []), page]);
-    // The version's set: that list, and each page sent alone since; where there is none, its receipt's and each page a reader has, which an edition refused
-    // takes nothing from, whatever the receipts after it took of its list.
-    const set = receiptRuns(shape === null ? listed : shape.pages);
+    // The version's set: its receipt's list, which holds that list and each page sent alone since, one refused at its receipt among them; or, where an edition fell
+    // after it, that list and each page held since; where there is none, its receipt's and each page a reader has, which an edition refused takes nothing from.
+    const set = receiptRuns(shape !== null && fell ? shape.pages : listed);
     const since = new Set(writes.filter((page) => page.version > (shape ?? source.document).version).map((page) => page.page));
     const within = (page: number): boolean => inRuns(set, page) || since.has(page) || (shape === null && carriedByPage.has(page));
     // A version withheld is carried into none after it: what it holds was masked under a profile weaker than the project's.
