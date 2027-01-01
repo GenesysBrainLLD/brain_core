@@ -134,8 +134,8 @@ test('a version refused for its publication is refused whole, whoever wrote its 
         if (publish) {
             assert.deepEqual([outcome, await states()], [CHANGED, [{ reason: 'publication_changed' }, { reason: 'publication_changed' }]], 'refused whole, the revoked writer\'s page too');
         } else {
-            assert.deepEqual([outcome, await states()], [{ kind: 'committed', written: 1, pagesRefused: 1 }, [{ reason: 'credential_revoked' }, { written: 1 }]],
-                'the control: the revoked writer\'s page refused for its key, the other committed');
+            const revoked = { reason: 'credential_revoked' };
+            assert.deepEqual([outcome, await states()], [{ kind: 'refused', outcome: revoked }, [revoked, revoked]], 'the control: the revoked writer\'s page refused for its key, and its edition with it');
         }
     }
 });

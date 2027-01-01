@@ -397,34 +397,33 @@ for (const stage of [1, 2, 3] as const) {
 
 // ------------------------------------------------------------------------------------------- a first stage's page masked before an erasure
 
-// A version of two pages: its first page masked, then an erasure of her committed, then its second page masked, each under the mark
-// the route read before masking it. The first, received after the erasure, is refused at its receipt, masked_before_an_erasure, keeping
-// nothing it carried, the core holding no clear text to mask it again; the version's first stage takes the second and commits with the
+// Two pages of a document sent again, each alone: the first masked, then an erasure of her committed, then the second masked, each under the
+// mark the route read before masking it. The first, received after the erasure, is refused at its receipt, masked_before_an_erasure, keeping
+// nothing it carried, the core holding no clear text to mask it again; the second's first stage takes the second and commits with the
 // first carried as the erasure left it, under the mark the stage read. @lesson -- red with the receipt holding the first for the stage.
-test('stage 1: a page masked before an erasure committed since is refused, and the version commits with that page carried as the erasure left it', WAITS, async () => {
+test('stage 1: a page sent alone, masked before an erasure committed since, is refused, and the next version commits with that page carried as the erasure left it', WAITS, async () => {
     const w = await stageWorld(s);
     const sourceDoc = `pdf_${hex(8)}`;
-    const [v1, v2] = [hex(16), hex(16)];
-    const page = (n: number, version: string) => ({ sourceDoc, number: n, version, pages: '1-2' });
+    const whole = { sourceDoc, version: hex(16), pages: '1-2' };
     const doubles = laterDoubles(PERSONS);
-    await receive(s, w, { content: CHAIRED, page: page(1, v1) });
-    const first = await receive(s, w, { content: `TEST ${HIM} kept the record.`, page: page(2, v1) });
+    await receive(s, w, { content: CHAIRED, page: { ...whole, number: 1 } });
+    const first = await receive(s, w, { content: `TEST ${HIM} kept the record.`, page: { ...whole, number: 2 } });
     const [one] = await claimed(s, [stageJob(first, 1)]);
     assert.deepEqual(await runStageOne(firstPorts(w, s.db, doubles.embed), one!), { kind: 'committed', written: 2 });
 
     const erased = await erase(w, HER);
     assert.deepEqual([erased.mark, erased.rewritten.passages], [1, 1], 'the version a reader sees rewritten');
     // Its first page masked before the erasure and received after it, under the mark it was masked under: no erasure met it held.
-    const before = await receive(s, w, { content: `TEST The amended minutes, which ${HER} chaired.`, page: page(1, v2), mark: 0 });
-    const after = await receive(s, w, { content: `TEST ${HIM} kept the amended record.`, page: page(2, v2) });
-    assert.deepEqual([before.version, after.version], [2, 2]);
-    // Version 1's stage 2, which its stage 1's commit enqueued, is claimed beside it and left as it is.
-    const [two] = await claimed(s, [stageJob(after, 1), stageJob(first, 2)]);
+    const before = await receive(s, w, { content: `TEST The amended minutes, which ${HER} chaired.`, page: { sourceDoc, number: 1 }, mark: 0 });
+    const after = await receive(s, w, { content: `TEST ${HIM} kept the amended record.`, page: { sourceDoc, number: 2 } });
+    assert.deepEqual([before.version, after.version], [2, 3]);
+    // Version 1's stage 2, which its stage 1's commit enqueued, and the refused page's own first stage are claimed beside it and left as they are.
+    const [two] = await claimed(s, [stageJob(after, 1), stageJob(first, 2), stageJob(before, 1)]);
     const vectors = embedder();
     assert.deepEqual(await jobOf(before.jobId), { state: 'refused', outcome: { reason: 'masked_before_an_erasure' } }, 'refused at its receipt');
     assert.deepEqual(await runStageOne(firstPorts(w, s.db, vectors), two!), { kind: 'committed', written: 2 });
-    assert.deepEqual((await rowOf(after)).mark, [2, 1, 1], 'under the mark the stage read');
-    assert.deepEqual(await passagesOf(after), [[2, CHAIRED.replace(HER, REDACTED), true], [2, `TEST ${HIM} kept the amended record.`, true]],
+    assert.deepEqual((await rowOf(after)).mark, [3, 1, 1], 'under the mark the stage read');
+    assert.deepEqual(await passagesOf(after), [[3, CHAIRED.replace(HER, REDACTED), true], [3, `TEST ${HIM} kept the amended record.`, true]],
         'its first page carried as the erasure left it, its vector computed again; its second taken');
     assert.deepEqual(vectors.asked, [[CHAIRED.replace(HER, REDACTED), `TEST ${HIM} kept the amended record.`]]);
     assert.deepEqual(await jobOf(before.jobId), { state: 'refused', outcome: { reason: 'masked_before_an_erasure' } });
@@ -480,9 +479,10 @@ async function heldOf(w: StageWorld, jobId: string) {
 
 // Of two writes of one page, each of a version of its own, the earlier admitted -- page 1 sent alone -- masked after an erasure, the
 // later -- page 1 of a version sent whole of pages 1 and 2 -- before it, their maskings in a race. The later is refused at its receipt,
-// keeping nothing; the version sent whole takes, of its page 1, its newest write held, the earlier, and its page 2, and commits: no write
-// left held. @lesson -- red with the later held at its receipt: the page's newest write, its stage refuses it and the earlier is lost.
-test('stage 1: a page whose newest write was refused at its receipt is its newest write held: the version sent whole commits the earlier write of its page 1, none left held', WAITS, async () => {
+// keeping nothing; the version sent whole, short of its page 1, is refused whole by that reason, its page 2 with it, and takes no earlier write
+// of the page in its place: that one stays held for its own version's stage, which commits it. @lesson -- red with a version sent whole taking
+// the earlier write of a page refused at its receipt; and red with the page it holds no more unseen: its page 2 committed alone.
+test('stage 1: a version sent whole a page of which was refused at its receipt is refused whole, no earlier write of the page in its place: that write is its own version\'s, which commits it', WAITS, async () => {
     const w = await stageWorld(s);
     assert.equal((await erase(w, NOBODY)).mark, 1, 'an erasure of a person no row names, moving the mark alone');
     const sourceDoc = `pdf_${hex(8)}`;
@@ -494,31 +494,31 @@ test('stage 1: a page whose newest write was refused at its receipt is its newes
     assert.deepEqual(await heldOf(w, later.jobId), { state: 'refused', outcome: { reason: 'masked_before_an_erasure' }, holdsItsRequest: false, reserved: false },
         'its page 1, masked before the erasure, refused at its receipt with nothing it carried');
     const [one, two] = await claimed(s, [stageJob(earlier, 1), stageJob(rent, 1)]);
-    assert.deepEqual(await runStageOne(firstPorts(w, s.db, embedder()), two!), { kind: 'committed', written: 2 }, 'version 2 commits its page 1, the earlier write, and its page 2');
-    assert.deepEqual((await heldOf(w, earlier.jobId)).state, 'succeeded', 'the earlier write taken by the version that committed');
-    assert.deepEqual(await runStageOne(firstPorts(w, s.db, embedder()), one!), { kind: 'left' }, 'the earlier version\'s first stage, the row past it, left');
-    assert.deepEqual((await passagesOf(rent)).map(([version, text]) => [version, text]),
-        [[2, 'TEST Page one of the lease, masked after the erasure.'], [2, 'TEST Page two of the lease: the rent.']]);
+    const refused = { state: 'refused', outcome: { reason: 'masked_before_an_erasure' } };
+    assert.deepEqual(await runStageOne(firstPorts(w, s.db, embedder()), two!), { kind: 'refused', outcome: refused.outcome }, 'version 2 refused whole');
+    assert.deepEqual(await heldOf(w, rent.jobId), { ...refused, holdsItsRequest: false, reserved: false }, 'its page 2 refused with its page 1, nothing it carried kept');
+    assert.deepEqual(await heldOf(w, earlier.jobId), { state: 'held', outcome: null, holdsItsRequest: true, reserved: true }, 'the earlier write left for its own version');
+    assert.deepEqual(await runStageOne(firstPorts(w, s.db, embedder()), one!), { kind: 'committed', written: 1 }, 'which commits it');
+    assert.deepEqual((await passagesOf(rent)).map(([version, text]) => [version, text]), [[1, 'TEST Page one of the lease, masked after the erasure.']]);
 });
 
-// The same with no race of the maskings: page 1 sent alone (version 1), then page 1 of a version sent whole of pages 1 and 2 (version 2),
-// both masked before an erasure that commits then, and the version's page 2 received after it. Version 2's first stage runs first, refuses its
-// page 1 and commits its page 2: the earlier write, which version 1's stage refuses where it runs first, is superseded by the commit, and
-// version 1's stage ends left. @lesson -- red with the older writes of the pages it takes alone superseded (stageOne.ts, compose): the
+// The same with no race of the maskings, each page sent alone: page 1 (version 1), then page 1 again (version 2), both masked before an
+// erasure that commits then, and page 2 received after it (version 3). Version 3's first stage runs first, refuses page 1's newest write and
+// commits its page 2: the earlier write, which version 1's stage refuses where it runs first, is superseded by the commit, and the earlier
+// versions' stages end left. @lesson -- red with the older writes of the pages it takes alone superseded (stageOne.ts, compose): the
 // earlier write is held for good, version 1's stage ended.
 test('stage 1: two writes of a page held across an erasure, the newer version committing first: the older write superseded, none left held', WAITS, async () => {
     const w = await stageWorld(s);
     const sourceDoc = `pdf_${hex(8)}`;
     const earlier = await receive(s, w, { content: 'TEST Page one of the lease.', page: { sourceDoc, number: 1 } });
-    const whole = hex(16);
-    const again = await receive(s, w, { content: 'TEST Page one of the lease, written again.', page: { sourceDoc, number: 1, version: whole, pages: '1-2' } });
+    const again = await receive(s, w, { content: 'TEST Page one of the lease, written again.', page: { sourceDoc, number: 1 } });
     assert.equal((await erase(w, NOBODY)).mark, 1, 'an erasure of a person no row names, moving the mark alone');
-    const rent = await receive(s, w, { content: 'TEST Page two of the lease: the rent.', page: { sourceDoc, number: 2, version: whole, pages: '1-2' } });
-    assert.deepEqual([earlier.version, again.version, rent.version], [1, 2, 2], 'the control: two versions of one document');
-    const [one, two] = await claimed(s, [stageJob(earlier, 1), stageJob(rent, 1)]);
-    assert.deepEqual(await runStageOne(firstPorts(w, s.db, embedder()), two!), { kind: 'committed', written: 1, pagesRefused: 1 }, 'version 2 commits its page 2, its page 1 refused');
-    assert.deepEqual(await jobOf(again.jobId), { state: 'refused', outcome: { reason: 'masked_before_an_erasure' } }, 'its page 1, masked before the erasure, refused');
-    assert.deepEqual(await runStageOne(firstPorts(w, s.db, embedder()), one!), { kind: 'left' }, 'version 1\'s first stage, the row past it, left');
+    const rent = await receive(s, w, { content: 'TEST Page two of the lease: the rent.', page: { sourceDoc, number: 2 } });
+    assert.deepEqual([earlier.version, again.version, rent.version], [1, 2, 3], 'the control: three versions of one document');
+    const [one, two, three] = await claimed(s, [stageJob(earlier, 1), stageJob(again, 1), stageJob(rent, 1)]);
+    assert.deepEqual(await runStageOne(firstPorts(w, s.db, embedder()), three!), { kind: 'committed', written: 1, pagesRefused: 1 }, 'version 3 commits its page 2, page 1 refused');
+    assert.deepEqual(await jobOf(again.jobId), { state: 'refused', outcome: { reason: 'masked_before_an_erasure' } }, 'page 1\'s newest write, masked before the erasure, refused');
+    for (const older of [two!, one!]) assert.deepEqual(await runStageOne(firstPorts(w, s.db, embedder()), older), { kind: 'left' }, 'the earlier versions\' first stages, the row past them, left');
     assert.deepEqual(await heldOf(w, earlier.jobId), { state: 'succeeded', outcome: { written: 0, unchanged: 'older_version' }, holdsItsRequest: false, reserved: false },
         'the earlier write superseded, none left held');
 });

@@ -260,6 +260,12 @@ function vectorOfWidth(vector: readonly number[]): readonly number[] {
 /** A page's write a first stage committed, or the version that retired the page: what no older write of the page replaces. */
 export type CommittedWrite = { readonly version: number; readonly ticket: number };
 
+/**
+ * A version sent whole past the one a reader sees: its number, its list, and whether it has had a first stage of its own, as one received to its last
+ * page has. One a page sent alone closed has none: what it had is written with that page.
+ */
+export type Edition = { readonly version: number; readonly pages: string; readonly staged: boolean };
+
 /** What a first stage reads, on one snapshot: the document, the version's receipt, the pages held for it and before it, and the version a reader sees. */
 export type StageOneSource = {
     readonly document: StageDocument;
@@ -267,6 +273,8 @@ export type StageOneSource = {
     readonly receipt: {
         readonly pages: string; readonly complete: boolean; readonly speaker: string; readonly source: string; readonly host: string | null; readonly zone: number | null;
     } | null;
+    /** The versions sent whole past the one a reader sees, up to this one and with it, the oldest first: one over short of its last page has no page to take (HeldPage, `over`). */
+    readonly editions: readonly Edition[];
     /** Every page held for this version or a version before it, the newest write of a page last. */
     readonly held: readonly HeldPage[];
     /** The passages of the version a reader sees, with their lines and vectors, in their order. */
@@ -311,6 +319,12 @@ export async function readStageOneSource(db: Executor, job: Pick<StageJob, 'proj
     const receipt = sql`(SELECT pg_catalog.json_build_object('pages', r.pages, 'complete', r.complete, 'speaker', r.speaker, 'source', r.source, 'host', r.host, 'zone', r.zone)
         FROM core.document_receipts AS r
         WHERE r.project_id = ${job.projectId} AND r.document_id = ${job.documentId} AND r.version = ${job.version}::pg_catalog.int4)`;
+    const editions = sql`(SELECT pg_catalog.json_agg(pg_catalog.json_build_object('version', e.version, 'pages', e.pages, 'staged', EXISTS (
+            SELECT 1 FROM core.ingest_jobs AS s WHERE s.project_id = e.project_id AND s.document_id = e.document_id AND s.document_version = e.version
+                AND s.kind = 'stage' AND s.stage = 1)) ORDER BY e.version)
+        FROM core.document_receipts AS e
+        WHERE e.project_id = ${job.projectId} AND e.document_id = ${job.documentId} AND e.version <= ${job.version}::pg_catalog.int4 AND e.version_id IS NOT NULL
+          AND e.version > documents.version)`;
     const committed = sql`(SELECT pg_catalog.json_agg(pg_catalog.json_build_array(rp.page_number, rp.write_version, rp.write_ticket)) FROM core.received_pages AS rp
         WHERE rp.project_id = ${job.projectId} AND rp.document_id = ${job.documentId} AND rp.write_version IS NOT NULL)`;
     const held = sql`(SELECT pg_catalog.json_agg(pg_catalog.json_build_object('jobId', j.job_id, 'memoryId', j.memory_id,
@@ -339,6 +353,7 @@ export async function readStageOneSource(db: Executor, job: Pick<StageJob, 'proj
     const [row] = await db.select({
         ...documentColumns(job.projectId),
         receipt: sql<StageOneSource['receipt']>`${receipt}`.as('receipt'),
+        editions: sql<Edition[] | null>`${editions}`.as('editions'),
         held: sql<HeldPage[] | null>`${held}`.as('held'),
         current: sql<Array<Omit<StoredPassage, 'embedding' | 'embeddingModel' | 'lines'> & {
             vector: { embedding: string | null; embeddingModel: string | null } | null; lines: Array<[number, number, string[]]> | null;
@@ -349,6 +364,7 @@ export async function readStageOneSource(db: Executor, job: Pick<StageJob, 'proj
     return {
         document: documentOf(row),
         receipt: row.receipt,
+        editions: row.editions ?? [],
         held: (row.held ?? []).map((page) => ({ ...page, erasureMark: Number(page.erasureMark) })),
         current: (row.current ?? []).map(({ vector: stored, ...p }) => ({
             ...p,
@@ -1068,9 +1084,17 @@ SELECT t.job_id, t.state, t.vetoed, t.weaker, t.replaces_document, t.replaces_ve
             refused += (await this.#tx.update(ingestJobs).set({ ...clear, state: 'refused', outcome: STAGE_ENDS.erased })
                 .where(and(anyOf(ingestJobs.jobId, pages.erased), eq(ingestJobs.state, 'held'))).returning({ jobId: ingestJobs.jobId })).length;
         }
+        // A statement an outcome: an edition refused whole ends all its pages by few.
+        const byOutcome = new Map<string, { readonly outcome: PageRefusal; readonly jobIds: string[] }>();
         for (const { jobId, outcome } of pages.refused) {
+            const key = JSON.stringify(outcome);
+            const ends = byOutcome.get(key) ?? { outcome, jobIds: [] };
+            ends.jobIds.push(jobId);
+            byOutcome.set(key, ends);
+        }
+        for (const { outcome, jobIds } of byOutcome.values()) {
             refused += (await this.#tx.update(ingestJobs).set({ ...clear, state: 'refused', outcome })
-                .where(and(eq(ingestJobs.jobId, jobId), eq(ingestJobs.state, 'held'))).returning({ jobId: ingestJobs.jobId })).length;
+                .where(and(anyOf(ingestJobs.jobId, jobIds), eq(ingestJobs.state, 'held'))).returning({ jobId: ingestJobs.jobId })).length;
         }
         return refused;
     }

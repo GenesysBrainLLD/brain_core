@@ -484,17 +484,12 @@ test('an older version\'s end of its page waits for a newer version\'s transacti
 /** A version sent whole, of two pages: its document, its id and its list. */
 const twoPages = () => ({ sourceDoc: `pdf_${hex(8)}`, version: hex(16), pages: '1-2' });
 
-/** A version's first stage's job as the stage's own row keeps its end: its state and its outcome. */
-async function firstStageEnd(written: Received) {
-    return (await stageJobsOf(written))[0];
-}
-
 // Two keys of one app write a version of two pages: the first key's page sent, the first key revoked, the second key's page sent and the
-// version completed by it. Its first stage holds each page to its own writer: the revoked key's page refused, credential_revoked, its
-// write's namespace retired, the version committed with the other page; the control, no revocation, commits both. @lesson -- red with the
-// commit holding the stage's job's key alone (gateWriters made `gate`): the revoked key's page committed, succeeded, written 1.
+// version completed by it. Its first stage holds each page to its own writer: the revoked key's page refused, credential_revoked, and the
+// version whole with it, both writes' namespaces retired; the control, no revocation, commits both. @lesson -- red with the commit
+// holding the stage's job's key alone (gateWriters made `gate`): the version committed, the revoked key's page in it.
 for (const revoked of [true, false]) {
-    test(`a version two keys wrote, ${revoked ? 'the first key revoked before the second completed it: the first key\'s page refused, credential_revoked, the other committed' : 'neither key revoked: both pages committed'}`, WAITS, async () => {
+    test(`a version two keys wrote, ${revoked ? 'the first key revoked before the second completed it: refused whole, credential_revoked' : 'neither key revoked: both pages committed'}`, WAITS, async () => {
         const w = await stageWorld(s);
         const first = await stageKey(s, w);
         const second = await sameAppKey(w, first);
@@ -503,63 +498,66 @@ for (const revoked of [true, false]) {
         if (revoked) await keyRevoked(s, first);
         const two = await receive(s, w, { content: 'TEST Page two, sent by the second key, which completes the version.', key: second, page: { ...page, number: 2 } });
         assert.equal(one.documentId, two.documentId, 'the control: one document of the app');
-        const ns = await namespaceOf(one);
+        const namespaces = [await namespaceOf(one), await namespaceOf(two)];
         const [job] = await claimed(s, [stageJob(two, 1)]);
         assert.equal(job!.keyId, second.keyId, 'the control: the first stage\'s job the completing key\'s');
-        const counts = revoked ? { written: 1, pagesRefused: 1 } : { written: 2 };
-        assert.deepEqual(await runStageOne(firstPorts(w, s.db, embedder()), job!), { kind: 'committed', ...counts });
-        assert.deepEqual(await jobOf(one.jobId), revoked ? { state: 'refused', outcome: { reason: 'credential_revoked' }, request: false }
-            : { state: 'succeeded', outcome: { written: 1 }, request: false }, 'the first key\'s page, as its client reads it');
-        assert.deepEqual(await jobOf(two.jobId), { state: 'succeeded', outcome: { written: 1 }, request: false });
-        assert.deepEqual(await firstStageEnd(two), [1, 'succeeded', counts], 'the stage\'s own end, the pages it refused counted');
-        assert.deepEqual((await writeOf(ns)).rows, revoked ? 0 : 1, 'the first key\'s write retired where its page is refused');
-        assert.deepEqual(await passagesOf(two), [
-            ...(revoked ? [] : [[1, 'TEST Page one, sent by the first key.']]), [1, 'TEST Page two, sent by the second key, which completes the version.'],
+        assert.deepEqual(await runStageOne(firstPorts(w, s.db, embedder()), job!), revoked ? { kind: 'refused', outcome: { reason: 'credential_revoked' } } : { kind: 'committed', written: 2 });
+        const end = revoked ? { state: 'refused', outcome: { reason: 'credential_revoked' }, request: false } : { state: 'succeeded', outcome: { written: 1 }, request: false };
+        assert.deepEqual([await jobOf(one.jobId), await jobOf(two.jobId)], [end, end], 'each page, as its client reads it');
+        assert.deepEqual(await Promise.all(namespaces.map(async (ns) => (await writeOf(ns)).rows)), revoked ? [0, 0] : [1, 1], 'each write retired where the version is refused');
+        assert.deepEqual(await passagesOf(two), revoked ? [] : [
+            [1, 'TEST Page one, sent by the first key.'], [1, 'TEST Page two, sent by the second key, which completes the version.'],
         ]);
     });
 }
 
-// The reverse: the key that completed the version, and so the first stage's job's, revoked; the other key's page committed, the revoked
-// key's refused; and the version's next stage acts under the writer of the newest page its first stage took, which holds, and commits.
-// @lesson -- red with the next stage enqueued under the first stage's job's own key (enqueueNext given no writer): stage 2 refused.
-test('a version whose completing key is revoked: the other key\'s page committed, and its later stages under that key, which holds', WAITS, async () => {
+// Two pages each sent alone, by two keys, the second's revoked before either stage runs: its own first stage, whose job is that key's, takes
+// the other key's page and refuses its own, counted; and the version's next stage acts under the writer of the newest page its first stage
+// took, which holds, and commits. @lesson -- red with the next stage enqueued under the first stage's job's own key (enqueueNext given no
+// writer): stage 2 refused; and red with a page sent alone refusing the one sent alone before it.
+test('two pages sent alone, the newest\'s key revoked: the other key\'s page committed by its stage, and the later stages under that key, which holds', WAITS, async () => {
     const w = await stageWorld(s);
     const first = await stageKey(s, w);
     const second = await sameAppKey(w, first);
-    const page = twoPages();
-    const one = await receive(s, w, { content: `TEST Page one of the minutes, which ${HER} chaired, sent by the second key.`, key: second, page: { ...page, number: 1 } });
-    const two = await receive(s, w, { content: 'TEST Page two, sent by the first key, which completes the version.', key: first, page: { ...page, number: 2 } });
+    const sourceDoc = `pdf_${hex(8)}`;
+    const one = await receive(s, w, { content: `TEST Page one of the minutes, which ${HER} chaired, sent by the second key.`, key: second, page: { sourceDoc, number: 1 } });
+    const two = await receive(s, w, { content: 'TEST Page two, sent by the first key.', key: first, page: { sourceDoc, number: 2 } });
     await keyRevoked(s, first);
-    const [job] = await claimed(s, [stageJob(two, 1)]);
-    assert.equal(job!.keyId, first.keyId, 'the control: the first stage\'s job the completing key\'s, revoked');
+    const ns = await namespaceOf(two);
+    const [, job] = await claimed(s, [stageJob(one, 1), stageJob(two, 1)]);
+    assert.equal(job!.keyId, first.keyId, 'the control: the first stage\'s job the revoked key\'s');
     assert.deepEqual(await runStageOne(firstPorts(w, s.db, embedder()), job!), { kind: 'committed', written: 1, pagesRefused: 1 });
+    assert.deepEqual(await stageJobsOf(two), [[1, 'succeeded', { written: 1, pagesRefused: 1 }], [2, 'queued', null]], 'the stage\'s own end, the page it refused counted');
     assert.deepEqual([await jobOf(one.jobId), await jobOf(two.jobId)], [
         { state: 'succeeded', outcome: { written: 1 }, request: false }, { state: 'refused', outcome: { reason: 'credential_revoked' }, request: false },
     ]);
+    assert.equal((await writeOf(ns)).rows, 0, 'the revoked key\'s write retired');
     const [next] = await claimed(s, [stageJob(two, 2)]);
     assert.deepEqual([next!.actorKind, next!.keyId], ['api_key', second.keyId], 'the next stage the newest taken page\'s writer\'s');
     assert.equal((await runStageTwo(laterPorts(w, s.db, laterDoubles(PERSONS)), next!)).kind, 'committed');
 });
 
 // A key held by an administrator whose grant is revoked, no revocation of the key written: the commit reads the holder's grant gone, and
-// that key's page is refused, credential_revoked; the page of the owner's key is committed. @lesson -- red with every writer's credential
-// admitted at the commit (gateWriters deciding none refused): the page of the key whose holder lost the right committed.
-test('a page whose key\'s holder lost the grant, its key not revoked: refused, credential_revoked; the owner\'s key\'s page committed', WAITS, async () => {
-    const w = await stageWorld(s);
-    const owners = await stageKey(s, w);
-    const administrator = `TEST-administrator-${w.projectId}`;
-    await apiKeyWorld(s).admin(w.projectId, administrator, w.owner);
-    const granted = await sameAppKey(w, owners, { heldBy: administrator });
-    const page = twoPages();
-    const one = await receive(s, w, { content: 'TEST Page one, sent by the administrator\'s key.', key: granted, page: { ...page, number: 1 } });
-    const two = await receive(s, w, { content: 'TEST Page two, sent by the owner\'s key.', key: owners, page: { ...page, number: 2 } });
-    await s.sql`UPDATE core.project_admins SET revoked_at = granted_at, revoked_by = ${w.owner} WHERE project_id = ${w.projectId} AND subject = ${administrator}`;
-    const [job] = await claimed(s, [stageJob(two, 1)]);
-    assert.deepEqual(await runStageOne(firstPorts(w, s.db, embedder()), job!), { kind: 'committed', written: 1, pagesRefused: 1 });
-    assert.deepEqual([await jobOf(one.jobId), await jobOf(two.jobId)], [
-        { state: 'refused', outcome: { reason: 'credential_revoked' }, request: false }, { state: 'succeeded', outcome: { written: 1 }, request: false },
-    ]);
-});
+// that key's page is refused, credential_revoked: with its version, sent whole; alone, sent alone, the page of the owner's key committed.
+// @lesson -- red with every writer's credential admitted at the commit (gateWriters deciding none refused): the page of the key whose
+// holder lost the right committed.
+for (const whole of [true, false]) {
+    test(`a page whose key's holder lost the grant, its key not revoked, sent ${whole ? 'in a version whole: refused, credential_revoked, and the owner\'s key\'s page with it' : 'alone: refused, credential_revoked; the owner\'s key\'s page committed'}`, WAITS, async () => {
+        const w = await stageWorld(s);
+        const owners = await stageKey(s, w);
+        const administrator = `TEST-administrator-${w.projectId}`;
+        await apiKeyWorld(s).admin(w.projectId, administrator, w.owner);
+        const granted = await sameAppKey(w, owners, { heldBy: administrator });
+        const page = whole ? twoPages() : { sourceDoc: `pdf_${hex(8)}` };
+        const one = await receive(s, w, { content: 'TEST Page one, sent by the administrator\'s key.', key: granted, page: { ...page, number: 1 } });
+        const two = await receive(s, w, { content: 'TEST Page two, sent by the owner\'s key.', key: owners, page: { ...page, number: 2 } });
+        await s.sql`UPDATE core.project_admins SET revoked_at = granted_at, revoked_by = ${w.owner} WHERE project_id = ${w.projectId} AND subject = ${administrator}`;
+        const jobs = await claimed(s, [...(whole ? [] : [stageJob(one, 1)]), stageJob(two, 1)]);
+        const refused = { state: 'refused', outcome: { reason: 'credential_revoked' }, request: false };
+        assert.deepEqual(await runStageOne(firstPorts(w, s.db, embedder()), jobs.at(-1)!), whole ? { kind: 'refused', outcome: refused.outcome } : { kind: 'committed', written: 1, pagesRefused: 1 });
+        assert.deepEqual([await jobOf(one.jobId), await jobOf(two.jobId)], [refused, whole ? refused : { state: 'succeeded', outcome: { written: 1 }, request: false }]);
+    });
+}
 
 // A page sent alone by the first key, a version of its own; the same page sent alone again by the second key, the next version; the first
 // key revoked. Version 2's first stage takes the second key's write and ends the first's, which it supersedes, refused by its own key,
@@ -629,10 +627,10 @@ test('a version two keys wrote reads both keys\' facts in one statement of its c
 
 // A version of two pages by two keys replacing one the second key wrote: the first key's end comes while the stage waits, after its gate,
 // on a passage of the version it replaces, which a writer holds. Compared again just before the COMMIT, the first key's page is refused,
-// credential_revoked, and the stage reads again and commits the other's, page 1 carried; the control, the key open at the COMMIT, commits
-// both. @lesson -- red with that comparison taken out (gateWriters' check before the COMMIT): the page of the key ended committed.
+// credential_revoked, and the stage, which reads again, refuses the version whole, the one before it left as it was; the control, the key
+// open at the COMMIT, commits both. @lesson -- red with that comparison taken out (gateWriters' check before the COMMIT): both committed.
 for (const ends of [true, false]) {
-    test(`a key whose end comes while its page's stage waits after its gate: ${ends ? 'its page refused at the COMMIT, credential_revoked, the version read again with the other' : 'the control, the key open at the COMMIT, both pages committed'}`, WAITS, async (t) => {
+    test(`a key whose end comes while its page's stage waits after its gate: ${ends ? 'its page refused at the COMMIT, credential_revoked, the version read again and refused whole' : 'the control, the key open at the COMMIT, both pages committed'}`, WAITS, async (t) => {
         const w = await stageWorld(s);
         const second = await stageKey(s, w);
         const first = await sameAppKey(w, second, { endsAt: new Date(AT.getTime() + 60_000) });
@@ -653,13 +651,10 @@ for (const ends of [true, false]) {
         if (ends) clock = new Date(AT.getTime() + 120_000);
         passage.release();
         await passage.done;
-        assert.deepEqual(await attempt, { kind: 'committed', written: 2, ...(ends ? { pagesRefused: 1 } : {}) });
-        assert.deepEqual([await jobOf(one.jobId), await jobOf(two.jobId)], [
-            ends ? { state: 'refused', outcome: { reason: 'credential_revoked' }, request: false } : { state: 'succeeded', outcome: { written: 1 }, request: false },
-            { state: 'succeeded', outcome: { written: 1 }, request: false },
-        ]);
-        assert.deepEqual(await passagesOf(two), [
-            [2, ends ? 'TEST The first version, page one.' : 'TEST The second version, page one, by the key that ends.'], [2, 'TEST The second version, page two.'],
-        ]);
+        assert.deepEqual(await attempt, ends ? { kind: 'refused', outcome: { reason: 'credential_revoked' } } : { kind: 'committed', written: 2 });
+        const end = ends ? { state: 'refused', outcome: { reason: 'credential_revoked' }, request: false } : { state: 'succeeded', outcome: { written: 1 }, request: false };
+        assert.deepEqual([await jobOf(one.jobId), await jobOf(two.jobId)], [end, end]);
+        assert.deepEqual(await passagesOf(two), ends ? [[1, 'TEST The first version, page one.'], [1, 'TEST The first version, page two.']]
+            : [[2, 'TEST The second version, page one, by the key that ends.'], [2, 'TEST The second version, page two.']]);
     });
 }

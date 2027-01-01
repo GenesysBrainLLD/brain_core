@@ -1,0 +1,290 @@
+// A document sent in editions, versions sent whole, as their first stages meet a page that does not stand (stageOne.ts, compose: AN EDITION): refused by
+// its writer, an erasure since its masking, a veto, the project's profile or its contract, the edition is refused whole, the document stays as it was, and
+// each page's job says why. The same rule where a page sent alone after it is the one whose first stage reads it; what an edition closed short leaves as it
+// was; and a page sent alone, refused alone. Every id is invented; needs a server, as the other suites here.
+
+import { after, before, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
+import { runStageOne } from '../ingest/document/stageOne.ts';
+import { finishFirstStage, readStageOneSource } from './documentStages.ts';
+import { erasePerson } from './storeErasure.ts';
+import { apiKeyWorld } from './testing/apiKeyWorld.ts';
+import { createScratchDatabase, type ScratchDatabase } from './testing/scratchDatabase.ts';
+import {
+    AT, WAITS, claimed, embedder, firstPorts, keyRevoked, markOf, reachedBy, receive, stageJob, stageKey, stageWorld, type Received, type StageKey, type StageWorld, type StageWrite,
+} from './testing/stageWorld.ts';
+
+let s: ScratchDatabase;
+before(async () => { s = await createScratchDatabase({ client: 'product' }); });
+after(async () => { await s?.drop(); });
+
+const hex = (bytes: number) => randomBytes(bytes).toString('hex');
+const HER = `[PERSON_${'a1'.repeat(8)}]`, SHE = `[PERSON_${'b2'.repeat(8)}]`, NOBODY = `[PERSON_${'d4'.repeat(8)}]`;
+const OTHER = 'c3'.repeat(8);
+
+/** A person erased from the world's project, by a tag: the mark moved past every page received so far. */
+const erase = (w: StageWorld, tag: string) => erasePerson(s.db, { projectId: w.projectId, tags: [tag], erasureKeys: [], pieceKeys: [] }, async () => { throw new Error('TEST no name in clear'); });
+const profileSet = (w: StageWorld, off: readonly string[]) => s.sql`UPDATE core.projects SET masking_off = ${s.sql.array([...off])}::text[], masking_version = masking_version + 1 WHERE project_id = ${w.projectId}`;
+/** A veto published since every page received so far: of hers and another identity of the project. */
+async function vetoed(w: StageWorld): Promise<void> {
+    await s.sql`INSERT INTO core.entity_identity (project_id, entity_id, entity_class, entity_type, commitment) VALUES (${w.projectId}, ${OTHER}, 'name', 'PERSON', ${OTHER.repeat(4)}) ON CONFLICT DO NOTHING`;
+    await s.sql.begin(async (tx) => {
+        await tx`INSERT INTO core.identity_generations (project_id, generation, published_at, erasure_mark) VALUES (${w.projectId}, 1, now(), 0)`;
+        await tx`INSERT INTO core.identity_vetoes (project_id, entity_id, other_id, vetoed_by, vetoed_at, input_version) VALUES (${w.projectId}, ${'a1'.repeat(8)}, ${OTHER}, 'TEST-admin', now(), 1)`;
+    });
+}
+
+/** A key of the app of `of`, held by the world's owner: another writer of the same documents. */
+async function anotherKey(w: StageWorld, of: StageKey): Promise<StageKey> {
+    const key = await apiKeyWorld(s).key({ projectId: w.projectId, appId: of.appId, heldBy: w.owner, spaceIds: [w.clusterId], operations: ['ingest'], createdAt: new Date(AT.getTime() - 1_000) });
+    return { keyId: key.keyId, appId: of.appId, proof: key.proof(AT.getTime()) };
+}
+
+async function jobOf(jobId: string) {
+    const [row] = await s.sql<Array<{ state: string; outcome: unknown; tier3_ns: string }>>`SELECT state, outcome, tier3_ns FROM core.ingest_jobs WHERE job_id = ${jobId}`;
+    const reserved = (await s.sql`SELECT 1 FROM core.tier3_namespaces WHERE ns = ${row!.tier3_ns}`).length;
+    return { state: row!.state, outcome: row!.outcome, reserved: reserved === 1 };
+}
+/** What a reader gets of the document: its version and its pages' texts. */
+async function readOf(written: Pick<Received, 'documentId'>) {
+    const rows = await s.sql<Array<{ version: number; stage: number; page: number | null; text: string | null }>>`SELECT d.version, d.stage, p.page, p.text FROM core.documents d
+        LEFT JOIN core.passages p USING (project_id, document_id) WHERE d.document_id = ${written.documentId} ORDER BY p.ordinal`;
+    return { version: rows[0]!.version, pages: rows.filter((r) => r.page !== null).map((r) => `${r.page}: ${r.text}`) };
+}
+
+/** A document's sends, each page its words: an edition by its id and its list, a page alone by neither. */
+function sends(w: StageWorld, key?: StageKey) {
+    const sourceDoc = `pdf_${hex(8)}`;
+    const by = key === undefined ? {} : { key };
+    return {
+        edition: async (pages: number, words: string, of: Readonly<Record<number, Partial<StageWrite>>> = {}, between: Readonly<Record<number, () => Promise<unknown>>> = {}, sent = pages) => {
+            const version = hex(16), all: Received[] = [];
+            for (let n = 1; n <= sent; n += 1) {
+                await between[n]?.();
+                all.push(await receive(s, w, { content: `TEST ${words}, page ${n}.`, ...by, ...of[n], page: { sourceDoc, number: n, version, pages: pages === 1 ? '1' : `1-${pages}` } }));
+            }
+            return Object.assign(all, { id: version });
+        },
+        alone: (number: number, words: string, of: Partial<StageWrite> = {}, closes?: string) =>
+            receive(s, w, { content: `TEST ${words}, page ${number}.`, ...by, ...of, page: { sourceDoc, number, ...(closes === undefined ? {} : { closes }) } }),
+    };
+}
+const of = (words: string, ...pages: number[]) => pages.map((n) => `${n}: TEST ${words}, page ${n}.`);
+/** A first stage run, as the worker ends one refused. */
+async function stageOf(w: StageWorld, job: Awaited<ReturnType<typeof claimed>>[number], embed = embedder()) {
+    const came = await runStageOne(firstPorts(w, s.db, embed), job);
+    if (came.kind === 'refused') await finishFirstStage(s.db, job, { state: 'refused', outcome: came.outcome as { reason: 'credential_revoked' } }, AT);
+    return came;
+}
+
+type World = { readonly w: StageWorld; readonly key: StageKey; readonly faulty: StageKey };
+/** What makes a page not stand: what its write holds, what comes before the page after it, what comes once every page is received, its refusal, and the one of the pages beside it. */
+type Fault = {
+    readonly what: string; readonly reason: string; readonly paths?: readonly string[];
+    readonly write?: (world: World) => Partial<StageWrite>; readonly then?: (world: World, page: Received) => Promise<unknown>; readonly at?: 'its receipt' | 'the next page\'s receipt';
+};
+const FAULTS: readonly Fault[] = [
+    { what: 'its key revoked', reason: 'credential_revoked', write: ({ faulty }) => ({ key: faulty }), then: ({ faulty }) => keyRevoked(s, faulty) },
+    { what: 'masked before an erasure, refused at its receipt', reason: 'masked_before_an_erasure', write: () => ({ mark: 0 }), at: 'its receipt' },
+    { what: 'an erasure of the person it names, which ends it held, before the next page\'s receipt', reason: 'masked_before_an_erasure', write: () => ({ content: `TEST ${SHE} signed.` }), at: 'the next page\'s receipt', then: ({ w }) => erase(w, SHE) },
+    { what: 'an erasure of another person before the next page\'s receipt', reason: 'masked_before_an_erasure', at: 'the next page\'s receipt', then: ({ w }) => erase(w, NOBODY) },
+    { what: 'a veto published since its masking', reason: 'masked_before_a_veto', write: () => ({ content: `TEST ${HER} signed.` }), then: ({ w }) => vetoed(w) },
+    { what: 'a category masked again since its masking', reason: 'masked_under_a_weaker_profile', write: () => ({ maskedOff: ['person'] }), then: ({ w }) => profileSet(w, []) },
+    { what: 'its contract\'s bound tightened since its receipt', reason: 'invalid_request', paths: ['/source/entityAnchors/0'],
+        then: (_, page) => s.sql`UPDATE core.ingest_jobs SET request = pg_catalog.jsonb_set(request, '{source,entityAnchors}', COALESCE(request -> 'source' -> 'entityAnchors', '[]'::pg_catalog.jsonb)
+            || pg_catalog.to_jsonb(${`[ORG_${'a'.repeat(251)}]`}::pg_catalog.text)) WHERE job_id = ${page.jobId}` },
+];
+
+// @lesson -- red with an edition's pages taken each by itself (stageOne.ts, compose, the editions): the pages that stand beside those of the edition before, or
+// with none of them; with a page held no more unseen (editionRefused); with the vectors of a refused edition asked; and with a page beside it that says another
+// reason, or a place in a body that is not its own (besideIt).
+for (const { what, reason, paths, write, then, at } of FAULTS) {
+    test(`@lesson an edition one page of which does not stand, ${what}, is refused whole: the document stays as it was, or is read by nobody, and each page's job says ${reason}`, WAITS, async () => {
+        for (const edition of [true, false]) for (const page of [1, 2, 3]) {
+            // An erasure between two pages' receipts refuses each page before it: the last has none after it.
+            if (at === 'the next page\'s receipt' && page === 3) continue;
+            const say = `page ${page} of 3, ${edition ? 'an edition before' : 'none before'}`;
+            const w = await stageWorld(s);
+            await profileSet(w, ['person']);
+            const key = await stageKey(s, w), faulty = await anotherKey(w, key);
+            const world = { w, key, faulty };
+            const document = sends(w, key);
+            const before = edition ? await document.edition(4, 'The edition before') : null;
+            const [first] = before === null ? [] : await claimed(s, [stageJob(before[0]!, 1)]);
+            if (first !== undefined) assert.equal((await stageOf(w, first)).kind, 'committed', 'the control: the edition before committed');
+            if (at === 'its receipt') await erase(w, NOBODY);
+            const sent = await document.edition(3, 'The edition refused', { [page]: write?.(world) ?? {} }, at === 'the next page\'s receipt' ? { [page + 1]: () => then!(world, before?.[0] ?? { jobId: '' } as Received) } : {});
+            if (at === undefined) await then!(world, sent[page - 1]!);
+            const [job] = await claimed(s, [stageJob(sent[0]!, 1), ...(before === null ? [] : [stageJob(before[0]!, 2)])]);
+            const embed = embedder();
+            const outcome = { reason, ...(paths === undefined ? {} : { paths }) };
+            assert.deepEqual(await stageOf(w, job!, embed), { kind: 'refused', outcome }, say);
+            // A key's end is read by the commit alone, after the vectors: every other fault with the pages.
+            assert.equal(embed.asked.length, reason === 'credential_revoked' ? 1 : 0, `the vectors asked of it: ${say}`);
+            assert.deepEqual(await readOf(sent[0]!), before === null ? { version: 0, pages: [] } : { version: 1, pages: of('The edition before', 1, 2, 3, 4) }, `the document as it was: ${say}`);
+            const ends = await Promise.all(sent.map(({ jobId }) => jobOf(jobId)));
+            assert.deepEqual(ends, sent.map((_, i) => ({ state: 'refused', outcome: i === page - 1 || paths === undefined ? outcome : { reason, paths: [] }, reserved: false })), `each page's job, its write retired: ${say}`);
+        }
+    });
+}
+
+// @lesson -- red with the edition's other pages ended by the reason of another page than the first at fault, or each page at fault by one reason (compose).
+test('@lesson an edition two pages of which do not stand, for two reasons: each says its own, and the others that of the first of them', WAITS, async () => {
+    const w = await stageWorld(s);
+    await profileSet(w, ['person']);
+    const document = sends(w);
+    const sent = await document.edition(4, 'The edition refused', { 2: { content: `TEST ${HER} signed.` }, 4: { maskedOff: ['person'] } });
+    await vetoed(w);
+    await profileSet(w, []);
+    const [job] = await claimed(s, [stageJob(sent[0]!, 1)]);
+    assert.deepEqual(await stageOf(w, job!), { kind: 'refused', outcome: { reason: 'masked_before_a_veto' } });
+    const ends = await Promise.all(sent.map(async ({ jobId }) => ((await jobOf(jobId)).outcome as { reason: string }).reason));
+    assert.deepEqual(ends, ['masked_before_a_veto', 'masked_before_a_veto', 'masked_before_a_veto', 'masked_under_a_weaker_profile']);
+});
+
+// @lesson -- red with what a stage reads in its transaction refusing the page alone (takePages, gateWriters, then compose again): a part of the edition committed.
+for (const { what, reason, write, comes } of [
+    { what: 'a key\'s end', reason: 'credential_revoked', write: ({ faulty }: World) => ({ key: faulty }), comes: ({ faulty }: World) => keyRevoked(s, faulty) },
+    { what: 'an erasure', reason: 'masked_before_an_erasure', write: () => ({}), comes: ({ w }: World) => erase(w, NOBODY) },
+    { what: 'an erasure of the person a page names', reason: 'masked_before_an_erasure', write: () => ({ content: `TEST ${SHE} signed.` }), comes: ({ w }: World) => erase(w, SHE) },
+    { what: 'a veto', reason: 'masked_before_a_veto', write: () => ({ content: `TEST ${HER} signed.` }), comes: ({ w }: World) => vetoed(w) },
+    { what: 'a profile that masks more', reason: 'masked_under_a_weaker_profile', write: () => ({ maskedOff: ['person'] }), comes: ({ w }: World) => profileSet(w, []) },
+]) {
+    test(`@lesson ${what} while an edition's first stage runs, after its read: the stage reads again and refuses the edition whole, ${reason}`, WAITS, async (t) => {
+        const w = await stageWorld(s);
+        await profileSet(w, ['person']);
+        const key = await stageKey(s, w), world = { w, key, faulty: await anotherKey(w, key) };
+        const document = sends(w, key);
+        const before = await document.edition(2, 'The edition before');
+        const [first] = await claimed(s, [stageJob(before[0]!, 1)]);
+        assert.equal((await stageOf(w, first!)).kind, 'committed', 'the control: the edition before committed');
+        const sent = await document.edition(3, 'The edition refused', { 2: write(world) });
+        const [job] = await claimed(s, [stageJob(sent[0]!, 1), stageJob(before[0]!, 2)]);
+        const embed = embedder(t);
+        const vectors = embed.hold();
+        const running = stageOf(w, job!, embed);
+        await reachedBy(vectors.reached, running, 'its vectors\' call, after its read');
+        await comes(world);
+        vectors.release();
+        assert.deepEqual(await running, { kind: 'refused', outcome: { reason } });
+        assert.equal(embed.asked.length, 1, 'no vector asked again');
+        assert.deepEqual(await readOf(sent[0]!), { version: 1, pages: of('The edition before', 1, 2) }, 'the document as it was');
+        assert.deepEqual(await Promise.all(sent.map(({ jobId }) => jobOf(jobId))), sent.map(() => ({ state: 'refused', outcome: { reason }, reserved: false })));
+    });
+}
+
+// @lesson -- red with the rule held by an edition's own first stage alone (compose, the editions of the versions before): the page sent alone after it brings in the
+// pages that stand; with an edition refused whose list holds all the same: pages 3 and 4 of the edition before retired; and with the page alone refused with it.
+test('@lesson an edition that does not stand, read by the first stage of a page sent alone after it: every page of it is refused, its list takes nothing away, and the page alone is written over what a reader has', WAITS, async () => {
+    const w = await stageWorld(s);
+    const document = sends(w);
+    const before = await document.edition(4, 'The edition before');
+    const [first] = await claimed(s, [stageJob(before[0]!, 1)]);
+    assert.equal((await stageOf(w, first!)).kind, 'committed', 'the control: the edition before committed');
+    const sent = await document.edition(2, 'The edition refused', {}, { 2: () => erase(w, NOBODY) });
+    const alone = await document.alone(1, 'The page alone');
+    const [own, later] = await claimed(s, [stageJob(sent[0]!, 1), stageJob(alone, 1), stageJob(before[0]!, 2)]);
+    assert.deepEqual(await stageOf(w, later!), { kind: 'committed', written: 4, pagesRefused: 2 });
+    assert.deepEqual(await readOf(alone), { version: 3, pages: [...of('The page alone', 1), ...of('The edition before', 2, 3, 4)] });
+    const refused = { state: 'refused', outcome: { reason: 'masked_before_an_erasure' }, reserved: false };
+    assert.deepEqual([await jobOf(sent[0]!.jobId), await jobOf(sent[1]!.jobId), (await jobOf(alone.jobId)).state], [refused, refused, 'succeeded']);
+    assert.deepEqual(await stageOf(w, own!), { kind: 'left' }, 'its own first stage finds a newer version');
+});
+
+// @lesson -- red with a page sent alone refused over an edition that stands taking that edition's own page away, or keeping the edition out (compose, `ground`): the
+// edition is what a reader gets, whichever stage comes first.
+test('@lesson a page sent alone that does not stand, over an edition that does, its stage first: the edition is written whole, nothing of the one before beside it', WAITS, async () => {
+    const w = await stageWorld(s);
+    const document = sends(w);
+    const before = await document.edition(4, 'The edition before');
+    const [first] = await claimed(s, [stageJob(before[0]!, 1)]);
+    assert.equal((await stageOf(w, first!)).kind, 'committed', 'the control: the edition before committed');
+    await erase(w, NOBODY);
+    const older = [await document.alone(2, 'A page alone before it'), await document.alone(5, 'A page alone before it')];
+    const sent = await document.edition(3, 'The edition that stands');
+    const alone = await document.alone(1, 'The page alone', { mark: 0 });
+    const held = await document.alone(2, 'The page alone', { maskedOff: ['person'] });
+    const [last, mine] = await claimed(s, [stageJob(held, 1), stageJob(sent[0]!, 1), stageJob(alone, 1), ...older.map((one) => stageJob(one, 1)), stageJob(before[0]!, 2)]);
+    assert.deepEqual(await stageOf(w, last!), { kind: 'committed', written: 3, pagesRefused: 1 });
+    assert.deepEqual(await readOf(sent[0]!), { version: held.version, pages: of('The edition that stands', 1, 2, 3) }, 'page four, which it does not list, gone with the edition before');
+    assert.deepEqual(await jobOf(held.jobId), { state: 'refused', outcome: { reason: 'masked_under_a_weaker_profile' }, reserved: false });
+    const ends = await Promise.all([...older, sent[1]!].map(async ({ jobId }) => (await jobOf(jobId)).outcome));
+    const superseded = { written: 0, unchanged: 'older_version' };
+    assert.deepEqual(ends, [superseded, superseded, { written: 1 }], 'the older pages alone superseded by the edition, one that it does not list too');
+    assert.deepEqual(await stageOf(w, mine!), { kind: 'left' });
+});
+
+// @lesson -- red with a page of an edition whose own first stage is still to come ended by a later version's refusal (stageOne.ts, withItsRefusal): the edition, which
+// stands, loses its pages to a page alone whose publication is refused, and its own stage has nothing to write.
+test('@lesson a page sent alone refused for its publication leaves the edition before it, still held, to its own first stage', WAITS, async () => {
+    const w = await stageWorld(s);
+    const document = sends(w);
+    const sent = await document.edition(2, 'The edition that stands');
+    const alone = await document.alone(1, 'The page alone', { publish: true });
+    const [mine, last] = await claimed(s, [stageJob(sent[0]!, 1), stageJob(alone, 1)]);
+    assert.deepEqual(await stageOf(w, last!), { kind: 'refused', outcome: { reason: 'publication_changed' } });
+    assert.deepEqual([(await jobOf(alone.jobId)).state, (await jobOf(sent[0]!.jobId)).state, (await jobOf(sent[1]!.jobId)).state], ['refused', 'held', 'held']);
+    assert.deepEqual(await stageOf(w, mine!), { kind: 'committed', written: 2 });
+    assert.deepEqual(await readOf(alone), { version: 1, pages: of('The edition that stands', 1, 2) });
+});
+
+// @lesson -- red with the editions read the oldest first, or those a reader already has read again (documentStages.ts, readStageOneSource): the pages of two editions stand
+// together, the older one's where the newer lists none.
+test('@lesson two editions held, and a page sent alone after them, its stage first: the newest that stands is written whole with that page, and nothing of the other', WAITS, async () => {
+    for (const newest of [true, false]) {
+        const w = await stageWorld(s);
+        const document = sends(w);
+        const before = await document.edition(5, 'The edition before');
+        const [first] = await claimed(s, [stageJob(before[0]!, 1)]);
+        assert.equal((await stageOf(w, first!)).kind, 'committed', 'the control: the edition before committed');
+        const older = await document.edition(4, 'The older edition');
+        const newer = await document.edition(3, 'The newer edition', newest ? {} : { 2: { content: `TEST ${HER} signed.` } });
+        if (!newest) await vetoed(w);
+        const alone = await document.alone(1, 'The page alone');
+        const read = await readStageOneSource(s.db, { projectId: w.projectId, clusterId: w.clusterId, documentId: alone.documentId, version: alone.version });
+        assert.deepEqual(read!.editions, [{ version: 2, pages: '1-4', staged: true }, { version: 3, pages: '1-3', staged: true }], 'none that a reader has');
+        const [last] = await claimed(s, [stageJob(alone, 1), stageJob(newer[0]!, 1), stageJob(older[0]!, 1), stageJob(before[0]!, 2)]);
+        assert.deepEqual(await stageOf(w, last!), newest ? { kind: 'committed', written: 3 } : { kind: 'committed', written: 4, pagesRefused: 3 });
+        assert.deepEqual((await readOf(alone)).pages, [...of('The page alone', 1), ...(newest ? of('The newer edition', 2, 3) : of('The older edition', 2, 3, 4))]);
+    }
+});
+
+// @lesson -- red with an edition a page sent alone closed held to every page of its list (compose, `staged`): what it had is refused for the pages never sent; and with
+// its list held where none of its pages stands, or not held where one does, over a page sent alone before it as over the edition a reader has.
+test('@lesson an edition closed short by a page sent alone is written with what it had, each page refused by itself; where none of it stands, its list takes nothing away', WAITS, async () => {
+    for (const stands of [true, false]) {
+        const w = await stageWorld(s);
+        await profileSet(w, ['person']);
+        const document = sends(w);
+        const before = await document.edition(5, 'The edition before');
+        const [first] = await claimed(s, [stageJob(before[0]!, 1)]);
+        assert.equal((await stageOf(w, first!)).kind, 'committed', 'the control: the edition before committed');
+        const older = await document.alone(5, 'A page alone before it');
+        const short = await document.edition(4, 'The edition short', { 1: stands ? {} : { maskedOff: ['person'] }, 2: { maskedOff: ['person'] } }, {}, 2);
+        await profileSet(w, []);
+        const closing = await document.alone(6, 'The page alone', {}, short.id);
+        const [job] = await claimed(s, [stageJob(closing, 1), stageJob(older, 1), stageJob(before[0]!, 2)]);
+        assert.deepEqual(await stageOf(w, job!), stands ? { kind: 'committed', written: 5, pagesRefused: 1 } : { kind: 'committed', written: 6, pagesRefused: 2 });
+        assert.deepEqual((await readOf(closing)).pages, [
+            ...(stands ? [...of('The edition short', 1), ...of('The edition before', 2, 3, 4)] : [...of('The edition before', 1, 2, 3, 4), ...of('A page alone before it', 5)]), ...of('The page alone', 6),
+        ], stands ? 'page five, outside its list, gone' : 'the edition before, and the page sent alone since');
+        assert.deepEqual((await jobOf(short[1]!.jobId)).outcome, { reason: 'masked_under_a_weaker_profile' });
+    }
+});
+
+// @lesson -- red with a page sent alone refused with the pages sent beside it (compose): nothing of the document changes for the pages that stand.
+test('@lesson pages sent alone are refused alone: the others are written, and the page that does not stand stays as a reader has it', WAITS, async () => {
+    const w = await stageWorld(s);
+    const document = sends(w);
+    const before = await document.edition(3, 'The edition before');
+    const [first] = await claimed(s, [stageJob(before[0]!, 1)]);
+    assert.equal((await stageOf(w, first!)).kind, 'committed', 'the control: the edition before committed');
+    const two = await document.alone(2, 'The page alone');
+    await erase(w, NOBODY);
+    const [one, three] = [await document.alone(1, 'The page alone'), await document.alone(3, 'The page alone', { mark: await markOf(s, w) })];
+    const [last] = await claimed(s, [stageJob(three, 1), stageJob(one, 1), stageJob(two, 1), stageJob(before[0]!, 2)]);
+    assert.deepEqual(await stageOf(w, last!), { kind: 'committed', written: 3, pagesRefused: 1 });
+    assert.deepEqual((await readOf(three)).pages, [...of('The page alone', 1), ...of('The edition before', 2), ...of('The page alone', 3)]);
+    assert.deepEqual((await jobOf(two.jobId)).outcome, { reason: 'masked_before_an_erasure' });
+});

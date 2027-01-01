@@ -268,23 +268,23 @@ test('a page masked before her erasure and received once it ended keeps nothing 
     assert.deepEqual(await standingIn(s, HERS_CONFIRMED, w.projectId), [], 'nor after its first stage');
 });
 
-// A version sent whole after her erasure ended, its second page masked before the erasure moved the mark, its third written twice: its
-// first stage takes each page's newest write held -- the first page's, the third's second write --, carries the second as the version a
+// Pages each sent alone after her erasure ended, the second masked before the erasure moved the mark, the third written twice: the last
+// one's first stage takes each page's newest write held -- the first page's, the third's second write --, carries the second as the version a
 // reader sees has it, none, and supersedes the third's first write. @lesson -- the stage's choice of a page's write, whatever the receipt
 // keeps of the page masked before the erasure: red with the receipt refusing a page masked under the mark, or the stage taking the late one.
-test('a version sent whole across her erasure, a page of it masked before the erasure: its first stage takes each other page\'s newest write and carries that one', async (t) => {
+test('pages sent alone across her erasure, one of them masked before the erasure: the last one\'s first stage takes each other page\'s newest write and carries that one', async (t) => {
     const { w, admin } = await planted();
     const before = await markOf(s, w);
     await confirmed(w, admin, HER, `era_${'c'.repeat(32)}`, [HER, HER2]);
     const clock = { at: AT.getTime() + 10_000 };
     await untilEnded(t, w, `era_${'c'.repeat(32)}`, runner(t, maskerDouble().masker, () => clock.at), clock);
     const sourceDoc = `pdf_${'d'.repeat(16)}`;
-    const page = (number: number) => ({ sourceDoc, number, version: '5e'.repeat(16), pages: '1-3' });
+    const page = (number: number) => ({ sourceDoc, number });
     const first = await receive(s, w, { content: 'TEST The ledger, page one.', page: page(1) });
     const late = await receive(s, w, { content: `TEST The ledger, page two, about ${tag('PERSON', HER)}.`, page: page(2), mark: before });
     const draft = await receive(s, w, { content: 'TEST The ledger, page three, a draft.', page: page(3) });
     const third = await receive(s, w, { content: 'TEST The ledger, page three.', page: page(3) });
-    const [one] = await claimed(s, [stageJob(third, 1)]);
+    const [one] = await claimed(s, [stageJob(third, 1), stageJob(first, 1), stageJob(late, 1), stageJob(draft, 1)]);
     const done = await runStageOne(firstPorts(w, s.db, embedder()), one!);
     assert.deepEqual([done.kind, done.kind === 'committed' ? done.written : null], ['committed', 2]);
     const passages = await s.sql<{ page: number; text: string }[]>`SELECT page, text FROM core.passages WHERE project_id = ${w.projectId}
