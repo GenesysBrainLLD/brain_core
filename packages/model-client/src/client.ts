@@ -61,7 +61,10 @@ export type CallOptions = {
     readonly closed?: AbortSignal;
     /** One attempt's budget, a whole number of milliseconds; the settings' unless given. */
     readonly timeoutMs?: number | null;
-    /** Whether the caller goes on past the call's failure, asking for less where it was cut: an attempt cut (outcomes.ts, wasCut) is then its last. */
+    /**
+     * Whether the caller goes on past the call's failure, asking for less where it was cut: an attempt cut (outcomes.ts, wasCut) is then its last, and
+     * `timeoutMs` the whole call's, its attempts and the waits between them, for the caller has other calls to make of the time it gives.
+     */
     readonly callerGoesOn?: boolean;
     /** The logical call's key; one is drawn when none is given. */
     readonly idempotencyKey?: string;
@@ -371,10 +374,10 @@ export class ModelClient {
 
     /**
      * The headers of every attempt of one logical call: the key and the body's type, and to a gateway of ours alone (`gatewayHeaders`) the
-     * call's purpose, its idempotency key, the same on each attempt, its attempt's budget, a deadline it can hand on, and its project, an
-     * identity of ours that a provider never reads and is never handed. A call's options are held to their form either way.
+     * call's purpose, its idempotency key, the same on each attempt, and its project, an identity of ours that a provider never reads and is
+     * never handed; each attempt adds its budget, a deadline it can hand on. A call's options are held to their form either way.
      */
-    #headersOf(options: CallOptions, budgetMs: number): Record<string, string> {
+    #headersOf(options: CallOptions): Record<string, string> {
         if (!PURPOSE.test(options.purpose)) throw new TypeError('a call\'s purpose is a lowercase identifier');
         const key = options.idempotencyKey ?? randomUUID();
         if (!IDEMPOTENCY_KEY.test(key)) throw new TypeError('an idempotency key is 1 to 128 characters of [A-Za-z0-9._:-]');
@@ -385,7 +388,6 @@ export class ModelClient {
         if (this.#gatewayHeaders) {
             headers[this.#headers.purpose] = options.purpose;
             headers[this.#headers.idempotency] = key;
-            headers[this.#headers.deadline] = String(budgetMs);
             if (options.project !== null) headers[this.#headers.project] = `${options.project.id}.${options.project.incarnation}`;
         }
         return headers;
@@ -394,22 +396,25 @@ export class ModelClient {
     /**
      * One logical call: its attempts, until an answer, a failure that ends it, or the caller's end. Only a failure another try may get
      * past is tried again (outcomes.ts), after the wait the answer said or a backoff (retry.ts); a refusal, a gateway's final replay that no
-     * attempt under the same key gets past, and a cut where the caller goes on past it end it at once, and once its work's `closed` aborts the
-     * attempt in flight is its last.
+     * attempt under the same key gets past, and a cut where the caller goes on past it end it at once, as the end of the time such a caller gave
+     * it does, and once its work's `closed` aborts the attempt in flight is its last.
      */
     async #call(path: string, body: Record<string, unknown>, model: string, options: CallOptions, budgetMs: number, withheld: Withheld): Promise<Sent> {
         const url = surfaceUrl(this.#base, path);
-        const headers = this.#headersOf(options, budgetMs);
+        const headers = this.#headersOf(options);
         const payload = JSON.stringify(body);
         const { signal, closed } = options;
+        const ends = options.callerGoesOn === true ? performance.now() + budgetMs : null;
         for (let attempt = 1; ; attempt++) {
             if (signal?.aborted) throw signal.reason;
             if (attempt === 1 && closed?.aborted) throw closed.reason;
-            const sent = await this.#attempt(url, headers, payload, model, budgetMs, signal, withheld);
+            const budget = ends === null || attempt === 1 ? budgetMs : Math.max(1, Math.floor(ends - performance.now()));
+            if (this.#gatewayHeaders) headers[this.#headers.deadline] = String(budget);
+            const sent = await this.#attempt(url, headers, payload, model, budget, signal, withheld);
             if (!(sent instanceof ModelCallFailure)) return sent;
             if (!(sent instanceof ModelCallRetryable) || attempt >= this.#attempts || isFinalReplay(sent) || (options.callerGoesOn === true && wasCut(sent)) || closed?.aborted) throw sent;
             const wait = waitBeforeRetry(attempt, sent.retryAfterMs, this.#random());
-            if (wait === null || !(await pause(wait, signal, closed))) throw sent;
+            if (wait === null || (ends !== null && performance.now() + wait >= ends) || !(await pause(wait, signal, closed))) throw sent;
         }
     }
 

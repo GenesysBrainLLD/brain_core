@@ -458,6 +458,31 @@ test('a call whose caller goes on past its failure is tried once where it was cu
     }
 });
 
+// @lesson -- red with each attempt of such a call given its whole time (client.ts, #call, `ends`): a connection dropped near its end is followed by an attempt
+// as long again, past the time the caller's work has, and everything the work read is lost with it.
+test('a call whose caller goes on past its failure ends within the time it is given, its attempts and the waits between them in all: a connection dropped late leaves the next attempt what is left, and is the last where a wait would outlast it', async () => {
+    const reset = () => new TypeError('fetch failed', { cause: Object.assign(new Error('TEST'), { code: 'ECONNRESET' }) });
+    const spent = async (dropsAt: number, callerGoesOn: boolean): Promise<{ readonly ms: number; readonly deadlines: number[] }> => {
+        const deadlines: number[] = [];
+        const late: typeof fetch = async (_, init) => {
+            deadlines.push(Number((init!.headers as Record<string, string>)['x-deadline-ms']));
+            if (deadlines.length === 1) { await new Promise((resolve) => { setTimeout(resolve, dropsAt); }); throw reset(); }
+            return new Promise((_resolve, reject) => { init!.signal!.addEventListener('abort', () => reject(init!.signal!.reason as Error), { once: true }); });
+        };
+        return withDouble(DOUBLES[0]!.make, [], async (double) => {
+            const client = clientOf(double, { [MODEL_SETTINGS.attempts]: '2', [MODEL_SETTINGS.gatewayHeaders]: 'on', [MODEL_SETTINGS.deadlineHeader]: 'x-deadline-ms' }, { fetch: late, random: () => 1 });
+            const began = performance.now();
+            await assert.rejects(chat(client, { ...CALL, callerGoesOn, timeoutMs: 1_500 }), ModelCallRetryable);
+            return { ms: performance.now() - began, deadlines };
+        });
+    };
+    const [whole, each, last] = await Promise.all([spent(600, true), spent(600, false), spent(1_480, true)]);
+    assert.ok(whole.ms >= 1_450 && whole.ms < 1_900, `${Math.round(whole.ms)} ms of 1,500`);
+    assert.ok(each.ms > 2_000, `the control: ${Math.round(each.ms)} ms, each attempt its budget`);
+    assert.ok(whole.deadlines.length === 2 && whole.deadlines[1]! < 900 && each.deadlines[1] === 1_500, JSON.stringify([whole.deadlines, each.deadlines]));
+    assert.ok(last.deadlines.length === 1 && last.ms < 1_700, `${last.deadlines.length} attempts in ${Math.round(last.ms)} ms: no time is left for another`);
+});
+
 test('the call\'s signal ends the request in flight at once, on any attempt, and the pause before another: the call rejects with the caller\'s own reason, the double sees the connection go', async () => {
     for (const at of DOUBLES) {
         // The first of two attempts, the only one, and the last of two: each in flight when the caller stops waiting.
