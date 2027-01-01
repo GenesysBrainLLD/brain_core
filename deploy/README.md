@@ -1641,11 +1641,11 @@ A btree index's inner pages and the bounds of its leaves copy keys of its entrie
 an erasure took an account, or a deletion an app's end user, the upkeep then rebuilds each index whose key may hold whoever wrote, of the
 tables that deletion took rows from, and after any deletion the index of the words of each Space it touched (`REINDEX INDEX CONCURRENTLY`):
 one at a time, no write held, one rebuild for every deletion asked before it began. A rebuild needs as much free disk as the index it
-rebuilds, for as long as it runs, and writes about as much WAL: keep free at least the size of the largest of them, which this prints.
+rebuilds, for as long as it runs, and writes about as much WAL: keep free at least the size of the largest, which this prints first.
 
 ```sh
 kubectl -n genesysbrain exec database-0 -c postgres -- psql -U postgres -d genesysbrain -Atc "SELECT indexrelid::regclass, pg_size_pretty(pg_relation_size(indexrelid))
-  FROM pg_index WHERE indrelid IN (SELECT oid FROM pg_class WHERE relnamespace = 'core'::regnamespace AND NOT relispartition)
+  FROM pg_index WHERE indrelid IN (SELECT oid FROM pg_class WHERE relnamespace = 'core'::regnamespace)
   ORDER BY pg_relation_size(indexrelid) DESC LIMIT 5"
 ```
 
