@@ -859,6 +859,7 @@
 {"test_file":"services/core/src/ingest/document/sectionParts.test.ts","module":"services/core/src/ingest/document/records.ts","kind":"lesson"}
 {"test_file":"services/core/src/ingest/document/sectionParts.test.ts","module":"services/core/src/ingest/document/sectionParts.ts","kind":"lesson"}
 {"test_file":"services/core/src/ingest/document/sectionParts.test.ts","module":"services/core/src/ingest/document/testing/fixtures.ts","kind":"lesson"}
+{"test_file":"services/core/src/ingest/document/sectionParts.test.ts","module":"services/core/src/ingest/document/testing/reading.ts","kind":"lesson"}
 {"test_file":"services/core/src/ingest/document/sectionParts.test.ts","module":"services/core/src/ingest/document/types.ts","kind":"lesson"}
 {"test_file":"services/core/src/ingest/document/subjects.test.ts","module":"packages/gbtag/src/index.ts","kind":"lesson"}
 {"test_file":"services/core/src/ingest/document/subjects.test.ts","module":"services/core/src/ingest/document/subjects.ts","kind":"lesson"}
@@ -973,11 +974,13 @@
 {"test_file":"services/core/src/process/schema.test.ts","module":"services/core/src/process/schemaSteps.ts","kind":"lesson"}
 {"test_file":"services/core/src/process/schema.test.ts","module":"services/core/src/repositories/derivedAnswers.ts","kind":"lesson"}
 {"test_file":"services/core/src/process/schema.test.ts","module":"services/core/src/repositories/passageSearch.ts","kind":"lesson"}
+{"test_file":"services/core/src/process/schema.test.ts","module":"services/core/src/repositories/storeReads.ts","kind":"lesson"}
 {"test_file":"services/core/src/process/schema.test.ts","module":"services/core/src/repositories/testing/scratchDatabase.ts","kind":"lesson"}
 {"test_file":"services/core/src/process/schema.test.ts","module":"services/core/src/repositories/testing/stageWorld.ts","kind":"lesson"}
 {"test_file":"services/core/src/process/schema.test.ts","module":"services/core/src/repositories/testing/waits.ts","kind":"lesson"}
 {"test_file":"services/core/src/process/schema.test.ts","module":"services/core/src/search/lexical.ts","kind":"lesson"}
 {"test_file":"services/core/src/process/schema.test.ts","module":"tools/privateDatasets.ts","kind":"lesson"}
+{"test_file":"services/core/src/process/schema.test.ts","module":"tools/tests/testing/recordDocument.ts","kind":"lesson"}
 {"test_file":"services/core/src/process/settings.test.ts","module":"packages/masker-wire/src/index.ts","kind":"lesson"}
 {"test_file":"services/core/src/process/settings.test.ts","module":"packages/masker-wire/src/testing/certificates.ts","kind":"lesson"}
 {"test_file":"services/core/src/process/settings.test.ts","module":"packages/model-client/src/index.ts","kind":"lesson"}
@@ -1186,7 +1189,6 @@
 {"test_file":"services/core/src/repositories/documentChanges.test.ts","module":"services/core/src/ingest/document/stageOne.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/documentChanges.test.ts","module":"services/core/src/ingest/document/stageThree.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/documentChanges.test.ts","module":"services/core/src/ingest/document/stageTwo.ts","kind":"lesson"}
-{"test_file":"services/core/src/repositories/documentChanges.test.ts","module":"services/core/src/ingest/document/testing/doubles.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/documentChanges.test.ts","module":"services/core/src/masker/testing/untold.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/documentChanges.test.ts","module":"services/core/src/repositories/changeOwners.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/documentChanges.test.ts","module":"services/core/src/repositories/deletions.ts","kind":"lesson"}
@@ -1237,7 +1239,6 @@
 {"test_file":"services/core/src/repositories/documentStageChunks.test.ts","module":"services/core/src/ingest/document/stageOne.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/documentStageChunks.test.ts","module":"services/core/src/ingest/document/stageThree.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/documentStageChunks.test.ts","module":"services/core/src/ingest/document/stageTwo.ts","kind":"lesson"}
-{"test_file":"services/core/src/repositories/documentStageChunks.test.ts","module":"services/core/src/ingest/document/testing/doubles.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/documentStageChunks.test.ts","module":"services/core/src/masker/channel.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/documentStageChunks.test.ts","module":"services/core/src/repositories/storeErasure.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/documentStageChunks.test.ts","module":"services/core/src/repositories/storeReads.ts","kind":"lesson"}
@@ -1285,7 +1286,6 @@
 {"test_file":"services/core/src/repositories/documentStageIdentities.test.ts","module":"services/core/src/ingest/document/schemaStep.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/documentStageIdentities.test.ts","module":"services/core/src/ingest/document/stageThree.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/documentStageIdentities.test.ts","module":"services/core/src/ingest/document/stageTwo.ts","kind":"lesson"}
-{"test_file":"services/core/src/repositories/documentStageIdentities.test.ts","module":"services/core/src/ingest/document/testing/doubles.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/documentStageIdentities.test.ts","module":"services/core/src/model/ports.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/documentStageIdentities.test.ts","module":"services/core/src/repositories/ingestJobs.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/documentStageIdentities.test.ts","module":"services/core/src/repositories/storeErasure.ts","kind":"lesson"}
@@ -1324,12 +1324,14 @@
 {"test_file":"services/core/src/repositories/documentStageMarks.test.ts","module":"services/core/src/repositories/testing/stageWorld.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/documentStageMarks.test.ts","module":"services/core/src/schema/index.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/documentStageMarks.test.ts","module":"services/core/src/schema/ingest-queue.ts","kind":"lesson"}
+{"test_file":"services/core/src/repositories/documentStageParts.test.ts","module":"packages/model-client/src/index.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/documentStageParts.test.ts","module":"services/core/src/ingest/document/brief.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/documentStageParts.test.ts","module":"services/core/src/ingest/document/records.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/documentStageParts.test.ts","module":"services/core/src/ingest/document/schemaStep.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/documentStageParts.test.ts","module":"services/core/src/ingest/document/stageOne.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/documentStageParts.test.ts","module":"services/core/src/ingest/document/stageThree.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/documentStageParts.test.ts","module":"services/core/src/ingest/document/testing/doubles.ts","kind":"lesson"}
+{"test_file":"services/core/src/repositories/documentStageParts.test.ts","module":"services/core/src/model/ports.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/documentStageParts.test.ts","module":"services/core/src/repositories/storeErasure.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/documentStageParts.test.ts","module":"services/core/src/repositories/testing/scratchDatabase.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/documentStageParts.test.ts","module":"services/core/src/repositories/testing/stageWorld.ts","kind":"lesson"}
@@ -1366,6 +1368,18 @@
 {"test_file":"services/core/src/repositories/documentStageRecords.test.ts","module":"services/core/src/repositories/testing/stageWorld.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/documentStageRecords.test.ts","module":"services/core/src/schema/columns.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/documentStageRecords.test.ts","module":"services/core/src/schema/index.ts","kind":"lesson"}
+{"test_file":"services/core/src/repositories/documentStageReferences.test.ts","module":"packages/db/src/index.ts","kind":"lesson"}
+{"test_file":"services/core/src/repositories/documentStageReferences.test.ts","module":"packages/masker-wire/src/index.ts","kind":"lesson"}
+{"test_file":"services/core/src/repositories/documentStageReferences.test.ts","module":"services/core/src/ingest/document/records.ts","kind":"lesson"}
+{"test_file":"services/core/src/repositories/documentStageReferences.test.ts","module":"services/core/src/ingest/document/schemaStep.ts","kind":"lesson"}
+{"test_file":"services/core/src/repositories/documentStageReferences.test.ts","module":"services/core/src/ingest/document/stageThree.ts","kind":"lesson"}
+{"test_file":"services/core/src/repositories/documentStageReferences.test.ts","module":"services/core/src/ingest/document/testing/doubles.ts","kind":"lesson"}
+{"test_file":"services/core/src/repositories/documentStageReferences.test.ts","module":"services/core/src/model/ports.ts","kind":"lesson"}
+{"test_file":"services/core/src/repositories/documentStageReferences.test.ts","module":"services/core/src/repositories/testing/scratchDatabase.ts","kind":"lesson"}
+{"test_file":"services/core/src/repositories/documentStageReferences.test.ts","module":"services/core/src/repositories/testing/stageWorld.ts","kind":"lesson"}
+{"test_file":"services/core/src/repositories/documentStageReferences.test.ts","module":"services/core/src/repositories/testing/statementLog.ts","kind":"lesson"}
+{"test_file":"services/core/src/repositories/documentStageReferences.test.ts","module":"services/core/src/repositories/writtenKeys.ts","kind":"lesson"}
+{"test_file":"services/core/src/repositories/documentStageReferences.test.ts","module":"services/core/src/schema/index.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/documentStageVetoes.test.ts","module":"packages/masker-wire/src/index.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/documentStageVetoes.test.ts","module":"services/core/src/ingest/document/stageOne.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/documentStageVetoes.test.ts","module":"services/core/src/ingest/document/stageTwo.ts","kind":"lesson"}
@@ -1398,6 +1412,13 @@
 {"test_file":"services/core/src/repositories/documentVersionOrder.test.ts","module":"services/core/src/repositories/testing/scratchDatabase.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/documentVersionOrder.test.ts","module":"services/core/src/repositories/testing/waits.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/documentVersionOrder.test.ts","module":"services/core/src/worker/ingestWorker.ts","kind":"lesson"}
+{"test_file":"services/core/src/repositories/edgeAdmissionCall.test.ts","module":"packages/masker-wire/src/index.ts","kind":"lesson"}
+{"test_file":"services/core/src/repositories/edgeAdmissionCall.test.ts","module":"services/core/src/bearer/bearerSecret.ts","kind":"lesson"}
+{"test_file":"services/core/src/repositories/edgeAdmissionCall.test.ts","module":"services/core/src/repositories/edgeAdmission.ts","kind":"lesson"}
+{"test_file":"services/core/src/repositories/edgeAdmissionCall.test.ts","module":"services/core/src/repositories/testing/edgeCredentials.ts","kind":"lesson"}
+{"test_file":"services/core/src/repositories/edgeAdmissionCall.test.ts","module":"services/core/src/repositories/testing/maskedJob.ts","kind":"lesson"}
+{"test_file":"services/core/src/repositories/edgeAdmissionCall.test.ts","module":"services/core/src/repositories/testing/scratchDatabase.ts","kind":"lesson"}
+{"test_file":"services/core/src/repositories/edgeAdmissionCall.test.ts","module":"services/core/src/repositories/testing/searchWorld.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/edgeCredential.test.ts","module":"services/core/src/bearer/bearerSecret.ts","kind":"spec"}
 {"test_file":"services/core/src/repositories/edgeCredential.test.ts","module":"services/core/src/repositories/authenticationSessions.ts","kind":"spec"}
 {"test_file":"services/core/src/repositories/edgeCredential.test.ts","module":"services/core/src/repositories/edgeCredential.ts","kind":"spec"}
@@ -1682,6 +1703,9 @@
 {"test_file":"services/core/src/repositories/nameTags.test.ts","module":"services/core/src/repositories/testing/scratchDatabase.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/namespaceCascades.test.ts","module":"services/core/src/repositories/documentStages.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/namespaceCascades.test.ts","module":"services/core/src/repositories/testing/scratchDatabase.ts","kind":"lesson"}
+{"test_file":"services/core/src/repositories/notReadWholePlan.test.ts","module":"services/core/src/repositories/storeReads.ts","kind":"lesson"}
+{"test_file":"services/core/src/repositories/notReadWholePlan.test.ts","module":"services/core/src/repositories/testing/scratchDatabase.ts","kind":"lesson"}
+{"test_file":"services/core/src/repositories/notReadWholePlan.test.ts","module":"services/core/src/repositories/testing/vectorPlans.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/oauthCodesPlan.test.ts","module":"services/core/src/repositories/authenticationSessions.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/oauthCodesPlan.test.ts","module":"services/core/src/repositories/testing/scratchDatabase.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/oauthCodesPlan.test.ts","module":"services/core/src/session/subjectSessions.ts","kind":"lesson"}
@@ -2474,9 +2498,7 @@
 {"test_file":"services/core/src/worker/ingestWorker.test.ts","module":"services/core/src/ingest/document/brief.ts","kind":"lesson"}
 {"test_file":"services/core/src/worker/ingestWorker.test.ts","module":"services/core/src/ingest/document/records.ts","kind":"lesson"}
 {"test_file":"services/core/src/worker/ingestWorker.test.ts","module":"services/core/src/ingest/document/schemaStep.ts","kind":"lesson"}
-{"test_file":"services/core/src/worker/ingestWorker.test.ts","module":"services/core/src/ingest/document/sectionParts.ts","kind":"lesson"}
 {"test_file":"services/core/src/worker/ingestWorker.test.ts","module":"services/core/src/ingest/document/stageOne.ts","kind":"lesson"}
-{"test_file":"services/core/src/worker/ingestWorker.test.ts","module":"services/core/src/ingest/document/testing/doubles.ts","kind":"lesson"}
 {"test_file":"services/core/src/worker/ingestWorker.test.ts","module":"services/core/src/ingest/document/testing/stageAnswers.ts","kind":"lesson"}
 {"test_file":"services/core/src/worker/ingestWorker.test.ts","module":"services/core/src/log/coreLogger.ts","kind":"lesson"}
 {"test_file":"services/core/src/worker/ingestWorker.test.ts","module":"services/core/src/masker/channel.ts","kind":"lesson"}
@@ -2485,6 +2507,8 @@
 {"test_file":"services/core/src/worker/ingestWorker.test.ts","module":"services/core/src/repositories/authenticationSessions.ts","kind":"lesson"}
 {"test_file":"services/core/src/worker/ingestWorker.test.ts","module":"services/core/src/repositories/documentStages.ts","kind":"lesson"}
 {"test_file":"services/core/src/worker/ingestWorker.test.ts","module":"services/core/src/repositories/ingestJobs.ts","kind":"lesson"}
+{"test_file":"services/core/src/worker/ingestWorker.test.ts","module":"services/core/src/repositories/postgresError.ts","kind":"lesson"}
+{"test_file":"services/core/src/worker/ingestWorker.test.ts","module":"services/core/src/repositories/storeErasure.ts","kind":"lesson"}
 {"test_file":"services/core/src/worker/ingestWorker.test.ts","module":"services/core/src/repositories/testing/apiKeyWorld.ts","kind":"lesson"}
 {"test_file":"services/core/src/worker/ingestWorker.test.ts","module":"services/core/src/repositories/testing/changeOwners.ts","kind":"lesson"}
 {"test_file":"services/core/src/worker/ingestWorker.test.ts","module":"services/core/src/repositories/testing/edgeCredentials.ts","kind":"lesson"}
@@ -2494,6 +2518,7 @@
 {"test_file":"services/core/src/worker/ingestWorker.test.ts","module":"services/core/src/repositories/testing/scratchDatabase.ts","kind":"lesson"}
 {"test_file":"services/core/src/worker/ingestWorker.test.ts","module":"services/core/src/repositories/testing/statementLog.ts","kind":"lesson"}
 {"test_file":"services/core/src/worker/ingestWorker.test.ts","module":"services/core/src/repositories/testing/waits.ts","kind":"lesson"}
+{"test_file":"services/core/src/worker/ingestWorker.test.ts","module":"services/core/src/repositories/writerRows.ts","kind":"lesson"}
 {"test_file":"services/core/src/worker/ingestWorker.test.ts","module":"services/core/src/schema/columns.ts","kind":"lesson"}
 {"test_file":"services/core/src/worker/ingestWorker.test.ts","module":"services/core/src/schema/index.ts","kind":"lesson"}
 {"test_file":"services/core/src/worker/ingestWorker.test.ts","module":"services/core/src/session/testing/boundClient.ts","kind":"lesson"}
@@ -4623,6 +4648,7 @@
 {"test_file":"tools/edge/hostedMcp.test.ts","module":"services/core/src/session/subjectSessions.ts","kind":"lesson"}
 {"test_file":"tools/edge/hostedMcp.test.ts","module":"services/masker/src/edge/answers.ts","kind":"lesson"}
 {"test_file":"tools/edge/hostedMcp.test.ts","module":"services/masker/src/edge/limits.ts","kind":"lesson"}
+{"test_file":"tools/edge/hostedMcp.test.ts","module":"services/masker/src/edge/mcp/sameCall.ts","kind":"lesson"}
 {"test_file":"tools/edge/hostedMcp.test.ts","module":"services/masker/src/edge/server.ts","kind":"lesson"}
 {"test_file":"tools/edge/hostedMcp.test.ts","module":"services/masker/src/model/testing/releaseDouble.ts","kind":"lesson"}
 {"test_file":"tools/edge/hostedMcp.test.ts","module":"services/masker/src/ner/testing/nerDouble.ts","kind":"lesson"}
@@ -5443,7 +5469,6 @@
 {"test_file":"tools/sealed/derivedRecords.test.ts","module":"packages/model-client/src/testing/transport.ts","kind":"lesson"}
 {"test_file":"tools/sealed/derivedRecords.test.ts","module":"services/core/src/ingest/document/brief.ts","kind":"lesson"}
 {"test_file":"tools/sealed/derivedRecords.test.ts","module":"services/core/src/ingest/document/records.ts","kind":"lesson"}
-{"test_file":"tools/sealed/derivedRecords.test.ts","module":"services/core/src/ingest/document/testing/doubles.ts","kind":"lesson"}
 {"test_file":"tools/sealed/derivedRecords.test.ts","module":"services/core/src/ingest/document/testing/stageAnswers.ts","kind":"lesson"}
 {"test_file":"tools/sealed/derivedRecords.test.ts","module":"tools/sealed/testing/world.ts","kind":"lesson"}
 {"test_file":"tools/sealed/derivedSources.test.ts","module":"packages/anchor/src/index.ts","kind":"lesson"}

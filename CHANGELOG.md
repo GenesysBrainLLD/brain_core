@@ -17,8 +17,11 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   there. Any other answer stays JSON at a terminal as well.
 - **Read `gb`'s exit status, never a line of its standard error, to know whether a command failed**: commands that succeed now say there
   what they did.
-- **Make the copy before you upgrade, and keep it: it is the one way back.** The schema moves, by one index, so 1.0.3 and older no longer
-  start on the data once this release has. The index is made as the core starts, in less than a tenth of a second for 200,000 documents.
+- **Make the copy before you upgrade, and keep it: it is the one way back.** The schema moves, so 1.0.3 and older no longer start on the
+  data once this release has. The guides make that copy at every upgrade, and put it back: [on a
+  server](deploy/README.md#6-an-upgrade-and-the-schemas-evolution), [on a Mac](docs/guide/install-mac.md#11-upgrading). What is written after
+  it is not in it, and what is deleted, erased or revoked after it is there again. The move is one index, made at the first start, in a
+  fraction of a second for 200,000 documents: no row changes, and nothing is masked, read or embedded again.
 - **Look at your model account's limits of a minute where your documents are dense.** One whose sections state no more than 25 facts each asks
   for its records as before, a call a section. What a section states past them is asked for in calls of its own: of eight sections of some
   fifty facts, 24 calls and three times the input in the place of 8. So on an account of a million tokens a minute an import of such documents
@@ -98,7 +101,7 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   under `unread_note` that nobody knows whether anything of the type is missing, and where to look. Of more than a thousand it says that they
   are that many at the least, and names none; a reply that its rows fill has the counts alone. Documents that a 1.0 release read are told of
   too. One that nothing was read of for another reason, as a short memory for which no type was chosen or a document whose records are still
-  to come, is not. Where there is none to tell of, a reply is as it was.
+  to come, is not. Where there is none to tell of, a reply is as it was, and costs nothing more.
 - **The worker's line says why the provider refused.** `job_attempt_ended` holds `outcome.provider`, the outcome, the status and the
   provider's code, one of a closed set, as a search's line does: of each attempt that an answer of the provider's ended, one put off for a
   quota or for a provider that is away among them. It said `unlisted` of a key refused. Of a document whose text was not read whole for its

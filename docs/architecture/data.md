@@ -312,18 +312,20 @@ A change of the schema is a change of its Drizzle modules and of what they bring
    - `to`, the mark of the emitted files (`deliveredSchema().mark` in `services/core/src/process/schema.ts`);
    - `at`, a commit whose `ddl.sql` and `grants.sql` give `from`: `schema.test.ts` reads both at it with `git show`, so it is a commit the
      history keeps;
-   - `sql`, the statements that turn the one schema into the other, empty where only a comment moved; a function's, by `functionOf` and
-     the name of its file, which `services/core/db` holds once. A step runs in the installer's session, under the database's path,
-     `pg_catalog, extensions, pg_temp`, where a `CREATE` that names no schema makes its object in `pg_catalog`: a role that is no superuser
-     is refused, and so is a superuser's table, but a superuser's function, operator, enum or domain is made there without a word, and
-     `pg_dump` does not write it. So each statement names the schema of what it makes, and calls a catalogue function qualified,
-     `pg_catalog.cardinality(...)`, as the DDL does. A step runs in one transaction with its mark, so it holds no statement a transaction
-     refuses, such as `CREATE INDEX CONCURRENTLY`.
+   - `sql`, the statements that turn the one schema into the other, empty where only a comment moved; a function's, by `functionOf` and the
+     name of its file, and an index's, by `indexOf` and its name, each of which `services/core/db` holds once. No module writes the name of
+     a store of the ingest in SQL text (`coreMemoriesInSqlText.test.ts`): what else a step says of one is a file there too. A step runs in
+     the installer's session, under the database's path, `pg_catalog, extensions, pg_temp`, where a `CREATE` that names no schema makes its
+     object in `pg_catalog`: a role that is no superuser is refused, and so is a superuser's table, but a superuser's function, operator,
+     enum or domain is made there without a word, and `pg_dump` does not write it. So each statement names the schema of what it makes, and
+     calls a catalogue function qualified, `pg_catalog.cardinality(...)`, as the DDL does. A step runs in one transaction with its mark, so
+     it holds no statement a transaction refuses, such as `CREATE INDEX CONCURRENTLY`.
 
-   Once a release holds a step, its SQL stays as it was. `functionOf` reads the tree's file: before the function is changed again, the step
-   that a release holds is given the text it had, in the place of the call. Else that step would make the new function, beside the old one
-   where its arguments are others, and fail where one is only named otherwise. And a step that changes a function's arguments drops the old
-   one first, by its signature, `DROP FUNCTION "core"."<name>"(<its types>)`: `CREATE OR REPLACE` would leave it there.
+   Once a release holds a step, its SQL stays as it was. `functionOf` and `indexOf` read the tree's files: before the function or the index
+   is changed again, the step that a release holds is given the text it had, in the place of the call. Else that step would make the new
+   function, beside the old one where its arguments are others, and fail where one is only named otherwise; or the new index, in the place
+   of the one that its release made. And a step that changes a function's arguments drops the old one first, by its signature,
+   `DROP FUNCTION "core"."<name>"(<its types>)`: `CREATE OR REPLACE` would leave it there.
 8. **Generate the index**: `./tools/codemap-generate`, so that `index/table_access.jsonl` declares the tables the DDL creates.
 9. **Run the checks** below, then the suites of the repositories the change touches.
 

@@ -6,12 +6,22 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+/** The schema's SQL, as the tree delivers it. */
+const SQL = join(import.meta.dirname, '..', '..', 'db');
+
 /**
  * A function's statement as services/core/db holds it, for the step that changes it: its text once, as the DDL copies it, for as long as
  * the function stays so. Once a release holds a step, its SQL stays as it was: before the function is changed again, the step is given the
  * text it had, in the place of this call (docs/architecture/data.md, "A change of the schema").
  */
-const functionOf = (file: string): string => readFileSync(join(import.meta.dirname, '..', '..', 'db', file), 'utf8');
+const functionOf = (file: string): string => readFileSync(join(SQL, file), 'utf8');
+
+/** An index's statement as the DDL holds it, for the step that makes it, on the same terms: its text once, for as long as the index stays so. */
+function indexOf(name: string): string {
+    const made = readFileSync(join(SQL, 'ddl.sql'), 'utf8').split('\n').find((line) => line.startsWith(`CREATE INDEX "${name}" ON `));
+    if (made === undefined) throw new Error(`ddl.sql makes no index ${name}: the step that makes it is given the text it had`);
+    return made;
+}
 
 /** One step of the schema's: from one mark to the next, the SQL that makes the difference. */
 export type SchemaStep = { readonly from: string; readonly to: string; readonly at: string; readonly sql: string };
@@ -93,6 +103,6 @@ $step$;`,
         from: 'genesysbrain schema 11a655cf234ed0b288c40e4dab45fad99f1677bba6a3b376eb587ba105096ed4',
         to: 'genesysbrain schema 88b66fecaeb7838c5851605650fa801aff95c9a06b6e3409c5e2202e96489724',
         at: 'ba63899f4e7228ddf2d028ae22d4f4c393be346d',
-        sql: `CREATE INDEX "documents_not_read_whole_idx" ON "core"."documents" ("project_id", "cluster_id") WHERE CASE WHEN "records_residue" @> '{"unread": 0, "saturated": 0}'::pg_catalog.jsonb THEN 'whole' WHEN "records_residue" -> 'unread' <> "records_residue" -> 'sections' OR "records_residue" -> 'typesRefused' <> '{}'::pg_catalog.jsonb THEN 'short' END = 'short';`,
+        sql: indexOf('documents_not_read_whole_idx'),
     },
 ]);

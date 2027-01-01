@@ -346,8 +346,9 @@ export const CHECKS: Check[] = [
             + 'reader; and services/core/src/repositories/writerRows.ts, in three, the same of a writer\'s records by her namespace, and the Space of '
             + 'the first, whose counter its part moves first; and '
             + 'services/core/src/repositories/erasureReading.ts, in one, the texts of every record of a document, which a person\'s erasure hands the masker for a '
-            + 'name of hers no key says, and no reader; and services/core/src/repositories/writtenKeys.ts, in one, the keys, masked, that the records of a type '
-            + 'write their units by, which a typed write\'s first statement hands the masker to write the same key by, and no reader. The rule is written once '
+            + 'name of hers no key says, and no reader; and services/core/src/repositories/writtenKeys.ts, in two, the keys, masked, that the records of a type '
+            + 'write their units by, which a typed write\'s first statement hands the masker to write the same key by, and whether any writes its unit by a key '
+            + 'that a record of a document would have, which its third stage reads before that record is masked, and no reader. The rule is written once '
             + 'as SQL, in services/core/src/repositories/readRule.ts, which names no table, and the store reads spread its conditions '
             + 'over the columns of a record; a read rule written into another statement is a copy storeReadRule.test.ts and the suites '
             + 'its head names were not given, so another reader, or a second read in storeReads.ts, makes this red: it owes the rule, as a read of '
@@ -371,7 +372,7 @@ export const CHECKS: Check[] = [
                       AND (SELECT COUNT(*) FROM table_access WHERE "table" = 'memories' AND mode = 'read'
                              AND module = 'services/core/src/repositories/writerRows.ts') = 3
                       AND (SELECT COUNT(*) FROM table_access WHERE "table" = 'memories' AND mode = 'read'
-                             AND module = 'services/core/src/repositories/writtenKeys.ts') = 1) AS ok,
+                             AND module = 'services/core/src/repositories/writtenKeys.ts') = 2) AS ok,
                      COUNT(*) AS got
               FROM table_access ta JOIN module m ON m.path = ta.module
               WHERE ta."table" = 'memories' AND ta.mode IN ('read', 'unknown') AND m.is_test = 0
