@@ -435,8 +435,8 @@
 {"path":"services/core/src/ingest/document/records.ts","service":"core","layer":"service","owner":"core/service","loc":1275,"is_test":false}
 {"path":"services/core/src/ingest/document/schemaStep.test.ts","service":"core","layer":"service","owner":"core/service","loc":444,"is_test":true}
 {"path":"services/core/src/ingest/document/schemaStep.ts","service":"core","layer":"service","owner":"core/service","loc":500,"is_test":false}
-{"path":"services/core/src/ingest/document/sectionParts.test.ts","service":"core","layer":"service","owner":"core/service","loc":400,"is_test":true}
-{"path":"services/core/src/ingest/document/sectionParts.ts","service":"core","layer":"service","owner":"core/service","loc":311,"is_test":false}
+{"path":"services/core/src/ingest/document/sectionParts.test.ts","service":"core","layer":"service","owner":"core/service","loc":410,"is_test":true}
+{"path":"services/core/src/ingest/document/sectionParts.ts","service":"core","layer":"service","owner":"core/service","loc":313,"is_test":false}
 {"path":"services/core/src/ingest/document/stageOne.ts","service":"core","layer":"service","owner":"core/service","loc":507,"is_test":false}
 {"path":"services/core/src/ingest/document/stageThree.ts","service":"core","layer":"service","owner":"core/service","loc":498,"is_test":false}
 {"path":"services/core/src/ingest/document/stageTwo.ts","service":"core","layer":"service","owner":"core/service","loc":88,"is_test":false}
