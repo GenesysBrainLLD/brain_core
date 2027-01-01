@@ -78,8 +78,8 @@ export function answeredWrite(written: IngestWrite, projectId: string): RouteAns
         if (refusal.reason === 'memory_id_taken') return refused('memory_id_taken');
         // A memory id of the reserved form, which the binding's door refuses whatever reader the route read it with (ingestWrite.ts).
         if (refusal.reason === 'memory_id_reserved') return refused('memory_id_reserved');
-        // A write admitted before its document's deletion, or a page of the version the deletion left open: nothing written, so that no
-        // write in flight makes a deleted document anew; a new upload takes its ticket after the deletion (maskedIngest.ts, the fence).
+        // A write admitted before its document's deletion, or a page of a version the deletion found short of its last page: nothing written, so
+        // that no write in flight makes a deleted document anew; a new upload takes its ticket after the deletion (maskedIngest.ts, the fence).
         if (refusal.reason === 'document_deleted') return refused('document_deleted');
         // A memory the write names as replaced that it may not: no memory, the write's own, or not at the version it names -- which a memory
         // none holds and one its writer may not read are alike --: nothing written (maskedIngest.ts, GB017 to GB019).
