@@ -274,9 +274,9 @@ stage succeeded, or there is none to follow, the exit is that of the first page 
 is `queued` until the next page's version takes its place, or for five minutes where none comes ([How it
 works](how-it-works.md#the-ingest-a-write-then-three-stages)).
 
-A page's job is shown to whoever sent the page, the same key, its heir or the same person. Where the pages before a stop were sent under
-another key of the app, the run that sends the rest has sent the whole document, and its wait ends `job_not_found`, exit 5: `nextStep` says
-so, under which id, and that the key that sent them follows their jobs. Sent again, the file would make a second document.
+A page's job is shown to whoever sent the page, the same key, its heir or the same person. Without `--whole`, where the pages before a stop
+were sent under another key of the app, the run that sends the rest has sent the whole document, and its wait ends `job_not_found`, exit 5:
+`nextStep` says so, under which id, and that the key that sent them follows their jobs. Sent again, the file would make a second document.
 
 A job that failed with `ModelCallMisconfigured` or `ModelCallStopped` in its `outcome.failure` met a model provider that refuses the
 installation's calls: the program stops, tells its person that whoever runs the installation has something to put right, and once the
