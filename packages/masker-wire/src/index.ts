@@ -26,6 +26,7 @@ import { isWordKeys } from './wordKeys.ts';
 import type { MaskingProfile } from './profile.ts';
 import { isFamilies, isPresentation, type ExitFamily, type ExitPolicy, type SealedPresentation } from './policy.ts';
 import { CLEAR_NAMES_MOST } from '../../seal/src/formats.ts';
+import { isPayloadRefusal, type PayloadRefusal } from './formFault.ts';
 import { RECORD_ISSUES, RECORD_ISSUES_MOST, RECORD_MAC, RECORD_PATH, TYPED_ID, TYPED_RECORDS_MOST, type RecordBinding, type RecordIssue, type RecordRefusal, type TypedContract, type TypedRecords } from './typed.ts';
 import type { CopiedMaterial } from './edge.ts';
 
@@ -1360,15 +1361,24 @@ export function refusalAsks(body: unknown): number | null {
     return typeof asks === 'number' && Number.isSafeInteger(asks) && asks >= 1 ? asks : null;
 }
 
+/** The refusals of a payload off its form, or of a text of it: what each is about is a place of it (PayloadRefusal). */
+const PLACED: ReadonlySet<string> = new Set(['payload_invalid', 'fields_invalid', 'consent_missing', 'consent_not_given', 'mask_input_refused'] satisfies MaskerRefusal[]);
+
+/** What a refusal is about, as a payload's places, or null where it is about none: of a typed write's records, or of nothing it says. */
+export const placesOf = (refusal: MaskerRefusal, issues: ReadonlyArray<RecordRefusal> | ReadonlyArray<PayloadRefusal> | null): ReadonlyArray<PayloadRefusal> | null =>
+    (PLACED.has(refusal) ? issues as ReadonlyArray<PayloadRefusal> | null : null);
+
 /**
- * Of a typed write's records refused, the paths of each value its contract refuses -- `/records/<n>/<field>`, a list's item by its place
- * after; a member the contract does not hold by its record's path and its place (RecordRefusal) --, each with why (RECORD_ISSUES),
- * RECORD_ISSUES_MOST at most; none of any other refusal. A path names a place, never a value, and never a name the contract does not hold.
+ * What a refusal is about in the payload, where it says: of a typed write's records, the paths of each value its contract refuses --
+ * `/records/<n>/<field>`, a list's item by its place after; a member the contract does not hold by its record's path and its place
+ * (RecordRefusal) --, each with why (RECORD_ISSUES), RECORD_ISSUES_MOST at most; of a payload off its form, the place of it (PayloadRefusal).
+ * None of any other refusal. A path names a place, never a value, and never a name the contract or the operation does not hold.
  */
-export function refusalIssues(body: unknown): ReadonlyArray<RecordRefusal> | null {
+export function refusalIssues(body: unknown): ReadonlyArray<RecordRefusal> | ReadonlyArray<PayloadRefusal> | null {
     if (body === null || typeof body !== 'object') return null;
-    const issues = (body as { readonly issues?: unknown }).issues;
+    const { issues, refusal } = body as { readonly issues?: unknown; readonly refusal?: unknown };
     if (!Array.isArray(issues) || issues.length === 0 || issues.length > RECORD_ISSUES_MOST) return null;
+    if (typeof refusal === 'string' && PLACED.has(refusal)) return issues.every(isPayloadRefusal) ? issues : null;
     const read: RecordRefusal[] = [];
     for (const issue of issues as unknown[]) {
         if (issue === null || typeof issue !== 'object') return null;
@@ -1669,6 +1679,9 @@ export * from './tools.ts';
 
 /** The computation's forms: a plan as the masker computes it, and a step as a call writes it (plan.ts). */
 export * from './plan.ts';
+
+/** Where a value is off its form, as its reader says it (formFault.ts). */
+export * from './formFault.ts';
 
 /** The identity step's calls: a slice of a project's step, an operation's classes, an erasure's rows of the archives (identity.ts). */
 export * from './identity.ts';

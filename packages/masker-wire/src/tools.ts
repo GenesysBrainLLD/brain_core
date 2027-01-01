@@ -29,7 +29,7 @@ export type ToolMember = {
 };
 
 /**
- * The kinds whose texts the masker masks; any other member passes as written, held to its grammar first. A plan's (plan.ts, planHolds):
+ * The kinds whose texts the masker masks; any other member passes as written, held to its grammar first. A plan's (plan.ts, planFault):
  * its listed rows' ids and labels, and its lines' words, columns' names and cells' texts.
  */
 export const MASKED_KINDS: readonly MemberKind[] = Object.freeze(['identity', 'words', 'wordsOrList', 'fieldValues', 'contains', 'cells', 'filters', 'plan'] as const);

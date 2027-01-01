@@ -1,11 +1,12 @@
 // The computation's forms, the one copy the masker, the surface and the core read: a computation's plan as the core hands the masker one
 // (ComputePlan), and a step as a call writes it -- the agent's call of `private` (services/core/src/answer/private.ts), an earlier result
 // named by its handle, and each step of a plan an outside agent seals for `private` (tools.ts), an earlier step's result named {"step": n},
-// n below the step's own. planHolds and agentStepFaults hold either to the form alone, before the core reads anything: an operation of
+// n below the step's own. planFault and agentStepFaults hold either to the form alone, before the core reads anything: an operation of
 // STEP_OPS and the keys it reads, operands of their forms, rows listed, an earlier result's or a table's lines, within the bounds.
 
 import { RESULT_TAG } from './answer.ts';
 import { DOCUMENT_ID } from './completion.ts';
+import { firstItem, firstMember, inside, strangerIn, unless, type FormFault } from './formFault.ts';
 import { WHOLE_MOST } from './tools.ts';
 
 export type Comparator = 'gt' | 'gte' | 'lt' | 'lte' | 'eq' | 'ne';
@@ -88,57 +89,78 @@ const byHandle: Earlier = (value) => isText(value) && RESULT_TAG.test(value);
 const plainJson = (value: unknown): boolean => typeof value === 'number' && Number.isFinite(value) && /^-?[0-9]+(\.[0-9]+)?$/.test(String(value));
 const operand = (value: unknown, earlier: Earlier): boolean => (isText(value) && !RESULT_TAG.test(value) && (AMOUNT_OPERAND.test(value) || PLAIN_NUMBER.test(value)))
     || plainJson(value) || earlier(value);
+/** An earlier result off its name: at a member beside `step`, or whole. */
+const earlierFault = (value: unknown, earlier: Earlier): FormFault | null => (isRecord(value) ? strangerIn(value, (name) => name === 'step') : null) ?? unless(earlier(value));
+const operandFault = (value: unknown, earlier: Earlier): FormFault | null => (operand(value, earlier) ? null : earlierFault(value, earlier));
 const whole = (value: unknown): boolean => Number.isSafeInteger(value) && (value as number) >= 1 && (value as number) <= WHOLE_MOST;
-const wholes = (value: unknown): boolean => whole(value) || (Array.isArray(value) && value.length >= 1 && value.every(whole));
 const word = (value: unknown): boolean => isText(value) && value !== '';
-const words = (value: unknown): boolean => word(value) || (Array.isArray(value) && value.length >= 1 && value.every(word));
 /** A column: its name as a table's first line writes it, a list of names, or a cell's place, 1 the first after the line's first, -1 the last. */
-const column = (value: unknown): boolean => words(value) || (Number.isSafeInteger(value) && value !== 0 && Math.abs(value as number) < 200);
+const columnPlace = (value: unknown): boolean => Number.isSafeInteger(value) && value !== 0 && Math.abs(value as number) < 200;
 const document = (value: unknown): boolean => isText(value) && DOCUMENT_ID.test(value);
 
+/** One value of a form, or a list of them, one at the least: off as a whole, or at the first item off the form. */
+const oneOrMore = (value: unknown, one: (item: unknown) => boolean): FormFault | null => (one(value) ? null
+    : !Array.isArray(value) || value.length < 1 ? unless(false) : firstItem(value, (item) => unless(one(item))));
+const columnFault = (value: unknown): FormFault | null => (columnPlace(value) ? null : oneOrMore(value, word));
+
+const isLineKey = (key: string): boolean => LINE_FILTERS.includes(key) || LINE_OWN_KEYS.includes(key);
+
 /** A table's lines as a step names them: the census's filters and the lines' own keys, each of its form, and nothing else. */
-function linesHold(value: Readonly<Record<string, unknown>>): boolean {
-    return Object.entries(value).every(([key, held]) => {
+function linesFault(value: Readonly<Record<string, unknown>>): FormFault | null {
+    return strangerIn(value, isLineKey) ?? firstMember(value, (held, key) => {
         switch (key) {
-            case 'doc': return document(held) || (Array.isArray(held) && held.length >= 1 && held.every(document));
-            case 'page': case 'table': case 'lines': case 'skip': return wholes(held);
-            case 'from': case 'to': return whole(held);
-            case 'contains': case 'contains_any': return words(held);
-            case 'cell': return isRecord(held) && Object.keys(held).length >= 1 && Object.entries(held).every(([name, text]) => name !== '' && (words(text) || plainJson(text)));
-            case 'value': case 'distinct': return column(held);
-            case 'label': return column(held) || (Array.isArray(held) && held.length >= 1 && held.every(column));
-            default: return false;
+            case 'doc': return oneOrMore(held, document);
+            case 'from': case 'to': return unless(whole(held));
+            case 'contains': case 'contains_any': return oneOrMore(held, word);
+            case 'cell': return !isRecord(held) || Object.keys(held).length < 1 ? unless(false)
+                : strangerIn(held, (name) => name !== '') ?? firstMember(held, (text) => (plainJson(text) ? null : oneOrMore(text, word)));
+            case 'value': case 'distinct': return columnFault(held);
+            case 'label': return columnFault(held) === null ? null : Array.isArray(held) && held.length >= 1 ? firstItem(held, columnFault) : unless(false);
+            // `page`, `table`, `lines` and `skip`.
+            default: return oneOrMore(held, whole);
         }
     });
 }
 
 /** A step's rows: an earlier result's, a table's lines, or rows listed, each its three keys, its id once and within its bound. */
-function rowsHold(value: unknown, earlier: Earlier): boolean {
-    if (isStepName(value) || isText(value)) return earlier(value);
-    if (isRecord(value)) return linesHold(value);
-    if (!Array.isArray(value) || value.length > COMPUTE_MOST_VALUES) return false;
-    const ids = new Set<unknown>(value.map((row) => (isRecord(row) ? row.id : null)));
-    return ids.size === value.length && value.every((row) => isRecord(row) && Object.keys(row).length === ROW_KEYS.length && ROW_KEYS.every((key) => Object.hasOwn(row, key))
-        && isText(row.id) && row.id.length >= 1 && row.id.length <= ROW_ID_MOST_UNITS && isText(row.label) && row.label.length <= ROW_LABEL_MOST_UNITS && operand(row.value, earlier));
+function rowsFault(value: unknown, earlier: Earlier): FormFault | null {
+    if (isStepName(value) || isText(value)) return unless(earlier(value));
+    if (isRecord(value)) return Object.hasOwn(value, 'step') && !Object.keys(value).some(isLineKey) ? earlierFault(value, earlier) : linesFault(value);
+    if (!Array.isArray(value) || value.length > COMPUTE_MOST_VALUES) return unless(false);
+    const ids = new Set<unknown>();
+    return firstItem(value, (row) => {
+        if (!isRecord(row)) return unless(false);
+        const stranger = strangerIn(row, (key) => ROW_KEYS.includes(key));
+        if (stranger !== null) return stranger;
+        const id = row.id;
+        if (!isText(id) || id.length < 1 || id.length > ROW_ID_MOST_UNITS || ids.has(id)) return inside('id', unless(false));
+        ids.add(id);
+        return inside('label', unless(isText(row.label) && row.label.length <= ROW_LABEL_MOST_UNITS)) ?? inside('value', operandFault(row.value, earlier));
+    });
 }
 
-/** Whether one key a step's operation reads holds its form, an earlier result named as `earlier` reads it. */
-function keyHolds(op: string, key: string, value: unknown, earlier: Earlier): boolean {
+/** Where one key a step's operation reads is off its form, an earlier result named as `earlier` reads it; null where it holds. */
+function keyFault(op: string, key: string, value: unknown, earlier: Earlier): FormFault | null {
     switch (key) {
-        case 'op': return true;
+        case 'op': return null;
         case 'values': {
             const arity = op === 'ratio' || op === 'percent_change' ? 2 : op === 'abs' ? 1 : null;
-            return Array.isArray(value) && value.length >= 1 && value.length <= COMPUTE_MOST_VALUES && (arity === null || value.length === arity) && value.every((v) => operand(v, earlier));
+            return Array.isArray(value) && value.length >= 1 && value.length <= COMPUTE_MOST_VALUES && (arity === null || value.length === arity)
+                ? firstItem(value, (one) => operandFault(one, earlier)) : unless(false);
         }
-        case 'rows': case 'left': case 'right': return rowsHold(value, earlier);
-        case 'cmp': return (COMPARATORS as readonly unknown[]).includes(value);
-        case 'threshold': case 'a': case 'b': return operand(value, earlier);
-        case 'n': return Number.isSafeInteger(value) && (value as number) >= 1 && (value as number) <= COMPUTE_MOST_VALUES;
-        case 'order': return value === 'asc' || value === 'desc';
-        case 'condition': case 'when_true': case 'when_false': return earlier(value);
-        default: return false;
+        case 'rows': case 'left': case 'right': return rowsFault(value, earlier);
+        case 'cmp': return unless((COMPARATORS as readonly unknown[]).includes(value));
+        case 'threshold': case 'a': case 'b': return operandFault(value, earlier);
+        case 'n': return unless(Number.isSafeInteger(value) && (value as number) >= 1 && (value as number) <= COMPUTE_MOST_VALUES);
+        case 'order': return unless(value === 'asc' || value === 'desc');
+        case 'condition': case 'when_true': case 'when_false': return earlierFault(value, earlier);
+        default: return unless(false);
     }
 }
+
+/** Whether a step names an operation that reads values or rows and gives both or neither: which of its keys are off, no one key says. */
+const bothOrNeither = (op: string, step: Readonly<Record<string, unknown>>): boolean => (ARITHMETIC_OPS as readonly string[]).includes(op)
+    && (AGGREGATE_FNS as readonly string[]).includes(op) && (step.values === undefined) === (step.rows === undefined);
 
 /**
  * The keys of a step that hold no form of its operation's: those its operation does not read (`strays`), and those it reads, missing or of
@@ -148,25 +170,33 @@ function keyHolds(op: string, key: string, value: unknown, earlier: Earlier): bo
 function faultsOf(step: Readonly<Record<string, unknown>>, earlier: Earlier): { readonly strays: readonly string[]; readonly malformed: readonly string[] } {
     if (!isText(step.op) || !STEP_OPS.includes(step.op)) return { strays: [], malformed: ['op'] };
     const op = step.op;
-    const both = (ARITHMETIC_OPS as readonly string[]).includes(op) && (AGGREGATE_FNS as readonly string[]).includes(op);
-    if (both && (step.values === undefined) === (step.rows === undefined)) return { strays: [], malformed: ['values', 'rows'] };
+    if (bothOrNeither(op, step)) return { strays: [], malformed: ['values', 'rows'] };
     const keys = stepKeys(op, readsValues(op, step));
     return {
         strays: Object.keys(step).filter((key) => !keys.includes(key)),
-        malformed: keys.filter((key) => step[key] === undefined || !keyHolds(op, key, step[key], earlier)),
+        malformed: keys.filter((key) => step[key] === undefined || keyFault(op, key, step[key], earlier) !== null),
     };
 }
 
-/** A step held to its form, an earlier result named as `earlier` reads it: an operation and exactly the keys it reads, each of its form. */
-function stepHolds(step: unknown, earlier: Earlier): boolean {
-    if (!isRecord(step)) return false;
-    const { strays, malformed } = faultsOf(step, earlier);
-    return strays.length === 0 && malformed.length === 0;
+/** Where a step is off its form, an earlier result named as `earlier` reads it: an operation and exactly the keys it reads, each of its form. */
+function stepFault(step: unknown, earlier: Earlier): FormFault | null {
+    if (!isRecord(step)) return unless(false);
+    if (!isText(step.op) || !STEP_OPS.includes(step.op)) return inside('op', unless(false));
+    const op = step.op;
+    if (bothOrNeither(op, step)) return unless(false);
+    const keys = stepKeys(op, readsValues(op, step));
+    const stranger = strangerIn(step, (key) => keys.includes(key));
+    if (stranger !== null) return stranger;
+    for (const key of keys) {
+        const fault = inside(key, keyFault(op, key, step[key], earlier));
+        if (fault !== null) return fault;
+    }
+    return null;
 }
 
-/** Whether a plan's steps hold to their form: one to PLAN_MOST_STEPS, each a step of its form naming only steps before it. */
-export const planHolds = (steps: unknown): steps is readonly Readonly<Record<string, unknown>>[] =>
-    Array.isArray(steps) && steps.length >= 1 && steps.length <= PLAN_MOST_STEPS && steps.every((step, i) => stepHolds(step, stepBefore(i + 1)));
+/** Where a plan's steps are off their form: one to PLAN_MOST_STEPS, each a step of its form naming only steps before it; null where they hold. */
+export const planFault = (steps: unknown): FormFault | null => (!Array.isArray(steps) || steps.length < 1 || steps.length > PLAN_MOST_STEPS ? unless(false)
+    : firstItem(steps, (step, i) => stepFault(step, stepBefore(i + 1))));
 
 /** The keys of the agent's call of `private`, its tool's name aside, that hold no step's form, an earlier result named by its handle. */
 export const agentStepFaults = (step: Readonly<Record<string, unknown>>) => faultsOf(step, byHandle);

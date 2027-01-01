@@ -12,7 +12,7 @@ import { Presentation } from './common.ts';
 import { writtenMembers } from './content.ts';
 
 /**
- * A plan's steps in the forms the masker holds them to (packages/masker-wire/src/plan.ts, planHolds): an operation and the keys it may read,
+ * A plan's steps in the forms the masker holds them to (packages/masker-wire/src/plan.ts, planFault): an operation and the keys it may read,
  * each of its form, an earlier step named {"step": n}. Which keys each operation reads, and that a step names only steps before it, are the
  * masker's to hold, and the core's to refuse by name.
  */
