@@ -27,6 +27,7 @@ import type { MaskingProfile } from './profile.ts';
 import { isFamilies, isPresentation, type ExitFamily, type ExitPolicy, type SealedPresentation } from './policy.ts';
 import { CLEAR_NAMES_MOST } from '../../seal/src/formats.ts';
 import { isPayloadRefusal, type PayloadRefusal } from './formFault.ts';
+import { TYPE_READINGS_MOST, isTypeReading, type TypeReading } from './typeReadings.ts';
 import { RECORD_ISSUES, RECORD_ISSUES_MOST, RECORD_MAC, RECORD_PATH, TYPED_ID, TYPED_RECORDS_MOST, type RecordBinding, type RecordIssue, type RecordRefusal, type TypedContract, type TypedRecords } from './typed.ts';
 import type { CopiedMaterial } from './edge.ts';
 
@@ -648,8 +649,11 @@ export type TypeMaskRequest = {
     readonly derived: readonly DerivedText[];
 };
 
-/** Each text in order, as derived.mask answers one: where any holds masked material or a name in clear, the core refuses the type. */
-export type TypeMaskAnswer = { readonly derived: DerivedMaskAnswer['derived'] };
+/**
+ * Each text in order, as derived.mask answers one: where any holds masked material or a name in clear, the core refuses the type; and what
+ * was read so, by where its words stand, TYPE_READINGS_MOST at the most.
+ */
+export type TypeMaskAnswer = { readonly derived: DerivedMaskAnswer['derived']; readonly read: readonly TypeReading[] };
 
 /** What binds a completion to the request it serves: the question's continuation (ph `answer`) and the masked question it bound (`qd`). */
 export type DerivedRequest = { readonly continuation: string; readonly question: string };
@@ -1492,9 +1496,10 @@ export function isDerivedMaskAnswer(body: unknown): body is DerivedMaskAnswer {
         && isValues(body.values)
         && isCount(body.epoch) && isText(body.maskedBy) && provenance(body.provenance) && isCount(body.redactedLarge);
 }
-/** A type's masking: its texts alone, each as a derived text's answer. */
+/** A type's masking: its texts, each as a derived text's answer, and what was read in them. */
 export function isTypeMaskAnswer(body: unknown): body is TypeMaskAnswer {
-    return isRecord(body) && holdsExactly(body, ['derived']) && Array.isArray(body.derived) && body.derived.every(isDerivedText);
+    return isRecord(body) && holdsExactly(body, ['derived', 'read']) && Array.isArray(body.derived) && body.derived.every(isDerivedText)
+        && Array.isArray(body.read) && body.read.length <= TYPE_READINGS_MOST && body.read.every(isTypeReading);
 }
 const QUESTION_ANSWER_MEMBERS = ['masked', 'anchors', 'nameKeys', 'continuation', 'epoch', 'maskedBy', 'counts', 'options', 'presentation', 'marks'];
 const OPTIONS_MEMBERS = ['spaces', 'want', 'limit', 'fields', 'writers', 'source'];
@@ -1682,6 +1687,9 @@ export * from './plan.ts';
 
 /** Where a value is off its form, as its reader says it (formFault.ts). */
 export * from './formFault.ts';
+
+/** What was read in a declared type's texts as a name or a value, by its place (typeReadings.ts). */
+export * from './typeReadings.ts';
 
 /** The identity step's calls: a slice of a project's step, an operation's classes, an erasure's rows of the archives (identity.ts). */
 export * from './identity.ts';
