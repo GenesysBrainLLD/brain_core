@@ -312,7 +312,7 @@ audited AS (
     RETURNING 1
 )
 SELECT (SELECT pg_catalog.json_agg(pg_catalog.json_build_object('briefNs', h.brief_ns, 'version', h.version, 'clusterId', h.cluster_id, 'ownerKind', h.owner_kind,
-    'ownerId', h.owner_id, 'sourceDoc', h.source_doc, 'unfinished', h.unfinished, 'documentId', h.document_id, 'replaces', h.replaces_document, 'taken', h.taken,
+    'ownerId', h.owner_id, 'sourceDoc', h.source_doc, 'documentId', h.document_id, 'replaces', h.replaces_document, 'taken', h.taken,
     'bound', h.bound) ORDER BY h.document_id) FROM held h WHERE h.taken) AS "held",
     (SELECT coalesce(pg_catalog.json_agg(pg_catalog.json_build_object('documentId', h.document_id, 'replaces', h.replaces_document) ORDER BY h.document_id), '[]'::pg_catalog.json)
         FROM held h WHERE NOT h.taken) AS "binders",

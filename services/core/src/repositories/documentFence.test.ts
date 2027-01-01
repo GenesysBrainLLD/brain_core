@@ -137,6 +137,35 @@ test('a page of a version that was over when its document was deleted, short of 
     assert.equal((await sourceRows(w, sourceDoc)).length, 1);
 });
 
+// @lesson -- red with the versions a deletion leaves short read as it locks the document (storeErasure.ts, unfinishedVersions), on a snapshot from before the page it waited behind:
+// the fence misses the version that page opened, or was late of, and its next page makes the document anew.
+test('a deletion that waits behind a page in flight fences that page\'s version too, opened by it or overtaken: its next page is refused, nothing written', WAITS, async (t) => {
+    const w = await stageWorld(s);
+    for (const [way, named] of [['opened by the page in flight', 2], ['overtaken, the page in flight late', 0]] as const) {
+        const [sourceDoc, version, before] = [`pdf_${hex(8)}`, hex(16), await receiptTicketOf(s.db)];
+        const first = await receive(s, w, { content: 'TEST Page one of the harbour book.', page: { sourceDoc, number: 1 } });
+        const page = (number: number) => ({ content: `TEST Page ${number} of the harbour book.`, page: { sourceDoc, number, version, pages: '1-3' } });
+        let commit!: () => void;
+        const held = new Promise<void>((resolve) => { commit = resolve; });
+        t.signal.addEventListener('abort', () => commit(), { once: true });
+        let received!: (answer: unknown) => void;
+        const answered = new Promise<unknown>((resolve) => { received = resolve; });
+        const receiving = s.db.transaction(async (tx) => {
+            const { answer } = await admitted({ ...s, db: tx as unknown as typeof s.db }, w, { ...page(1), ...(named === 0 ? { ticket: before } : {}) });
+            received(answer.ok ? answer.named.version : answer);
+            await held;
+        });
+        assert.equal(await Promise.race([answered, receiving]), named, way);
+        const deleting = eraseDocument(s.db, { projectId: w.projectId, documentId: first.documentId });
+        await lockWaits(t, s, 1, 'the deletion behind the page', deleting);
+        commit();
+        await receiving;
+        assert.deepEqual(await deleting, { erased: true });
+        assert.deepEqual((await admitted(s, w, page(2))).answer, REFUSED, way);
+        assert.deepEqual(await sourceRows(w, sourceDoc), [], way);
+    }
+});
+
 // @lesson -- red with no decision taken again where the row the statement read was deleted under its upsert (maskedIngest.ts, placed,
 // GB006): the upsert makes the source anew with what it decided of the deleted row, at version 2.
 test('a write whose statement read the document its deletion was taking decides again once the deletion committed: its ticket taken after the fence, it makes the source anew at version 1', WAITS, async (t) => {
