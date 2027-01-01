@@ -1466,16 +1466,26 @@ export type DocumentErasureReport = { readonly erased: boolean; readonly caller?
  */
 const DOCUMENT_ROOTS = ['documents', 'ingest_jobs', 'tier3_namespaces', 'vocabulary_counts', 'vocabulary_parts', 'identity_steps', 'document_fences', 'document_changes'];
 
-/** What a document's deletion reads of its row under its lock: what its retirements, its walk and its upkeep name, and its source, which its fence keys. */
+/**
+ * The versions sent whole that a document's deletion leaves short of their last page, by their ids: the one open on it, as its locked row has it; those over, whose receipts
+ * stay incomplete; and those no later page of which is taken (core.overtaken_versions). With the document go the receipts that say so, and a page of one that came after would
+ * make the source anew as a version whose first pages are gone. One SQL in another, so that the row's columns are named with their table inside the sub-selects.
+ */
+const unfinishedVersions = sql<string[]>`${sql`ARRAY(SELECT v.id FROM (SELECT ${documents.openVersion} AS id
+        UNION SELECT r.version_id FROM core.document_receipts AS r WHERE r.project_id = ${documents.projectId} AND r.document_id = ${documents.documentId} AND NOT r.complete
+        UNION SELECT o.version_id FROM core.overtaken_versions AS o WHERE o.project_id = ${documents.projectId} AND o.document_id = ${documents.documentId}) AS v
+    WHERE v.id IS NOT NULL ORDER BY v.id)`}`;
+
+/** What a document's deletion reads of its row under its lock: what its retirements, its walk and its upkeep name, and its source, which its fence keys, with its versions' ids. */
 export const SOURCE_COLUMNS = {
     briefNs: documents.briefNs, version: documents.version, clusterId: documents.clusterId, ownerKind: documents.ownerKind, ownerId: documents.ownerId,
-    sourceDoc: documents.sourceDoc, openVersion: documents.openVersion,
+    sourceDoc: documents.sourceDoc, unfinished: unfinishedVersions.as('unfinished'),
 };
 
 /** A document's source as its deletion read it, its row locked FOR UPDATE (SOURCE_COLUMNS). */
 export type SourceHeld = {
     readonly briefNs: string | null; readonly version: number; readonly clusterId: string; readonly ownerKind: string; readonly ownerId: string; readonly sourceDoc: string;
-    readonly openVersion: string | null;
+    readonly unfinished: readonly string[];
 };
 
 /** A document by its project and its id, and, where an administrator asks, the Space it must be in and the session's proof. */
@@ -1549,9 +1559,9 @@ export async function deleteSource(tx: Transaction, projectId: string, held: rea
     await tx.execute(sql`WITH fence AS (
     INSERT INTO core.document_fences AS f (project_id, cluster_id, source_key, ticket, open_versions)
     SELECT ${projectId}, h.cluster_id, core.document_fence_key(h.owner_kind, h.owner_id, h.source_doc), pg_catalog.nextval('core.receipt_tickets'::pg_catalog.regclass),
-        pg_catalog.array_remove(ARRAY[h.open_version], NULL)
+        ARRAY(SELECT pg_catalog.jsonb_array_elements_text(h.unfinished::pg_catalog.jsonb))
     FROM ROWS FROM (${column((d) => d.clusterId)}, ${column((d) => d.ownerKind)}, ${column((d) => d.ownerId)}, ${column((d) => d.sourceDoc)},
-        ${column((d) => d.openVersion)}) AS h(cluster_id, owner_kind, owner_id, source_doc, open_version)
+        ${column((d) => JSON.stringify(d.unfinished))}) AS h(cluster_id, owner_kind, owner_id, source_doc, unfinished)
     ON CONFLICT (project_id, cluster_id, source_key)
         DO UPDATE SET ticket = GREATEST(f.ticket, excluded.ticket), open_versions = f.open_versions || excluded.open_versions
     RETURNING f.ticket
@@ -1842,7 +1852,7 @@ audited AS (
     RETURNING 1
 )
 SELECT (SELECT pg_catalog.json_build_object('briefNs', h.brief_ns, 'version', h.version, 'clusterId', h.cluster_id, 'ownerKind', h.owner_kind,
-    'ownerId', h.owner_id, 'sourceDoc', h.source_doc, 'openVersion', h.open_version, 'documentId', h.document_id, 'replaces', h.replaces_document, 'taken', h.taken,
+    'ownerId', h.owner_id, 'sourceDoc', h.source_doc, 'unfinished', h.unfinished, 'documentId', h.document_id, 'replaces', h.replaces_document, 'taken', h.taken,
     'bound', h.bound) FROM held h WHERE h.taken) AS "held",
     (SELECT coalesce(pg_catalog.json_agg(pg_catalog.json_build_object('documentId', h.document_id, 'replaces', h.replaces_document) ORDER BY h.document_id), '[]'::pg_catalog.json)
         FROM held h WHERE NOT h.taken) AS "binders"`);
