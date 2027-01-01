@@ -1550,7 +1550,7 @@ export async function deleteSource(tx: Transaction, projectId: string, held: rea
     SELECT ${projectId}, h.cluster_id, core.document_fence_key(h.owner_kind, h.owner_id, h.source_doc), pg_catalog.nextval('core.receipt_tickets'::pg_catalog.regclass),
         ARRAY(SELECT pg_catalog.jsonb_array_elements_text(h.unfinished::pg_catalog.jsonb))
     FROM ROWS FROM (${column((d) => d.clusterId)}, ${column((d) => d.ownerKind)}, ${column((d) => d.ownerId)}, ${column((d) => d.sourceDoc)},
-        ${column((d) => JSON.stringify(taken.unfinished.get(d.documentId) ?? []))}) AS h(cluster_id, owner_kind, owner_id, source_doc, unfinished)
+        ${column((d) => JSON.stringify(taken.unfinished.get(d.documentId)!))}) AS h(cluster_id, owner_kind, owner_id, source_doc, unfinished)
     ON CONFLICT (project_id, cluster_id, source_key)
         DO UPDATE SET ticket = GREATEST(f.ticket, excluded.ticket), open_versions = f.open_versions || excluded.open_versions
     RETURNING f.ticket

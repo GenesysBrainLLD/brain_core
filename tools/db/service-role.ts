@@ -22,7 +22,7 @@ import { sourceFingerprint } from '../../services/core/src/ingest/document/finge
 import { RECORDS_CALLER } from '../../services/core/src/ingest/document/records.ts';
 import { recordMemoryId } from '../../services/core/src/ingest/document/stageThree.ts';
 import {
-    RECORD_BATCH, STAGE_ENDS, VERSION_INCOMPLETE, endHeldPastHorizon, endStageUnwritten, finishFirstStage, finishStagePages, readStageLaterSource, readStageOneSource,
+    BRIEF_AFTER_MS, RECORD_BATCH, STAGE_ENDS, VERSION_INCOMPLETE, endHeldPastHorizon, endStageUnwritten, finishFirstStage, finishStagePages, readStageLaterSource, readStageOneSource,
     runStage, stagedJob, type DerivedWriteToSave, type HeldPage, type StageJob,
     type StageLaterSource, type StageOneSource, type StageTransaction, type StoredPassage,
 } from '../../services/core/src/repositories/documentStages.ts';
@@ -2224,8 +2224,8 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
         ? { text: `${personOf(n)} | 900\n${personOf(n)} | 1800`, cells: [[personOf(n), '900'], [personOf(n), '1800']] }
         : { text: `${personOf(n)} leased the flat.`, cells: [] });
     /** A page of the stages' document received by the route's statement: the operation `n` at the minute `minute`, masked under `mark`. */
-    const received = async (n: number, minute: number, mark: number, page: { readonly pageNumber: number; readonly version: { readonly id: string; readonly pages: string } | null },
-        publish = false): Promise<void> => {
+    const received = async (n: number, minute: number, mark: number,
+        page: { readonly pageNumber: number; readonly version: { readonly id: string; readonly pages: string } | null; readonly follows?: boolean }, publish = false): Promise<void> => {
         const named = await enqueueMaskedIngest(db, { writing: { speaker: 'person', source: 'document', host: null },
             jobId: JOB(n), projectId: PROJECT, clusterId: SPACE, memoryId: n.toString(16).padStart(32, '0'), actor: { kind: 'subject', subject: SUBJECT, logoutOrder: 0 },
             idempotencyKeyDigest: n.toString(16).padStart(64, '0'), projectIncarnationId: await incarnation(),
@@ -2331,7 +2331,8 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
                 refused: [],
             }, moved.dropped);
             await stage.retireNamespaces(gone.namespaces);
-            for (const nextJob of next) await stage.enqueueNext(nextJob, undefined, gone.keyed, { follows: false, replaced: plan.read.version });
+            const follows = plan.taken.some((page) => page.version === job.version && page.follows);
+            for (const nextJob of next) await stage.enqueueNext(nextJob, undefined, gone.keyed, { follows, replaced: plan.read.version });
             return { written: plan.rows.length };
         };
     // The document's first stages, versions 1 and 2, both claimed and read while the document has no version, the second committed
@@ -2515,15 +2516,16 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
         );
     });
     // A new version replacing the one a reader sees, and the stages that write nothing. Version 3's first stage replaces the version
-    // before whole and retires the namespaces no row names any more; version 4's enqueues its next stage; version 5's one page, held at
-    // its receipt and masked before an erasure committed since, is refused with no transition (finishStagePages). Version 3's second stage,
-    // read last: its version is no longer the row's, and its job ends with nothing written, under the write gate (endStageUnwritten).
+    // before whole and retires the namespaces no row names any more; version 4's enqueues its next stage for later, its page's sender
+    // having said that others follow it; version 5's one page, held at its receipt and masked before an erasure committed since, is
+    // refused with no transition (finishStagePages). Version 3's second stage, read last: its version is no longer the row's, and its job
+    // ends with nothing written, under the write gate (endStageUnwritten).
     await run(STEP.stageReplaced, async () => {
         const documentId = await stageDocument();
         if (documentId === undefined) return 'no document of the stages was received';
         const mark = await stageMark();
         await received(0x606, 11, mark, { pageNumber: 2, version: null });
-        await received(0x607, 12, mark, { pageNumber: 3, version: null });
+        await received(0x607, 12, mark, { pageNumber: 3, version: null, follows: true });
         await received(0x608, 13, mark, { pageNumber: 1, version: null });
         // Version 4's page bound to a memory gone since its write, as a write that escaped its deletion's settling is (storeErasure.ts, bindingsSettled):
         // its first stage binds none, and its job names it no more, its reason kept.
@@ -2569,6 +2571,8 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
             (SELECT count(*) FROM core.passages p WHERE p.project_id = d.project_id AND p.document_id = d.document_id)::int AS passages
             FROM core.documents d WHERE d.project_id = ${PROJECT} AND d.document_id = ${documentId}`);
         const ends = await jobEnds([JOB(0x606), JOB(0x607), JOB(0x608), lateJob.jobId, fifth.jobId]);
+        const [brief] = await db.execute<{ due: number }>(sql`SELECT (EXTRACT(EPOCH FROM available_at) * 1000)::float8 AS due FROM core.ingest_jobs
+            WHERE job_id = ${stageJobOf(documentId, 4, 2).jobId}`);
         const [named] = await db.execute<{ document: string | null; job: string | null; because: string | null }>(sql`SELECT
             (SELECT d.replaces_document FROM core.documents d WHERE d.project_id = ${PROJECT} AND d.document_id = ${documentId}) AS document,
             j.replaces_document AS job, j.replaces_because AS because FROM core.ingest_jobs j WHERE j.job_id = ${JOB(0x607)}`);
@@ -2590,6 +2594,8 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
             summary.entries.includes(PAGE_ENTRY) && !summary.entries.includes(BRIEF_ENTRY) && !summary.entries.includes(RECORD_ENTRY) ? undefined
                 : `the writer's view's summary reads ${JSON.stringify(summary)}, where it holds the pages' entry and none of the brief's and the record's the replacement took`,
             outcomes.join() === 'committed,committed' && ended ? undefined : `versions 3 and 4 came to ${outcomes.join()}, and version 5's end ${ended ? 'was' : 'was not'} written`,
+            brief?.due === stageAt(41).getTime() + BRIEF_AFTER_MS ? undefined
+                : `version 4's brief is due ${brief === undefined ? 'never' : brief.due - stageAt(41).getTime()} ms after its first stage, where its page said that others follow it`,
             quiet.ok && documentsPast === 1 && horizonEnds === said([[JOB(0x609), 'failed', VERSION_INCOMPLETE]]) ? undefined
                 : `the page past its horizon came to ${horizonEnds}, ${documentsPast} document(s) found, where it ends failed, version_incomplete`,
             names?.kept.join() === masked(0x605).namespace ? undefined
