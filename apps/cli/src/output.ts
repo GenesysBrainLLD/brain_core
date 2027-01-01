@@ -368,13 +368,13 @@ export const isRefusal = (thrown: unknown): thrown is GenesysBrainError | Refusa
 /**
  * The next step of a refusal, by its cause: what was given here, given again as `given` says, the door's own words; any other, the one
  * the SDK gives it, the core's refusals' among them (stepSaid). Never the operation's, which its help and gb describe say. `written`, of a write that
- * may have been made: said where the SDK says what its error holds, or after the core's own step; of a line that is another write, in the
- * place of that step, which has the same one asked again.
+ * may have been made: said where the SDK says what its error holds, or after the core's own step; of a line that is another write, alone, since
+ * any other step has the same one asked again.
  */
 export function stepOf(error: GenesysBrainError, given: string, written: Written | null = null): string | null {
+    if (written?.again === false) return written.said;
     const step = error.status === null && OF_WHAT_WAS_GIVEN.has(error.code) ? given : stepSaid(error);
-    if (written === null) return step;
-    return saidInstead(step, CLIENT_STEPS.written_under, written.said) ?? (written.again && step !== null ? `${step} ${written.said}` : written.said);
+    return written === null ? step : saidInstead(step, CLIENT_STEPS.written_under, written.said) ?? (step === null ? written.said : `${step} ${written.said}`);
 }
 
 /**
