@@ -320,8 +320,9 @@ function compose(source: StageOneSource, version: number, typeMaps: ReadonlyMap<
     const superseded = source.held.filter((page) => !decided.has(page.jobId)).map((page) => page.jobId);
     const ending = new Set([...superseded, ...anotherList]);
     const writers = new Map<string, { readonly writer: PageWriter; readonly takes: boolean }>();
-    // An edition it holds to stands by each of its pages, one that a page sent alone since takes the place of among them: its writer refused refuses the edition.
-    const holding = writes.filter((page) => page.version === ground || page.version === shape?.version);
+    // An edition it holds to stands by its pages, one that a page sent alone since takes the place of among them: its writer refused refuses the edition, or, of one
+    // closed short, that page. One refused already is asked of no more, or the stage would read again without end.
+    const holding = writes.filter((page) => (page.version === ground || page.version === shape?.version) && refusalOf(page) === null);
     for (const held of [...taken, ...holding]) writers.set(writerKey(held.writer), { writer: held.writer, takes: true });
     for (const held of source.held) if (ending.has(held.jobId) && !writers.has(writerKey(held.writer))) writers.set(writerKey(held.writer), { writer: held.writer, takes: false });
     const publication: Plan['publication'] = asked.size === 0 ? { asks: 'none' } : asked.size === 1 ? { asks: 'one', published: asked.has(true) } : { asks: 'two' };

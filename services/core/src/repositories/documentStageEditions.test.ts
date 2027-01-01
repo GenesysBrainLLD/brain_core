@@ -216,22 +216,28 @@ test('@lesson a page sent alone that does not stand, over an edition that does, 
 });
 
 // @lesson -- red with the key of a page that another has taken the place of held to nothing at the commit (compose, `holding`): the edition it refuses is written all
-// the same, that page aside; or, closed short, holds its list where none of its pages stands, and page five of the edition before goes.
-test('@lesson an edition, one page of which was sent again alone and is of a key that has ended, its own stage not run: it is refused whole by the stage of the page alone, as any other', WAITS, async () => {
-    for (const short of [false, true]) {
+// the same, but for that page; and with a page refused already asked of again there: the stage reads again until its bound, and its attempt fails.
+test('@lesson an edition, one page of which was sent again alone and is of a key that has ended, its own stage not run: it is refused by the stage of the page alone, whole, or, closed short, that page', WAITS, async () => {
+    const kept = [...of('The page alone', 1), ...of('The edition before', 2, 3, 4, 5)];
+    for (const { say, had, pagesRefused, pages } of [
+        { say: 'sent whole', had: 3, pagesRefused: 3, pages: kept },
+        { say: 'closed short, none of it left', had: 1, pagesRefused: 1, pages: kept },
+        { say: 'closed short, another page of it standing', had: 2, pagesRefused: 1, pages: [...of('The page alone', 1), ...of('The edition refused', 2), ...of('The edition before', 3)] },
+    ]) {
         const w = await stageWorld(s);
         const key = await stageKey(s, w), faulty = await anotherKey(w, key);
         const document = sends(w, key);
         const before = await document.edition(5, 'The edition before');
         const [first] = await claimed(s, [stageJob(before[0]!, 1)]);
         assert.equal((await stageOf(w, first!)).kind, 'committed', 'the control: the edition before committed');
-        const sent = await document.edition(3, 'The edition refused', { 1: { key: faulty } }, {}, short ? 1 : 3);
-        const alone = await document.alone(1, 'The page alone', {}, short ? sent.id : undefined);
+        const sent = await document.edition(3, 'The edition refused', { 1: { key: faulty } }, {}, had);
+        const alone = await document.alone(1, 'The page alone', {}, had < 3 ? sent.id : undefined);
         await keyRevoked(s, faulty);
-        const [job] = await claimed(s, [stageJob(alone, 1), ...(short ? [] : [stageJob(sent[0]!, 1)]), stageJob(before[0]!, 2)]);
-        assert.deepEqual(await stageOf(w, job!), { kind: 'committed', written: 5, pagesRefused: short ? 1 : 3 });
-        assert.deepEqual((await readOf(alone)).pages, [...of('The page alone', 1), ...of('The edition before', 2, 3, 4, 5)], short ? 'closed short' : 'sent whole');
-        assert.deepEqual(await Promise.all(sent.map(async ({ jobId }) => (await jobOf(jobId)).outcome)), sent.map(() => ({ reason: 'credential_revoked' })));
+        const [job] = await claimed(s, [stageJob(alone, 1), ...(had < 3 ? [] : [stageJob(sent[0]!, 1)]), stageJob(before[0]!, 2)]);
+        assert.deepEqual(await stageOf(w, job!), { kind: 'committed', written: pages.length, pagesRefused }, say);
+        assert.deepEqual((await readOf(alone)).pages, pages, say);
+        const ends = await Promise.all(sent.map(async ({ jobId }) => (await jobOf(jobId)).outcome as { reason?: string }));
+        assert.deepEqual(ends.map(({ reason }) => reason), sent.map((_, i) => (i < pagesRefused ? 'credential_revoked' : undefined)), say);
     }
 });
 
