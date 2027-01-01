@@ -2,7 +2,7 @@
 // finds the words, which are often none -- a common word a model takes for a name. It says where they stand and what they were read as, never
 // the words: the core holds the text, and no refusal and no line says them (packages/surface/src/heldWords.ts). Pure functions.
 
-import { TIER12_TYPES, TIER3_TYPES } from '../../gbtag/src/index.ts';
+import { TIER12_TYPES, TIER3_TYPES } from '../../gbtag/src/grammar.ts';
 
 /** What words are read as: a name's or a value's type, a card, or a tag, a stretch that the text itself writes in a tag's form. */
 export const READ_AS = Object.freeze([...TIER12_TYPES, ...TIER3_TYPES, 'CARD', 'TAG'] as const);
