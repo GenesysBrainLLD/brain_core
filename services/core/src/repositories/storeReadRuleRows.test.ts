@@ -65,7 +65,10 @@ export const WRITINGS = ['document', 'said', null] as const;
 /** What a version a reader sees is: one of its two sources, which a version always holds (documents_provenance_chk); a record of no document none. */
 const DOCUMENT_WRITINGS = ['document', 'said'] as const;
 
-/** Every document's id, once, and every record's address: the reads below ask for them all. */
+/**
+ * Every document's id, once, and every record's address: the reads below ask for them all. The ids are in the order the database sorts them
+ * in: the scan of an index sorts its list each time it starts, once a document in a nested loop, and one in order costs it a single pass.
+ */
 export let DOCUMENT_IDS: string[] = [];
 export const RECORDS: Array<{ clusterId: string; memoryId: string }> = [];
 export let documentCount = 0;
@@ -99,6 +102,14 @@ function spelled(ids: 'hex' | 'slash' | 'decimal', n: number, prefix: string): s
     return ids === 'hex' ? `${prefix}${hex}` : `${prefix}${hex.slice(0, 16)}/${hex.slice(16)}`;
 }
 
+/** The rows of the location `at` in columns that list every location's, one location's after another's, as many each. */
+function ofLocation(columns: Readonly<Record<string, Array<string | null>>>, at: number): Record<string, Array<string | null>> {
+    return Object.fromEntries(Object.entries(columns).map(([name, rows]) => {
+        const each = rows.length / LOCATIONS.length;
+        return [name, rows.slice(at * each, (at + 1) * each)];
+    }));
+}
+
 /** Namespaces, each a write's with its dictionary of one piece, in its row's project and Space. */
 export async function namespaces(tx: postgres.TransactionSql, projects: readonly string[], clusters: readonly string[], ns: readonly string[]) {
     await tx`
@@ -107,6 +118,17 @@ export async function namespaces(tx: postgres.TransactionSql, projects: readonly
     await tx`
         INSERT INTO core.family_tier3_dictionaries (project_id, ns, piece, piece_count, cluster_id, memory_id, ciphertext)
         SELECT p, n, 1, 1, c, ${WRITE_FAMILY}, ${PIECE} FROM unnest(${projects}::text[], ${clusters}::text[], ${ns}::text[]) AS t(p, c, n)`;
+}
+
+/**
+ * The tables these rows fill brought to rest, vacuumed and analyzed: after every writing, here and in a suite that writes more, so that a
+ * visit of autovacuum's, whenever it comes, finds nothing to do and turns no read's plan. On no statistics, or on those of a part of the
+ * rows, the planner expects one row where a reader has hundreds and reads another table again for each; and while the last entries of a
+ * tag's index wait to be merged, it takes that index for a dearer one than it is.
+ */
+export async function settled(): Promise<void> {
+    await s.sql`VACUUM (ANALYZE) core.documents, core.passages, core.table_lines, core.written_as_one, core.memories, core.record_participants, core.record_vectors,
+                    core.tier3_namespaces, core.family_tier3_dictionaries`;
 }
 
 before(async () => {
@@ -147,16 +169,18 @@ before(async () => {
         }
     }
     documentCount = doc.id.length;
-    DOCUMENT_IDS = [...new Set(doc.id as string[])];
     // Each document's page's write and its brief's, each a namespace with its dictionary in the document's Space.
     doc.pageNs = doc.id.map((_, i) => nsOf(1, i));
     doc.briefNs = doc.id.map((_, i) => nsOf(2, i));
     doc.id.forEach((_, i) => NS_OF_DOCUMENT.set(documentKey({ projectId: doc.project[i]!, clusterId: doc.cluster[i]!, documentId: doc.id[i]! }), [doc.pageNs![i]!, doc.briefNs![i]!]));
-    // Every document's second stage in one transaction, its rows written after the transitions, as a stage writes its own
+    // Every document's second stage, its rows written after the transitions, as a stage writes its own
     // (core.written_in_a_transition): its passages, which name its page's write, and its brief, which names its own. Its version's
     // ticket its receipt's, as its first stage commits it (documentStages.ts), so that the lines' read orders them by their receipts.
-    await s.sql.begin(async (tx) => {
-        await namespaces(tx, [...doc.project, ...doc.project] as string[], [...doc.cluster, ...doc.cluster] as string[], [...doc.pageNs!, ...doc.briefNs!] as string[]);
+    // A transaction a location: for each row written, the commit reads the list of the documents its transaction moved, whole, so that one
+    // transaction of them all would take a time that grows with their square, where a stage's moves one document.
+    for (const at of LOCATIONS.keys()) await s.sql.begin(async (tx) => {
+        const d = ofLocation(doc, at);
+        await namespaces(tx, [...d.project, ...d.project] as string[], [...d.cluster, ...d.cluster] as string[], [...d.pageNs!, ...d.briefNs!] as string[]);
         await tx`
             INSERT INTO core.documents (project_id, cluster_id, document_id, owner_kind, owner_id, source_doc, received_version, version, stage,
                                         source_fingerprint, erasure_mark, space_publication, brief, brief_ns, brief_residue, source, version_at, received_ticket,
@@ -164,8 +188,11 @@ before(async () => {
             SELECT p, c, d, ok, o, sd, 1, 1, 2, ${FINGERPRINT}, '{1,2,0}', pu::jsonb, '{"title": "A brief"}', b,
                    '{"unread": 0, "dropped": 0, "tooLong": 0, "bare": 0, "cut": 0, "said": 0}', w, now(), tk, tk, 'person'
             FROM (SELECT u.*, pg_catalog.nextval('core.receipt_tickets'::pg_catalog.regclass) AS tk
-                  FROM unnest(${doc.project}::text[], ${doc.cluster}::text[], ${doc.id}::text[], ${doc.ownerKind}::text[], ${doc.owner}::text[],
-                              ${doc.source}::text[], ${doc.publication}::text[], ${doc.briefNs}::text[], ${doc.writing}::text[]) AS u(p, c, d, ok, o, sd, pu, b, w)) AS t`;
+                  FROM unnest(${d.project}::text[], ${d.cluster}::text[], ${d.id}::text[], ${d.ownerKind}::text[], ${d.owner}::text[],
+                              ${d.source}::text[], ${d.publication}::text[], ${d.briefNs}::text[], ${d.writing}::text[]) AS u(p, c, d, ok, o, sd, pu, b, w)) AS t`;
+        // Analyzed as soon as there are some: a session keeps the plan it first makes of a key's check, and for a few documents of no
+        // statistics that plan reads a project's one by one.
+        if (at === 0) await tx`ANALYZE core.documents`;
         // Each document's rows, a statement a row of it, last first: the passages, the lines of its two tables -- two of table 1, one of
         // table 2, so that the line orders a table's lines and the table orders line 2 of table 1 before line 1 of table 2 --, the forms.
         for (const ordinal of ORDINALS) {
@@ -174,19 +201,19 @@ before(async () => {
                 SELECT p, d, 1, ${ordinal}::int, 1, ${PASSAGE_TEXT}, true, ARRAY[${NAMED}::text, ${KIN}::text],
                        ${tx.json([{ key: NAME_KEY, anchor: NAMED, component: 'surname' }, { key: NAME_KEY, anchor: KIN, component: 'first' }])},
                        pg_catalog.md5(p || '/' || c), n
-                FROM unnest(${doc.project}::text[], ${doc.id}::text[], ${doc.cluster}::text[], ${doc.pageNs}::text[]) AS t(p, d, c, n)`;
+                FROM unnest(${d.project}::text[], ${d.id}::text[], ${d.cluster}::text[], ${d.pageNs}::text[]) AS t(p, d, c, n)`;
         }
         for (const [tableNo, lineNo] of LINES) {
             await tx`
                 INSERT INTO core.table_lines (project_id, document_id, table_no, line_no, page, ordinal, cells)
                 SELECT p, d, ${tableNo}::int, ${lineNo}::int, 1, ${tableNo}::int, ARRAY['Quill', 'Wren']::text[]
-                FROM unnest(${doc.project}::text[], ${doc.id}::text[]) AS t(p, d)`;
+                FROM unnest(${d.project}::text[], ${d.id}::text[]) AS t(p, d)`;
         }
         for (const pair of PAIRS) {
             await tx`
                 INSERT INTO core.written_as_one (project_id, document_id, version, long_form, short_form)
                 SELECT p, d, 1, ${pair.long}, ${pair.short}
-                FROM unnest(${doc.project}::text[], ${doc.id}::text[]) AS t(p, d)`;
+                FROM unnest(${d.project}::text[], ${d.id}::text[]) AS t(p, d)`;
         }
     });
     // Records: every location, owner, lifecycle and publication, twice, two records of one write; a record's id counted at its location,
@@ -235,11 +262,12 @@ before(async () => {
     // Of a type of each project's catalog, each naming its participants, of one unit and one year, a vector where its location has one.
     const event = BASE_VOCABULARY.find((type) => type.typeName === 'event')!;
     await s.db.insert(recordTypes).values([...new Set(LOCATIONS.map(([projectId]) => projectId))].map((projectId) => ({ ...event, projectId })));
-    // Every document's third stage in one transaction, its records and their participants written after the transitions (core.written_in_a_transition).
-    await s.sql.begin(async (tx) => {
+    // Every document's third stage, its records and their participants written after the transitions, a transaction a location as above.
+    for (const at of LOCATIONS.keys()) await s.sql.begin(async (tx) => {
+        const [d, r] = [ofLocation(doc, at), ofLocation(rec, at)];
         await tx`UPDATE core.documents SET stage = 3, erasure_mark = '{1,3,0}', records_mark = 0, coverage = '{}'::jsonb,
                      records_residue = '{"sections": 1, "unread": 0, "saturated": 0, "beyondBound": 0, "refused": 0, "tooLong": 0, "dropped": 0, "typesAtBound": 0, "typesRefused": {}}'::jsonb
-                 WHERE document_id = ANY(${DOCUMENT_IDS}::text[])`;
+                 WHERE project_id = ${LOCATIONS[at]![0]} AND document_id = ANY(${d.id}::text[])`;
         await tx`
             INSERT INTO core.memories (project_id, cluster_id, memory_id, owner_kind, owner_id, memory_type, deleted_at,
                                        deletion_claim, space_publication, type_version, type_id, tags, unit_key, event_period, event_period_label, tier3_ns, source,
@@ -247,15 +275,15 @@ before(async () => {
             SELECT p, c, i, ok, o, 'event', d, cl, pu::jsonb, 1, (SELECT t.type_id FROM core.record_types AS t WHERE t.project_id = p AND t.type_name = 'event'),
                    ${PARTICIPANTS.map(([participant]) => participant).sort()}::text[], ${UNIT}::text::jsonb,
                    '[2023-01-01,2023-12-31]', 'the year', n, w, doc, 1, ${FINGERPRINT}, 1, 0
-            FROM unnest(${rec.project}::text[], ${rec.cluster}::text[], ${rec.id}::text[], ${rec.ownerKind}::text[],
-                        ${rec.owner}::text[], ${rec.deleted}::timestamptz[], ${rec.claim}::text[], ${rec.publication}::text[], ${rec.ns}::text[], ${rec.writing}::text[],
-                        ${rec.document}::text[])
+            FROM unnest(${r.project}::text[], ${r.cluster}::text[], ${r.id}::text[], ${r.ownerKind}::text[],
+                        ${r.owner}::text[], ${r.deleted}::timestamptz[], ${r.claim}::text[], ${r.publication}::text[], ${r.ns}::text[], ${r.writing}::text[],
+                        ${r.document}::text[])
                  AS t(p, c, i, ok, o, d, cl, pu, n, w, doc)`;
         for (const [participant, ordinal] of PARTICIPANTS) {
             await tx`
                 INSERT INTO core.record_participants (project_id, cluster_id, memory_id, ordinal, participant, role)
                 SELECT p, c, i, ${ordinal}::int, ${participant}, 'party'
-                FROM unnest(${rec.project}::text[], ${rec.cluster}::text[], ${rec.id}::text[]) AS t(p, c, i)`;
+                FROM unnest(${r.project}::text[], ${r.cluster}::text[], ${r.id}::text[]) AS t(p, c, i)`;
         }
     });
     // Each record's row in its Space's partition of the vectors, its vector where its location has one.
@@ -263,10 +291,7 @@ before(async () => {
         INSERT INTO core.record_vectors (space_key, project_id, cluster_id, memory_id, embedding, embedding_model)
         SELECT md5(p || '/' || c), p, c, i, v::extensions.vector, CASE WHEN v IS NULL THEN NULL ELSE ${EMBEDDING_SPACE_STAMP} END
         FROM unnest(${rec.project}::text[], ${rec.cluster}::text[], ${rec.id}::text[], ${rec.vector}::text[]) AS t(p, c, i, v)`;
-    // The stores analyzed, as autovacuum leaves a table its writer filled: with none of their statistics the planner may join a record's
-    // participant rows to the records by the Space's index alone, the read rule tested on every record of the Space for each row, past
-    // the statement's timeout: a plan this lesson does not hold.
-    await s.sql`ANALYZE core.documents, core.passages, core.table_lines, core.written_as_one, core.memories, core.record_participants`;
+    await settled();
     // What the reads are held to: the kernel's facts of each document and record, as the reads derive them, read off the tables; and
     // every stored row of each store in the order its read states, the project last, where a read reads one.
     FACTS = {
@@ -303,6 +328,7 @@ before(async () => {
             SELECT project_id AS "projectId", cluster_id AS "clusterId", memory_id AS "memoryId" FROM core.memories ORDER BY cluster_id, memory_id, project_id`)
             .map((r) => ({ key: recordKey(r), parent: recordKey(r) })),
     };
+    DOCUMENT_IDS = [...new Set(STORED.documents.map(({ key }) => (JSON.parse(key) as string[])[2]!))];
     WITH_A_VECTOR = new Set((await s.sql<Row[]>`
         SELECT project_id AS "projectId", cluster_id AS "clusterId", memory_id AS "memoryId" FROM core.record_vectors WHERE embedding IS NOT NULL`).map(recordKey));
 });
