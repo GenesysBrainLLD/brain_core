@@ -226,6 +226,17 @@ const forgotten = (ctx: Context, path: string, held: number): void => {
     }
 };
 
+/** Whether `make` left a plan of the document for a run again of its line: one that cannot be kept is said, and the document's id is then the file's to hold. */
+const plannedAgain = (ctx: Context, path: string, make: () => boolean): boolean => {
+    try {
+        return make();
+    } catch (error) {
+        printDiagnostic(ctx.io.streams)`gb: ${planPlace(path)} is not kept for a run again, ${failureSaid(error)}`;
+        printStepOf(ctx.io.streams, error);
+        return false;
+    }
+};
+
 /**
  * The memory id of a write a program names by its Idempotency-Key and no memory id: a retry in a second run sends the same sealed bytes,
  * or the core refuses the key as reused, so the id is an HMAC of the key and the content under this machine's secret (store.ts,
@@ -412,9 +423,9 @@ export const ingest: Handler<IngestPrepared> = {
                     usage(`the document's plan was made ${whole ? 'without --whole, and each of its pages is sent alone: run it as it was made, without --whole'
                         : 'with --whole, and its pages are one version: run it as it was made, with --whole'}`);
                 }
-                // A page waits for the last of its version under the key that sent it: one whose key has ended by then is refused, and a reader keeps the
-                // edition before's in its place. So a version goes with one key from its first page to its last, and one that another key of the app
-                // began is begun again, under the same document's id; its plan read back, for another run may have put its own there since.
+                // A page waits for the last of its version under the key that sent it: one whose key has ended by then is refused, and its version whole with
+                // it. So a version goes with one key from its first page to its last, and one that another key of the app began is begun again, under the
+                // same document's id; its plan read back, for another run may have put its own there since.
                 let again = false;
                 while (plan.key !== key) {
                     writeStateFile(path, signed(secret, path, minted(plan.sourceDoc)), unwritable(planPlace(path)));
@@ -424,7 +435,7 @@ export const ingest: Handler<IngestPrepared> = {
                     again = true;
                 }
                 if (again) {
-                    printDiagnostic(ctx.io.streams)`gb: sending ${plan.sourceDoc} again from its first page, as a newer version: another key of ${writer} began this one, and a page whose key ends before the last page comes is not read`;
+                    printDiagnostic(ctx.io.streams)`gb: sending ${plan.sourceDoc} again from its first page, as a newer version: another key of ${writer} began this one, and a version is refused whole where the key of a page ends before its last page comes`;
                 } else if (earlier) {
                     // Whose plan: the writer is the credential's word, so a GB_APP of another app resumes that app's plan, said here. With no stop it
                     // is a run's that was killed, or one made anew for pages that had gone under other names: what holds of both is said.
@@ -496,7 +507,13 @@ export const ingest: Handler<IngestPrepared> = {
             }
             printResult(ctx.io.streams, ctx.format, done);
             sayChosen(ctx, run);
-            return wait === 'none' ? EXIT.ok : followPages(ctx, run.client, projectId, done, wait === 'version');
+            // Of a document refused whole this line, run again, sends its next version: the file names the document, or a plan made anew holds its id.
+            const sameLine = (): boolean => named !== undefined || plannedAgain(ctx, path, () => {
+                const next = documentPlan(path, minted(plan.sourceDoc), pages, named, secret);
+                closeSync(next.held);
+                return next.plan.sourceDoc === plan.sourceDoc;
+            });
+            return wait === 'none' ? EXIT.ok : followPages(ctx, run.client, projectId, done, wait === 'version', sameLine);
         }
         if (input.idempotencyKey !== undefined && input.memoryId === undefined) {
             input.memoryId = memoryIdFor(machineSecret(ctx), {

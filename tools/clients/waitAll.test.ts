@@ -189,10 +189,11 @@ test('@lesson a document\'s pages are followed to the end of the last taken page
     assert.deepEqual([whole.status, whole.asked, whole.err], [0, Array(4).fill(EVERY), [goOn, end]]);
     const one = await following(t, reads([1, written()], [2, refused], [3, written(ended(2), ended(3))]), follow(true));
     assert.deepEqual([one.status, one.err], [2, [otherwise(2), again, end]]);
-    // Sent whole, the same pages are to be sent whole again: page by page, those its file no longer has would stay.
-    const together = await following(t, reads([1, refused], [2, refused], [3, refused]), follow(false, { id: '0'.repeat(32), pages: '1-3' }));
+    // Sent whole, to a core of 1.0.x, which writes the pages that stand: to be sent whole again, for page by page those its file no longer has would stay.
+    const version = { id: '0'.repeat(32), pages: '1-3' };
+    const together = await following(t, reads([1, written()], [2, refused], [3, written(ended(2), ended(3))]), follow(true, version));
     const wholeAgain = `gb: next step: put right what its outcome names, then send the document again with --whole, and "sourceDoc": "${sourceDoc}" in its file, or its pages are a new document's.`;
-    assert.deepEqual([together.status, together.err], [0, [otherwise(1), otherwise(2), otherwise(3), wholeAgain]]);
+    assert.deepEqual([together.status, together.err], [2, [otherwise(2), wholeAgain, end]]);
     const last = await following(t, reads([1, written()], [2, refused], [3, written(ended(2, { failure: 'TEST' }, 'failed'))]), follow(true));
     assert.deepEqual([last.status, last.err], [1, [otherwise(2), again, 'gb: its brief ended failed (TEST): no later stage follows', again]], 'the last stage\'s own end first');
     // The last page refused: the one before it was the last taken, and its version's stages are the document's.
@@ -220,6 +221,38 @@ test('@lesson a document\'s pages are followed to the end of the last taken page
     // A wait that ends otherwise than by a job not shown to it (documentKeys.test.ts) is refused as it was, with the step of its own refusal.
     const interrupted = refusedHere('interrupted', 'none', 'TEST');
     assert.equal((await following(t, [page(1, written()), interrupted], follow(true))).status, interrupted);
+});
+
+// @lesson -- red with a version refused whole said a page at a time, or told by --wait's exit status (apps/cli/src/commands/jobs.ts, followPages): forty pages are
+// forty lines, and none says that the edition is refused; with its reasons said again and again, or the page at fault not said; with the line to run that
+// sends another document (sayRefusedWhole, `sameLine`); and with a page that stands, or a version overtaken, said refused whole.
+test('@lesson a document sent whole and refused whole is said once: why, that nothing of it is written, and the line to run again; --wait ends 0, and --wait-all as the core refused it', async (t) => {
+    const sourceDoc = `pdf_${'0'.repeat(16)}`;
+    const pages = [1, 2, 3].map((number) => ({ number, jobId: `job_TEST_${number}` }));
+    const version = { id: '0'.repeat(32), pages: '1-3' };
+    const ends = (...outcomes: readonly object[]) => outcomes.map((outcome, i) => ({ jobId: pages[i]!.jobId, state: 'refused', outcome, laterStages: [] as Stages }) as unknown as Job);
+    const follow = (all: boolean, sameLine: () => boolean): Follow => (ctx, client) => followPages(ctx, client, 'prj_TEST', { sourceDoc, version, pages }, all, sameLine);
+    const said = (why: string) => `gb: the document was refused whole (${why}): none of its 3 pages is written, and a reader has of it what was there before`;
+    const sameAgain = 'run this line again: it sends the whole file as a newer version of the document.';
+    const erased = ends(...Array(3).fill({ reason: 'masked_before_an_erasure' }));
+    for (const all of [false, true]) {
+        const once = await following(t, erased, follow(all, () => true));
+        assert.deepEqual([once.status, once.err], [all ? 2 : 0, [said('masked_before_an_erasure'), `gb: next step: ${sameAgain}`]]);
+    }
+    const revoked = await following(t, ends({ reason: 'masked_before_a_veto' }, { reason: 'credential_revoked' }, { reason: 'masked_before_a_veto' }), follow(true, () => true));
+    assert.deepEqual(revoked.err, [said('masked_before_a_veto, credential_revoked'), `gb: next step: put right what its outcome names, then ${sameAgain}`]);
+    const inBody = await following(t, ends({ reason: 'invalid_request', paths: [] }, { reason: 'invalid_request', paths: ['/content'] }, { reason: 'invalid_request', paths: [] }), follow(true, () => true));
+    assert.deepEqual(inBody.err, [said('invalid_request: page 2'), `gb: next step: put right what its outcome names, then ${sameAgain}`]);
+    // Where this line would send another document, the file is to name this one.
+    const another = await following(t, erased, follow(false, () => false));
+    assert.deepEqual(another.err, [said('masked_before_an_erasure'), `gb: next step: send the document again with --whole, and "sourceDoc": "${sourceDoc}" in its file, or its pages are a new document's.`]);
+    // A version that a newer one overtook: a page of it refused for its key, the others of no version; and one that failed, no page of it refused.
+    const overtaken = { jobId: ID, state: 'succeeded', outcome: { written: 0, unchanged: 'older_version' }, laterStages: [] as Stages } as unknown as Job;
+    const asked: string[] = [];
+    const passed = await following(t, [overtaken, ends({ reason: 'credential_revoked' })[0]!, overtaken], follow(false, () => { asked.push('the line'); return true; }));
+    assert.match(passed.err[0]!, /^gb: page 2's job job_TEST_1 ended refused \(credential_revoked\)/u);
+    const failed = await following(t, Array(3).fill({ jobId: ID, state: 'failed', outcome: { failure: 'TEST' }, laterStages: [] as Stages }) as Job[], follow(true, () => { asked.push('the line'); return true; }));
+    assert.deepEqual([failed.status, failed.err.length, asked], [1, 4, []], 'each page\'s own end, and no plan made again');
 });
 
 // ------------------------------------------------------------------------------------------------------------- through the core

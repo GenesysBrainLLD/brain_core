@@ -234,6 +234,36 @@ test('@lesson --whole goes with --document alone: beside a text, a file or recor
     }
 });
 
+// @lesson -- red with the plan forgotten once the document is sent, whatever became of it (apps/cli/src/commands/memories.ts, sameLine): the same line, run again, made
+// a new document of a file that names none, beside the one refused; and red with a plan that holds the pages' old names: each page's answer its first job's.
+test('@lesson a document sent whole and refused whole, a person erased from its project as it came: the line says so, a reader has what was there before, and the same line, run again, sends the whole file as its next version', async (t) => {
+    const s = await setting(t);
+    const { world, as, projectId } = s;
+    const worker = await world.worker(t);
+    for (const named of [true, false]) {
+        // The first page is masked and received, and the project's mark moves before the second: an erasure committed since.
+        const file = fileOf(s, PAGES, named ? DOCUMENT : undefined);
+        const before = named ? ok<WholeDone>(await world.gb([...LINE, fileOf(s, [...PAGES, 'The edition before had a fourth page.'], DOCUMENT), '--whole', '--wait'], as), 'the edition before') : null;
+        if (before !== null) assert.deepEqual(await read(world, projectId), { version: 1, pages: [1, 2, 3, 4] });
+        const moved = atMasking(world, world.calls.mask + 2, () => void world.h.scratch.sql`UPDATE core.erasure_marks SET mark = mark + 1 WHERE project_id = ${projectId}`.execute());
+        const refused = await world.gb([...LINE, file, '--whole', '--wait-all'], as);
+        moved();
+        assert.equal(refused.status, 2, refused.stdout + refused.stderr);
+        const { sourceDoc } = JSON.parse(refused.stdout) as WholeDone;
+        assert.deepEqual(linesOf(refused).filter((line) => line.includes('refused') || line.includes('next step')), [
+            'gb: the document was refused whole (masked_before_an_erasure): none of its 3 pages is written, and a reader has of it what was there before',
+            'gb: next step: run this line again: it sends the whole file as a newer version of the document.',
+        ]);
+        if (before !== null) assert.deepEqual(await read(world, projectId), { version: 1, pages: [1, 2, 3, 4] }, 'the edition before, whole');
+        assert.equal(documentsKept(world).filter((name) => name.endsWith('.json')).length, named ? 0 : 1, 'a plan kept where the file names no document');
+        const again = ok<WholeDone>(await world.gb([...LINE, file, '--whole', '--wait-all'], as), 'the same line again');
+        assert.equal(again.sourceDoc, sourceDoc, 'the same document');
+        assert.deepEqual(await read(world, projectId, sourceDoc), { version: named ? 3 : 2, pages: [1, 2, 3] }, 'its next version, whole');
+        assert.deepEqual(documentsKept(world).filter((name) => name.endsWith('.json')), [], 'and no plan left');
+    }
+    await worker.settled();
+});
+
 // @lesson -- red with a document's pages sent alone whatever its line asks (apps/cli/src/commands/memories.ts): each is a version of its own, and its wait
 // ends with the last one's stages, those of the others begun for nothing.
 test('@lesson --wait and --wait-all follow a document sent whole as they follow one sent page by page: to the end of its version\'s first stage, and of its last, one version with each stage once', async (t) => {

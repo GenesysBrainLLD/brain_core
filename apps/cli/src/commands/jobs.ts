@@ -5,7 +5,8 @@
 // stderr BY WHAT THE JOB SAYS AND NO MORE: a write whose job has succeeded may have been deleted, withheld or overtaken since, and whether it is
 // found nobody asked. The stdout holds the job, once in JSON, at each state it is seen in in NDJSON. How the last stage ended is the exit status
 // of `--wait-all`; `--wait` exits 0 whatever the job's end, which the job says. A core of 1.0.x refuses the list that names the later stages:
-// `--wait-all` says so, and waits as `--wait`.
+// `--wait-all` says so, and waits as `--wait`. A document sent whole whose every page ended otherwise than written, one of them refused, was
+// REFUSED WHOLE: said once, with its reasons and the line that sends the file again, not once a page; a core of 1.0.x writes the others.
 
 import { JOB_FIELDS } from '../../../../packages/masker-wire/src/index.ts';
 import { GenesysBrainError, refusedHere, type GenesysBrain, type Job } from '../../../../packages/sdk/src/index.ts';
@@ -141,6 +142,23 @@ const documentAgain = ({ sourceDoc, version }: Sent): string => `send the docume
 /** What whoever wrote does where a write, or a stage of its version, ended otherwise than written. */
 const sayAgain = (ctx: Context, again: string): void => printDiagnostic(ctx.io.streams)`gb: next step: put right what its outcome names, then ${whole(again)}.`;
 
+/** The refusals that a page sent again is past by itself: the masking it then goes through is after the erasure, the veto or the profile that refused it. */
+const PAST_BY_SENDING = new Set(['masked_before_an_erasure', 'masked_before_a_veto', 'masked_under_a_weaker_profile']);
+
+/**
+ * That a document sent whole was refused whole, by the jobs of its pages, `ends`: the reasons, each once, in the pages' order; that what a reader has of
+ * it is as it was; and the line that sends the file again, this one where `sameLine`, which makes it send the same document, could.
+ */
+function sayRefusedWhole(ctx: Context, sent: Sent, ends: readonly Job[], sameLine: () => boolean): void {
+    const say = printDiagnostic(ctx.io.streams);
+    const refusals = ends.filter((job) => job.state === 'refused');
+    const reasons = [...new Set(refusals.map((job) => String((job.outcome as { readonly reason?: unknown } | undefined)?.reason ?? 'refused')))];
+    const inBody = sent.pages.filter((_, i) => ((ends[i]!.outcome as { readonly paths?: readonly unknown[] } | undefined)?.paths?.length ?? 0) > 0).map(({ number }) => number);
+    say`gb: the document was refused whole (${reasons.join(', ')}${inBody.length === 0 ? '' : `: page ${inBody.join(', ')}`}): none of its ${sent.pages.length} pages is written, and a reader has of it what was there before`;
+    const first = reasons.every((reason) => PAST_BY_SENDING.has(reason)) ? '' : 'put right what its outcome names, then ';
+    say`gb: next step: ${whole(`${first}${sameLine() ? 'run this line again: it sends the whole file as a newer version of the document' : documentAgain(sent)}`)}.`;
+}
+
 /** That the job of `whose` write ended otherwise than written: nothing of a state this release does not know, which whoever followed the job said. */
 function sayEnded(ctx: Context, { jobId, state, outcome }: Job, whose: string): void {
     if (FINISHED.has(state)) printDiagnostic(ctx.io.streams)`gb: ${whose}'s job ${jobId} ended ${state}${reasonOf(outcome)}: nothing of it is written, and no later stage follows it`;
@@ -233,21 +251,33 @@ function notFollowed(error: unknown, { sourceDoc, pages }: Sent, number: number,
  * A document's pages followed: each page's job to its end, one that ended otherwise said by its number; then, by the last page that was taken,
  * whose version holds every page taken before it, that the document's later stages may go on, or, where `all`, those stages to their end. A
  * version before it ends as the next one takes its place, and a page that changed nothing is in none; of pages sent whole any one is of the
- * version of them all. The exit status is 0, or, where `all`, the last stage's, and where that is 0 the first page's that ended otherwise.
+ * version of them all, and a version refused whole is said once (sayRefusedWhole), `sameLine` asked then alone. The exit status is 0, or, where
+ * `all`, the last stage's, and where that is 0 the first page's that ended otherwise.
  */
-export async function followPages(ctx: Context, client: GenesysBrain, projectId: string, sent: Sent, all: boolean): Promise<number> {
+export async function followPages(ctx: Context, client: GenesysBrain, projectId: string, sent: Sent, all: boolean, sameLine: () => boolean = () => false): Promise<number> {
     const reader = readerOfAll(ctx, client, projectId, undefined);
     let taken: Job | null = null;
     let status: number = EXIT.ok;
+    const ends: Job[] = [];
+    const sayEnd = (at: number): void => {
+        if (ends[at]!.state !== 'succeeded') sayEnded(ctx, ends[at]!, `page ${sent.pages[at]!.number}`);
+    };
     for (const { number, jobId } of sent.pages) {
         const job = await (all ? reader.follow(jobId) : followJob(ctx, client, projectId, jobId, undefined)).catch((error: unknown) => { throw notFollowed(error, sent, number, jobId); });
+        ends.push(job);
+        // A page of a document sent whole says nothing by itself while the others are not known.
+        if (sent.version === null) sayEnd(ends.length - 1);
         if (job.state === 'succeeded') {
             if (taken === null || unchangedBy(job.outcome) === null) taken = job;
-            continue;
+        } else if (status === EXIT.ok) {
+            status = statusOf(job.state);
         }
-        sayEnded(ctx, job, `page ${number}`);
-        if (status === EXIT.ok) status = statusOf(job.state);
     }
+    if (sent.version !== null && taken === null && ends.some((job) => job.state === 'refused')) {
+        sayRefusedWhole(ctx, sent, ends, sameLine);
+        return all ? status : EXIT.ok;
+    }
+    if (sent.version !== null) for (const at of ends.keys()) sayEnd(at);
     if (status !== EXIT.ok) sayAgain(ctx, documentAgain(sent));
     if (!all) {
         if (taken !== null) sayLaterStagesGoOn(ctx, taken);
