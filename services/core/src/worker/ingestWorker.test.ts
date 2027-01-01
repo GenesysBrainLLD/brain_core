@@ -1909,9 +1909,9 @@ test('@lesson the pages of one sending have one brief, due as the last one\'s ve
     assert.deepEqual((await briefOf(last)).outcome, { written: 1 });
 });
 
-// @lesson -- red with any term of what a next version's commit ends taken out (documentStages.ts, enqueueNext, brief_ended): a brief under way was ended beneath its attempt, its lease
-// left on a finished row; one put back after a provider's answer, or due already, was ended before the claim that every other brief of a version gone is ended by.
-test('@lesson the next page\'s commit ends a brief that waited for it and no other: one under way, put back after a failure or a refusal, or due, is left to its own attempt', WAITS, async (t) => {
+// @lesson -- red with the brief's state, its attempts or its deferrals not asked by a next version's commit (documentStages.ts, enqueueNext, brief_ended): a brief under way was ended
+// beneath its attempt, its lease left on a finished row; one put back after a provider's answer was ended before the claim that every other brief of a version gone is ended by.
+test('@lesson the next page\'s commit ends a brief that waited for it and no other: one under way, or put back after a failure or a refusal, is left to its own attempt', WAITS, async (t) => {
     await emptyQueue();
     const p = await project();
     const w = await briefWorker(t);
@@ -1929,14 +1929,25 @@ test('@lesson the next page\'s commit ends a brief that waited for it and no oth
         const { state, attempts, deferrals, outcome } = await briefOf(first);
         assert.deepEqual({ state, attempts, deferrals, outcome }, { ...left, outcome: null }, what);
     }
-    // One due by the clock of the next version's commit, which no claim has taken: this worker's attempt ends it, and tells it.
+});
+
+// @lesson -- red with a brief already due ended by a next version's commit (documentStages.ts, enqueueNext, brief_ended, the instant not asked): with every place taken the briefs of
+// pages of which nothing is said were ended with no attempt, and no line of the worker's.
+test('@lesson a brief that is due and waits for a place is no brief that waits for a next page: of pages of which nothing is said, each one\'s ends by its own attempt, the newest\'s alone asking the model', WAITS, async (t) => {
+    await emptyQueue();
+    const p = await project();
+    const w = await briefWorker(t, { concurrency: 1 });
     const sourceDoc = `pdf_${'a5'.repeat(8)}`;
-    const due = aPage(p, 4828, sourceDoc, 1, true);
-    const { jobId } = await committedAt(t, w, due, 0);
-    await s.sql`UPDATE core.ingest_jobs SET available_at = ${new Date(T0).toISOString()}::timestamptz WHERE job_id = ${jobId}`;
-    await enqueueIngestJob(s.db, aPage(p, 4829, sourceDoc, 2, false), new Date(T0 - 1));
-    await until(t, () => w.endings.some((ended) => ended.jobId === jobId), 'its own attempt ended');
-    assert.equal((await briefOf(due)).state, 'succeeded');
+    const [first, second] = [aPage(p, 4828, sourceDoc, 1, false), aPage(p, 4829, sourceDoc, 2, false)];
+    // One place: the second page's first stage, due before the first one's brief, commits while that brief waits for the place.
+    await s.db.transaction(async (tx) => {
+        await enqueueIngestJob(tx, first, new Date(T0 - 2));
+        await enqueueIngestJob(tx, second, new Date(T0 - 1));
+    });
+    await until(t, async () => (await stagesOf(second)).length === 3 && (await briefOf(second)).state === 'succeeded' && (await briefOf(first)).state === 'succeeded', 'both briefs ended');
+    const { jobId: brief, ...ended } = await briefOf(first);
+    assert.deepEqual(ended, { state: 'succeeded', attempts: 1, deferrals: 0, at: 0, waited: false, outcome: { written: 0, unchanged: 'older_version' } });
+    assert.deepEqual([w.endings.filter((one) => one.jobId === brief).map((one) => one.state), w.briefs()], [['succeeded'], 1], 'its own attempt, told; one call');
 });
 
 // @lesson -- red with the word of any page read as its version's (stageOne.ts, follows, the version compared): a last page whose version committed before that of the page before
