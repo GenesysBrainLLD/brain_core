@@ -833,11 +833,11 @@ one open; one that names a version when none is open is admitted. No page of a v
 version closes the open one.
 
 **A version that is over**, closed in any of these ways short of its last page, takes no page: each page of it that comes after is
-overtaken, as above, its 202 naming version 0, so that none completes it and no reader gets it in part. So a client reads the `version` of
-each page's answer, above all after a resumption: 0, for a version's page, says that nobody reads what was sent of the version, and the
-edition is sent again from its first page as a newer one, `whole` with no `version` given. `ingestDocument` goes on to the last page, and
-gives back each page's `version`. What is open and what is over is decided from the admissions, and from the pages held for the version,
-never from what a first stage came to.
+overtaken, as above, its 202 naming version 0, so that the pages left never complete it without the first ones. So a client reads the
+`version` of each page's answer, above all after a resumption: 0, for a version's page, says that nobody reads that edition whole, and it is
+sent again from its first page as a newer one, `whole` with no `version` given. `ingestDocument` goes on to the last page, and gives back
+each page's `version`. What is open and what is over is decided from the admissions, and from the pages of the version that wait for the
+others -- held, or refused within the day, for their sender goes on --, never from what a first stage came to.
 
 What the core holds of the document, once the first stages of the versions received have run:
 - **The moment of the change is the commit of the version's first stage**, not a page's 202, which admits the page alone, its job `queued`
@@ -847,7 +847,10 @@ What the core holds of the document, once the first stages of the versions recei
   a reader sees holds it; and no page outside the list. Until that commit a reader reads the version before whole, and from it the new
   version whole; its brief and its records follow, each in a stage of its own, the brief of a page that others follow once they have come
   ([the data](../data.md#the-stages)). A page refused at the stage keeps its page as the version before held it, and a version refused, or a
-  stage failed for good, leaves the document as it was.
+  stage failed for good, leaves the document as it was. Each page is held to the key that sent it until that stage: where the pages of one
+  version went with two keys, and the first has ended, its pages are refused, `credential_revoked`. So a version goes with one key, and one
+  that another key goes on with is sent again from its first page, as a newer one; a person's pages are the person's, whichever session
+  sends them.
 - **An empty page** stores nothing, and retires the earlier version's same page, its job succeeding with `written` 0. No model's
   extraction decides whether a page is written: the first stage writes its passages and their vectors, and the brief and the records a
   model extracts follow. A page's job that wrote nothing says why in `unchanged`, `older_version` or `another_list` (above); the third

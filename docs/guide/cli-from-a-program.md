@@ -376,23 +376,26 @@ under `gb --admin`, whose session mints no edge credential. No `gbe_` is minted 
 - **A document's pages** (`gb memories ingest --document <file>`). They are sent by a plan the CLI keeps in its state folder before the
   first page, bound to the writer -- a session's person, a key's app --: the same writer runs it again after a refusal, a signal or a kill,
   signed in again or under a key's heir, and each page is written once, none known admitted sent again. Where the pages that had gone would
-  not be read, a run sends every page of the file again, and `nextStep` says so first: after `version_open`, and where their version has
-  ended (below). A plan that does not hold together, that another hand edited -- the plan holds a MAC, under the machine's secret, of all it
-  holds -- or that holds a member the CLI does not know, a later release's, is refused before any page (`document_plan_invalid`, exit 1),
-  and a run ends 0 only when every page was taken: whether they were published, their jobs say. A run's end touches its own plan alone.
-  `--publish` publishes the document, every page asking it; `--speaker` and `--source` declare who spoke its pages and what they are, every
-  page alike; `--whole` sends them as one version. The plan holds these choices, and a run that asks another than its plan's is refused
-  before any page, exit 2.
+  not be read, a run sends every page of the file again: after `version_open` and where their version has ended, as `nextStep` said, and
+  where another key had begun it (below). A plan that does not hold together, that another hand edited -- the plan holds a MAC, under the
+  machine's secret, of all it holds -- or that holds a member the CLI does not know, a later release's, is refused before any page
+  (`document_plan_invalid`, exit 1), and a run ends 0 only when every page was taken: whether they were published, their jobs say. A run's
+  end touches its own plan alone. `--publish` publishes the document, every page asking it; `--speaker` and `--source` declare who spoke its
+  pages and what they are, every page alike; `--whole` sends them as one version. The plan holds these choices, and a run that asks another
+  than its plan's is refused before any page, exit 2.
 - **Which way to send a document.** With `--whole` its pages are one version, which takes the place of the whole document: a reader reads
   the version before until all of the new one is written, and then the pages that the file does not have are gone. Without it each page is a
   version of its own, read once it is written, and the pages past the end of a shorter file stay. So a program sends with `--whole` a
   document that it has whole, and without it pages that come over time. It keeps the `sourceDoc` that the first ingest printed, and puts it
   beside `pages` in the file of each later edition: without it the pages are a new document's, and nothing gives it back later.
-- **A version left open.** A run with `--whole` that is cut short may leave its version open, and the same line completes it: its stderr
-  says how many pages are confirmed, unless the run was killed. Until it is whole, a page of the document sent alone is refused,
-  `version_open`, exit 1, and `nextStep` is the line to run. A newer version of the document ends the open one, and so does a week with no
-  new page. A run that goes on with a version that has ended stops at the first page that the core takes into none, `document_incomplete`,
-  exit 1, with nothing sent after it, and the same line, run once more, sends every page as the newest version.
+- **A version left open.** A run with `--whole` that is cut short may leave its version open, and the same line completes it, with the same
+  key or for the same person: its stderr says how many pages are confirmed, unless the run was killed. With another key of the app the line
+  sends every page again, as a newer version, and says so: each page waits for the last under the key that sent it, and would be refused if
+  that one had ended. Until the version is whole, a page of the document sent alone is refused, `version_open`, exit 1, and `nextStep` is
+  the line to run. A newer version of the document ends the open one, and so does a week with no new page. A run that goes on with a version
+  that has ended, or whose document was deleted since, stops at the first page that nobody will read, `document_incomplete`, exit 1, with
+  nothing sent after it, and the same line, run once more, sends every page as the newest version. A core of 1.0.x does not say that a
+  version has ended: with one, a run that goes on after a week, or beside a newer version, ends 0 all the same.
 - **A typed write** (`gb memories ingest --type <typ_…@version> --records <file>`, `-` for the standard input). It names a declared version
   of the catalog by its id and number, as `gb types list` gives them, and carries records alone, a JSON list of objects of the type's
   fields. [Agents working together](agents-together.md) says how the masker holds them to the type.

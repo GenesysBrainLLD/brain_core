@@ -697,12 +697,16 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   before its last page has come ([The memory](memory.md#how-a-document-enters)). The pages past the end of a shorter edition stay in the
   document.
 - **Pages sent alone each ask the model for a brief where their sender does not say that others follow** ([What it is and how it
-  works](how-it-works.md#the-ingest-a-write-then-three-stages)): a program that sends them by calls of its own, without `pagesFollow`, or
-  by a client of 1.0.x. Each is paid for, though the next page's version takes its place.
+  works](how-it-works.md#the-ingest-a-write-then-three-stages)): a program that sends them by calls of its own, without `pagesFollow`, or by
+  a client of 1.0.x. A brief once begun is paid for, though the next page's version takes its place.
 - **A document sent whole fails where a week passes with no new page of it, its version still incomplete**: the pages that had come end
   failed. A page sent after that, or once a newer edition has come, is masked and taken into no version, its `version` 0: `gb` stops there,
   while the SDKs' `ingestDocument` goes on to its last page and gives each one's `version` back. Send the document again from its first
   page, by its `sourceDoc` and `whole`, without `resume`.
+- **A page of a document sent whole may be refused as the version is written, and a reader then gets the edition before's in its place**,
+  beside the other pages of the new one. Every page waits for the last, and one is refused where the key that sent it has ended by then, or
+  where, since it was masked, a person was erased, a veto came or the masking profile began to mask more. Its job says so, `refused`, and
+  why: send the edition whole again. Where another key goes on with a document, `gb` sends every page again by itself, and the SDKs do not.
 - **While the model provider's quota is spent, a write's job waits**: it goes back to the queue without counting the attempt, and comes
   back after the wait the provider names, a second at least; where the provider names none, it waits 5, 10, 20 and 40 minutes, then an
   hour at a time. A job whose wait would end more than a week after its first wait ends failed, `wait_past_horizon`, with `until`, the date

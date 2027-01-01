@@ -404,18 +404,20 @@ The other tools answer masked, even asked in clear.
   Idempotency-Key. Given `whole: true` (`whole=True`), the pages given are one version of the document, which takes the place of the one
   before it once every page of it has come and its first stage has written them: that stage retires the writer's pages its list leaves out.
   So a document that you have whole is sent whole, with all its pages, at each edition. Without `whole`, each page is sent alone, supersedes
-  its own page alone, and becomes a version of its own, read once it is written: so are sent pages that come over time, and an update of some
-  pages alone. The document's brief is asked for once, after the last page of the call ([How it
+  its own page alone, and becomes a version of its own, read once it is written: so are sent pages that come over time, and an update of
+  some pages alone. The document's brief is asked for once, after the last page of the call ([How it
   works](how-it-works.md#the-ingest-a-write-then-three-stages)). Where other calls send the pages that follow, give `pagesFollow: true`
-  (`pages_follow=True`) to each but the last, or each asks for a brief of its own; it is given only without `whole`. Either way keep the
-  `sourceDoc` answered: the next edition is sent under it, and nothing gives it back later.
+  (`pages_follow=True`) to each but the last, a resumption too, since a stop does not hold it, or each asks for a brief of its own; it is
+  given only without `whole`. Either way keep the `sourceDoc` answered: the next edition is sent under it, and nothing gives it back later.
   Where a page stops it -- a refusal that lasts, or its attempts spent --, the refusal's `document` says where, and given back as `resume`
   the pages admitted are not sent again. A stop the SDKs hand back holds whole numbers; one written by hand with a page `2.0` is refused by
   the Python SDK as no whole number and taken by the TypeScript SDK as page 2.
   **Look at each page's `version`, above all after a resumption.** 0 says that the page was taken into no version: a newer edition of the
-  document had come, or, of pages sent whole, a week had passed with no new one. `ingestDocument` goes on to the last page all the same, with
-  no refusal. Of a document sent whole, nobody then reads what was sent: send it again from its first page, under its `sourceDoc`, with
-  `whole` and no `resume`.
+  document had come, or, of pages sent whole, theirs had ended, by a week with no new one, by an erasure of those that had come or by a page
+  sent alone. `ingestDocument` goes on to the last page all the same, with no refusal. Nobody then reads that edition whole: send it again
+  from its first page, under its `sourceDoc`, with `whole` and no `resume`. Do the same where another key would go on with a document sent
+  whole: its pages wait for the last under the key that sent them, and where that key has ended, a reader gets the edition before's in their
+  place.
   A page sent alone while a version of the document is open is refused, `409 version_open`, naming that version in `openVersion`. Given
   back as `closes` (`closes=` in Python), with the pages sent alone, the first page closes that version with the pages it holds, and is
   admitted. `closes` is given only with pages sent alone, never with `whole` or a `version`. A page that names another version than the

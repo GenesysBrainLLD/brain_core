@@ -279,7 +279,8 @@ export type DocumentInput = {
     readonly closes?: string | null;
     /**
      * Whether other pages of the document follow the last one given, sent by a later call: the document's brief is then asked for after the
-     * pages of the call that gives none of it. Each page before a call's last says so by itself. Only for pages sent alone; false unless given.
+     * pages of the call that gives none of it, or, where none comes, five minutes later, if the key that sent the page still holds. Each page
+     * before a call's last says so by itself. Only for pages sent alone; false unless given, in a resumption too.
      */
     readonly pagesFollow?: boolean;
     readonly maxAttempts?: number;

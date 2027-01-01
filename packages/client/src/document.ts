@@ -125,7 +125,8 @@ export type DocumentIngest = {
     /**
      * Whether other pages of the document follow the last one given, sent by a later call. Each page sent alone but a call's last says that others
      * follow it (masker-wire, PAGES_FOLLOW_HEADER), and the core asks for the document's brief after the one that says nothing: with this, a call's
-     * last page says it too. Only for pages sent alone, for a version sent whole holds the list of its pages; false unless given, null as false.
+     * last page says it too, a resumption's where it is given again. Only for pages sent alone, for a version sent whole holds the list of its
+     * pages; false unless given, null as false.
      */
     readonly pagesFollow?: boolean | null;
     /**

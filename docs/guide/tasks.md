@@ -153,10 +153,11 @@ and with no `--state` all of them.
 
 ## A key rotated
 
-The key's holder rotates it once, while it lives: a new key of the same app, cones, operations and levels, which the command names
-unchanged -- its read cone without a Space gone since, whose places the answer's `readSpacesDropped` gives --, its secret to a new file.
-The old one ends at once, or `--overlap-seconds` later, a day at the most and never past its own end. A write the old key queued commits
-only while that key still holds, whatever its heir: let its jobs end, or give the overlap their time, before it ends.
+The key's holder rotates it once, while it lives: a new key of the same app, cones, operations and levels, which the command names unchanged
+-- its read cone without a Space gone since, whose places the answer's `readSpacesDropped` gives --, its secret to a new file. The old one
+ends at once, or `--overlap-seconds` later, a day at the most and never past its own end. A write the old key queued commits only while that
+key still holds, whatever its heir: let its jobs end, or give the overlap their time, before it ends. The pages of a document sent whole
+wait for the last one: send it before the old key ends, or `gb`, run again with the new one, sends every page again.
 
 ```sh
 gb --admin keys create --replaces <writer's keyId> --app <writer's appId> --spaces <shared spaceId> --operations ingest,search \
