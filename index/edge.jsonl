@@ -531,7 +531,7 @@
 {"from_module":"packages/masker-wire/src/tools.ts","to_module":"packages/masker-wire/src/completion.ts","kind":"import"}
 {"from_module":"packages/masker-wire/src/tools.ts","to_module":"packages/masker-wire/src/edge.ts","kind":"import"}
 {"from_module":"packages/masker-wire/src/tools.ts","to_module":"packages/seal/src/formats.ts","kind":"import"}
-{"from_module":"packages/masker-wire/src/typeReadings.ts","to_module":"packages/gbtag/src/index.ts","kind":"import"}
+{"from_module":"packages/masker-wire/src/typeReadings.ts","to_module":"packages/gbtag/src/grammar.ts","kind":"import"}
 {"from_module":"packages/model-client/src/client.test.ts","to_module":"packages/model-client/src/client.ts","kind":"import"}
 {"from_module":"packages/model-client/src/client.test.ts","to_module":"packages/model-client/src/outcomes.ts","kind":"import"}
 {"from_module":"packages/model-client/src/client.test.ts","to_module":"packages/model-client/src/settings.ts","kind":"import"}
