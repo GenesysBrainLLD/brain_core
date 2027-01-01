@@ -208,20 +208,21 @@ test('@lesson `gb` says of a key whose making had no answer one step: to look fo
     assert.deepEqual([refused.code, refused.nextStep], ['app_not_found', PROBLEMS.app_not_found.nextStep]);
 });
 
-/** What befalls a write's command once its first answer is lost and its next try finds the kept session ended: what the front meets then, and the answers it loses. */
-type Then = { readonly meets?: (request: { readonly method: string; readonly path: string }, stop: () => void) => ReturnType<CuttingFront['meets']>; readonly loses?: (request: { readonly method: string; readonly path: string }) => boolean };
+/** What befalls a write's command once its first answer is lost and its next try finds the kept session ended: how many answers more are lost, none unless it is said, and what the front meets then. */
+type Then = { readonly loses?: number; readonly meets: (request: { readonly method: string; readonly path: string }, stop: () => void) => ReturnType<CuttingFront['meets']> };
 
 /** A write under `gb --admin` whose first answer is lost and whose next try finds the kept session ended, and what ends the command `then`. */
-async function endedAfterItsLoss({ world, tool, gb }: Kept, line: readonly string[], isWrite: (request: { readonly method: string; readonly path: string }) => boolean, then: Then): Promise<CliRun> {
+async function endedAfterItsLoss({ world, tool, gb }: Kept, line: readonly string[], isWrite: (request: { readonly method: string; readonly path: string }) => boolean, { loses = 0, meets }: Then): Promise<CliRun> {
     const front = await cuttingFront(world.connect);
     await through(world, gb, front);
     ok(await gb(['--admin', 'projects', 'list']), 'the session kept');
     const run = world.start(['--admin', ...line], { env: tool.env });
     let sent = 0;
-    front.cuts = (request) => isWrite(request) && (sent === 1 || (sent > 2 && then.loses?.(request) === true));
+    front.cuts = (request) => isWrite(request) && (sent === 1 || (sent > 2 && sent <= 2 + loses));
     front.meets = (request) => {
         if (isWrite(request)) sent += 1;
-        return isWrite(request) && sent === 2 ? 'unauthorized' : sent >= 2 ? then.meets?.(request, () => { run.child.kill('SIGINT'); }) ?? null : null;
+        if (isWrite(request) && sent === 2) return 'unauthorized';
+        return sent < 2 || (isWrite(request) && sent <= 2 + loses) ? null : meets(request, () => { run.child.kill('SIGINT'); });
     };
     run.child.stdin!.end();
     const ended = await run.done;
@@ -231,9 +232,9 @@ async function endedAfterItsLoss({ world, tool, gb }: Kept, line: readonly strin
 }
 
 // @lesson -- red with the refusal of the sign-in, or of the call made again after it, said as it came (apps/cli/src/againClient.ts): a try before had
-// made the thing, and the person was told neither that it may be there nor the key that makes the line that same creation. Red too with a signal
-// that stops the sign-in told as a failure that no write was behind, and with the same words said twice of a call whose own answer was lost again.
-test('@lesson a creation whose answer was lost, and whose next try finds the kept session ended, is said to be perhaps made, under its key, once, whatever ends the command then -- the sign-in the core does not answer, or a signal stops, or the call refused or its answer lost again once signed in --; the line given again with it is that one; of a deletion, which takes no key, that it may be made', async (t) => {
+// made the thing, and the person was told neither that it may be there nor the key that makes the line that same creation. Red too with the same
+// words said twice, of a call whose own answer was lost again; and with a deletion, whose refusal holds no key, taken for one that made nothing.
+test('@lesson a creation whose answer was lost, and whose next try finds the kept session ended, is said to be perhaps made, under its key, once, whatever ends the command then -- the sign-in the core does not answer, or a signal stops, or the call refused once signed in, its answer lost again before or not --; the line given again with it is that one; of a deletion, which takes no key, that it may be made', async (t) => {
     const kept = await keptWorld(t);
     const { admin, projectId } = kept;
     const apps = async () => ok<{ data: Array<{ appId: string; name: string }> }>(await admin(['apps', 'list', '--project', projectId]), 'gb apps list').data;
@@ -242,7 +243,7 @@ test('@lesson a creation whose answer was lost, and whose next try finds the kep
         ['the sign-in does not go through', { meets: ({ path }) => (path.endsWith('/sessions') ? 'unavailable' : null) }, 7, 'unavailable'],
         ['a signal stops the sign-in', { meets: async ({ path }, stop) => { if (!path.endsWith('/sessions')) return null; stop(); await new Promise((resolve) => { setTimeout(resolve, 1_000); }); return 'unavailable'; } }, 130, 'restart_login'],
         ['refused once signed in', { meets: ({ path }) => (path.endsWith('/apps') ? 'invalid_request' : null) }, 2, 'invalid_request'],
-        ['its answer lost again once signed in', { loses: creates }, 7, 'transport_failed'],
+        ['its answer lost again once signed in, then refused', { loses: 1, meets: ({ path }) => (path.endsWith('/apps') ? 'invalid_request' : null) }, 2, 'invalid_request'],
     ];
     for (const [what, then, status, code] of cases) {
         const line = ['apps', 'create', `TEST ${what}`, '--kind', 'agent', '--project', projectId];
