@@ -1446,6 +1446,9 @@ function refusalCases(): RefusalCase[] {
             ...memberOff('toolRecords', 'spaces', { path: '/spaces', code: 'payload_invalid', message: PAYLOAD_FORMS.records['/spaces']! }), cause: 'spaces_missing' },
         { name: 'a plan\'s step whose operation stands under another name', operationId: 'toolPrivate', credential: apiKey, input: { projectId: PROJECT, spaces: [SPACE_ID], steps: [{ velmorande: 'sum', values: ['1'] }] },
             expected: invalid, canary: 'velmorande', ...memberOff('toolPrivate', 'steps', { path: '/steps/0', position: 0, code: 'unrecognized_keys', message: notDeclared(0) }) },
+        { name: 'a filter by a field named in capitals, which no field is: told by its place, and by the form of a name, before any request', operationId: 'toolRecords', credential: apiKey,
+            input: { projectId: PROJECT, spaces: [SPACE_ID], type: 'agreement', where: { Velmorande: 'TEST' } }, expected: invalid, canary: 'Velmorande',
+            ...memberOff('toolRecords', 'where', { path: '/where', position: 0, code: 'unrecognized_keys', message: `${notDeclared(0)}: ${PAYLOAD_FORMS.records['/where/{}']!}` }) },
         { name: 'a mark that names one name twice', operationId: 'search', credential: apiKey, input: { projectId: PROJECT, spaces: [SPACE_ID], question: 'TEST', clear: ['velmorande', 'velmorande'] }, canary: 'velmorande',
             expected: { code: 'clear_refused', action: 'fix_request' }, ...memberOff('search', 'clear', { path: '/clear', code: 'invalid', message: PAYLOAD_FORMS.search['/clear']! }) },
         // No credential, or one of another kind or use than the operation takes; a job's fields off their closed list, which a refusal names

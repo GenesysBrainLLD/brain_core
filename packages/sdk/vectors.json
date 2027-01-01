@@ -19526,6 +19526,40 @@
    "cause": "input_off_schema"
   },
   {
+   "name": "a filter by a field named in capitals, which no field is: told by its place, and by the form of a name, before any request",
+   "operationId": "toolRecords",
+   "credential": {
+    "kind": "apiKey",
+    "bearer": "gbk_TESTTESTTESTTESTTESTTESTTESTTESTTESTTESTTES",
+    "key": "client"
+   },
+   "input": {
+    "projectId": "prj_64656d6f0000000000000000",
+    "spaces": [
+     "space_00112233aabb00112233aabb"
+    ],
+    "type": "agreement",
+    "where": {
+     "Velmorande": "TEST"
+    }
+   },
+   "expected": {
+    "code": "invalid_request",
+    "action": "fix_request"
+   },
+   "canary": "Velmorande",
+   "detail": "toolRecords's where: /where: the member at place 0, from 0, is none the object declares: a field's name, 1 to 63 lowercase letters, digits and _, a letter first; its value a text or a number a double holds",
+   "issues": [
+    {
+     "path": "/where",
+     "position": 0,
+     "code": "unrecognized_keys",
+     "message": "the member at place 0, from 0, is none the object declares: a field's name, 1 to 63 lowercase letters, digits and _, a letter first; its value a text or a number a double holds"
+    }
+   ],
+   "cause": "input_off_schema"
+  },
+  {
    "name": "a mark that names one name twice",
    "operationId": "search",
    "credential": {
