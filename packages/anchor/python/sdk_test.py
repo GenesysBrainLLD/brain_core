@@ -1444,7 +1444,7 @@ class SealedInputs(unittest.TestCase):
             with self.assertRaises(GenesysBrainError, msg=repr(value)) as raised:
                 client.tool_unit_history(project_id=PROJECT_ID, spaces=[SPACE_ID], record=value)
             self.assertEqual(raised.exception.code, "invalid_request", repr(value))
-            self.assertRegex(raised.exception.detail, r"^toolUnitHistory's record: A record's id as a reply gives it, \[its Space, its id\]", repr(value))
+            self.assertRegex(raised.exception.detail, r"^toolUnitHistory's record: A record's id as a reply gives it, a list of two: its Space, one the call names, and its id, 32 lowercase hex$", repr(value))
         self.assertEqual(recorder.sent, [], "no request sent")
         for value in ([SPACE_ID, record], (SPACE_ID, record)):
             with self.assertRaises(GenesysBrainError, msg=repr(value)) as raised:
@@ -1982,7 +1982,7 @@ class SearchAnswers(unittest.TestCase):
                 client.search(project_id=PROJECT_ID, question="What did I pay?", spaces=[SPACE_ID], consent={"mode": "clear", "model": model})
             error = raised.exception
             self.assertEqual((error.code, error.action, error.status), ("invalid_request", "fix_request", None), model)
-            self.assertEqual(error.detail, "search's consent: {mode: masked} or {mode: clear}", model)
+            self.assertEqual(error.detail, "search's consent: {mode: masked} or {mode: clear}, and no other member", model)
             self.assertEqual(error.next_step, CLIENT_STEPS["input_off_schema"], model)
             self.assertNotRegex(f"{error} {error.detail} {error.title}", "(?i)coppervale|500\\.00|model", model)
         self.assertEqual(reads, [], "no request, the certificates' read among them")

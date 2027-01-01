@@ -59,16 +59,16 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 - `gb auth rotate-key` rotates a session kept in a file too, the one `GB_CREDENTIALS` names, into a new file, `--out <path>`. No file is
   written over: the one that kept the session is left to you to delete, and its key proves the session no more.
 - **A sealed request that is off its form says where.** The core answered `envelope_invalid`, seal it again, whichever member was wrong. Its
-  `issues` name that member now, and the form that stands there, in the words the edge refuses the same request with in clear. A name of the
-  request's own, such as a field's under `where`, is said by its place, `position`, and nothing of what was sent is in the answer or in the
-  log. The SDKs refuse in the same words what they hold before they seal. Their error's `problem` holds then the issues that the client
-  found by itself: a `status` of null, as before, says that the core answered nothing.
-- **A type refused for a word says which.** `type_holds_data` gave the path of a whole text, and a common word may be read as a name, such as
-  `helpdesk` as an organization's. Each issue says now where in it the words stand and what they were read as, and of the names which one.
-  `gb types declare` prints the words themselves beside it, from what it sent: the answer and the log never hold them.
+  `issues` name that member now, and the form that stands there, as the edge says it of a request in clear; a name of the request's own, such
+  as a field's under `where`, by its place, `position`. Nothing of what was sent is in the answer or in the log. The SDKs refuse in the same
+  words what they hold before they seal. Their error's `problem` holds those issues then, and its `status`, null as before, says that the core
+  answered nothing.
+- **A type refused for a word says which.** A common word may be read as a name, such as `helpdesk` as an organization's, and
+  `type_holds_data` gave the path of the whole text. Each issue says now where in it the words stand and what they were read as, and of the
+  names which one. `gb types declare` prints the words beside it, from what it sent: the answer and the log never hold them.
 - **A program can read why a tool refused its call.** Beside `error`, its words for a model, the reply's `data` holds a `code` --
   `document_not_found`, `type_not_found`, `record_not_found`, or `invalid_request` for a call to be written otherwise -- and a `nextStep`.
-  It is an answer still, 200, and `gb tools` still exits 0: it says the refusal on the standard error too.
+  It is still an answer, 200, and `gb tools` exits 0: it says the refusal on the standard error too.
 - **Every answer names its request.** The core and the edge write `GB-Request-Id` on each, a success too, and by it whoever runs the
   installation [finds the request's line in the
   log](https://github.com/GenesysBrainLLD/brain_core/blob/main/deploy/README.md#7-what-the-processes-ask-of-the-deployment). Both SDKs give it
@@ -76,9 +76,9 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   which no request's id names, has you report what it says.
 - **A write whose answer never came can be made again as the same write.** The SDKs' refusal holds in `write` what it was sent under, given by
   the call or made by the client: its Idempotency-Key, the memory's or the message's id, the zone. Made again soon with them it is the same
-  write; much later, look first at what is there, since an ingest's key is forgotten a day after its job ends. `gb` says the flags to add to
-  the same line. An API key's secret went with the answer: `gb` says how to know that key in the list, and the line that ends it and stores
-  another in its place. A write refused before it was sent says that it was not made.
+  write; much later, look first at what is there: an ingest's key is forgotten a day after its job ends. `gb` says the flags to add to the
+  line. Of an API key, whose secret went with the answer, it says how to know it in the list, and the line that ends it and stores another in
+  its place. A write refused before it was sent says that it was not made.
 
 ### Changed
 
@@ -148,8 +148,8 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   document's stop handed back so.
 - `./tools/up` ends in one line that says what to do where it may not read a file of its folder, or the disk fills as it writes one: it
   ended in a trace. Ports it cannot read are not drawn anew, which left `gb`'s profile on the old ones. Where another run holds the folder, or
-  a killed one left its processes, it says how to tell whose they are by commands that show no process's environment: the one it gave printed
-  the database's password.
+  a killed one left its processes, it says how to tell whose they are without showing their environment: the command it gave printed the
+  database's password.
 - The command that recovers an API key its store did not take, `credential_not_stored`, keeps the name and the end the key was asked with.
 - The API's description says what is so. Of `deleteMessage`, that every later answer of the thread is retired, whether it read the turn or
   not, and of other threads those that rest on a version of the catalog that goes with it. Of the `records` tool, that a filter's value is

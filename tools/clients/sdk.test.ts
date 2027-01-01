@@ -125,7 +125,7 @@ test('@lesson an envelope\'s member off its schema is refused by its name before
     const answered = world.h.answered.length;
     await assert.rejects(agent.search({ projectId, question: 'What did I sign?', spaces: [spaceId], consent: { mode: 'clear', model: 'tessa-coppervale' } } as never), (error: unknown) =>
         error instanceof GenesysBrainError && error.code === 'invalid_request' && error.action === 'fix_request' && error.nextStep === CLIENT_STEPS.input_off_schema
-        && error.detail === "search's consent: {mode: masked} or {mode: clear}" && !/coppervale|model/.test(`${error.message} ${JSON.stringify(error)}`));
+        && error.detail === "search's consent: {mode: masked} or {mode: clear}, and no other member" && !/coppervale|model/.test(`${error.message} ${JSON.stringify(error)}`));
     assert.equal(world.h.answered.length, answered, 'no request reaches the core, the certificates\' read among them');
 });
 
