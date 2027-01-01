@@ -6,7 +6,7 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
-import { runStageOne } from '../ingest/document/stageOne.ts';
+import { runStageOne, STAGE_RESTARTS } from '../ingest/document/stageOne.ts';
 import { finishFirstStage, readStageOneSource } from './documentStages.ts';
 import { erasePerson } from './storeErasure.ts';
 import { apiKeyWorld } from './testing/apiKeyWorld.ts';
@@ -239,6 +239,24 @@ test('@lesson an edition, one page of which was sent again alone and is of a key
         const ends = await Promise.all(sent.map(async ({ jobId }) => (await jobOf(jobId)).outcome as { reason?: string }));
         assert.deepEqual(ends.map(({ reason }) => reason), sent.map((_, i) => (i < pagesRefused ? 'credential_revoked' : undefined)), say);
     }
+});
+
+// @lesson -- red with a writer refused at the commit counted among the stage's restarts (stageOne.ts, runStageOne, `refusedWriters`): of as many editions as those, each refused by a key
+// of its own, the last ends the attempt, and the page alone, which stands, fails at each.
+test('@lesson a page sent alone after as many editions as a stage has restarts, a page of each by a key that has ended: each is refused, and the page alone is written', WAITS, async () => {
+    const w = await stageWorld(s), key = await stageKey(s, w), document = sends(w, key);
+    const ended: StageKey[] = [], sent: Received[] = [];
+    for (let n = 0; n < STAGE_RESTARTS; n += 1) {
+        ended.push(await anotherKey(w, key));
+        sent.push(...await document.edition(2, `The edition ${n}`, { 2: { key: ended[n]! } }));
+    }
+    const alone = await document.alone(3, 'The page alone');
+    for (const one of ended) await keyRevoked(s, one);
+    const [job] = await claimed(s, [stageJob(alone, 1), ...sent.filter((_, i) => i % 2 === 0).map((page) => stageJob(page, 1))]);
+    assert.deepEqual(await stageOf(w, job!), { kind: 'committed', written: 1, pagesRefused: 2 * STAGE_RESTARTS });
+    assert.deepEqual((await readOf(alone)).pages, of('The page alone', 3));
+    const ends = await Promise.all(sent.map(async ({ jobId }) => (await jobOf(jobId)).outcome as { reason?: string }));
+    assert.deepEqual(ends.map(({ reason }) => reason), sent.map(() => 'credential_revoked'));
 });
 
 // @lesson -- red with a page of an edition whose own first stage is still to come ended by a later version's refusal (stageOne.ts, withItsRefusal): the edition, which

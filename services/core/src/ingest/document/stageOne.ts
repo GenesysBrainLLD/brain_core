@@ -422,9 +422,10 @@ export async function runStageOne(ports: StageOnePorts, job: StageJob): Promise<
     // three of each, or another first stage's end, where what the restarts bound may come again without end; bounded all the same
     // (documentStages.test.ts 4.).
     let moves = 0;
-    // The writers its commit refused, by writerKey, kept across its restarts: their writes refused in every composition after.
+    // The writers its commit refused, by writerKey, kept across its restarts: their writes refused in every composition after. Each gives it a restart more: under
+    // a page sent alone as many editions may be held, each of which its own writer's refusal takes away.
     const refusedWriters = new Map<string, StageRefused['reason']>();
-    for (let restart = 0; restart < STAGE_RESTARTS; restart++) {
+    for (let restart = 0; restart < STAGE_RESTARTS + refusedWriters.size; restart++) {
         const source = await readStageOneSource(ports.db, job);
         if (source === null) return endedUnwritten(ports, job, 'left');
         const { document } = source;
