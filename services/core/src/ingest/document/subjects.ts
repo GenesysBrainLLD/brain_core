@@ -163,29 +163,40 @@ export type Attributed = {
  */
 export function typedAttribution(fields: Readonly<Record<string, unknown>>, personalValues: unknown, personal: Iterable<string>): Attributed {
     const values: string[] = [];
-    const persons: string[] = [];
+    const tags: string[] = [];
     for (const text of Object.values(fields).flatMap(stringsIn)) {
-        for (const tag of parseTags(text)) (tag.kind === 'tier3' ? values : persons).push(text.slice(tag.start, tag.end));
+        for (const tag of parseTags(text)) (tag.kind === 'tier3' ? values : tags).push(text.slice(tag.start, tag.end));
     }
-    const rules = Array.isArray(personalValues) ? personalValues as ReadonlyArray<{ readonly field: string; readonly person: string }> : [];
-    return attribute({ values, persons, byType: byTypeOf(rules, fields), model: new Map(), personal: new Set(personal) });
+    return attribute({ values, tags, texts: Object.values(fields).flatMap(stringsIn), byType: byTypeOf(rulesOf(personalValues), fields), model: new Map(), personal: new Set(personal) });
+}
+
+/** Whether a value no rule gave an owner may be of `others` rather than of the row's one person: the model `said` so, or named nobody and the text says so. */
+function mayBeOf(others: ReadonlySet<string>, said: Said | undefined, value: string, texts: readonly string[]): boolean {
+    if (said !== undefined && said !== 'nobody') return said.some((tag) => others.has(tag));
+    const beside = namesBeside(value, texts);
+    return beside.length > 0 && beside.every((tag) => others.has(tag));
 }
 
 /**
- * The attribution of `values`, a row's Tier 3 tags, each once, among `persons`, the person tags its handles hold: a value of `personal`
+ * The attribution of `values`, a row's Tier 3 tags, each once, among the persons of `tags`, those its handles hold: a value of `personal`
  * by the persons `given` gave it to that the row names (`byBrief`), then by the type's decisions (`byType`), the model's, the row's own
  * persons (above); a value of `personal`, a person's by the masker's category, is never 'nobody': a 'nobody' for it decides nothing.
+ * What none of them gives an owner is the row's one person's, or unowned among several; and unowned too where it may be of the row's one other name, a place's or an
+ * organization's tag, as a person's own name is read at times: the model gave it to that name, or named nobody, and in `texts` it stands with that name alone. The
+ * erasure of either takes it. Where the row holds more such names it stays that one person's, or the erasure of one would take another's.
  */
 export function attribute(input: {
     readonly values: readonly string[];
-    readonly persons: readonly string[];
+    readonly tags: readonly string[];
+    readonly texts: readonly string[];
     readonly byType?: ReadonlyMap<string, Said>;
     readonly model: ReadonlyMap<string, Said>;
     readonly personal?: ReadonlySet<string>;
     readonly given?: ReadonlyMap<string, readonly string[] | 'unowned'>;
     readonly givenPersons?: readonly string[];
 }): Attributed {
-    const persons = [...new Set(input.persons.filter(isPersonTag))].sort(byCodePoint);
+    const persons = [...new Set(input.tags.filter(isPersonTag))].sort(byCodePoint);
+    const others: ReadonlySet<string> = new Set(input.tags.filter((tag) => isNameTag(tag) && !isPersonTag(tag)));
     const counts = { byBrief: 0, byType: 0, byModel: 0, nobody: 0, hers: 0, unowned: 0, subjectsDropped: 0 };
     const givenOf = (value: string) => (input.personal?.has(value) === true ? input.given?.get(value) : undefined);
     const values = [...new Set(input.values)].sort(byCodePoint);
@@ -241,7 +252,7 @@ export function attribute(input: {
             }
         }
         if (subjects === null) {
-            if (persons.length === 1) {
+            if (persons.length === 1 && !(others.size === 1 && mayBeOf(others, input.model.get(value), value, input.texts))) {
                 subjects = [persons[0] as string];
                 counts.hers += 1;
             } else {
@@ -265,7 +276,7 @@ export function writtenAttribution(text: string, tags: readonly string[], marks:
 } {
     const marked = new Set(marks.filter((mark) => mark.personal).map((mark) => mark.tag));
     const personalTags = handlesOf([text]).tier3.map((value) => value.tag).filter((tag) => marked.has(tag));
-    return { personalTags, valueSubjects: personalTags.length === 0 ? null : attribute({ values: personalTags, persons: tags, model: new Map() }).valueSubjects };
+    return { personalTags, valueSubjects: personalTags.length === 0 ? null : attribute({ values: personalTags, tags, texts: [text], model: new Map() }).valueSubjects };
 }
 
 /**

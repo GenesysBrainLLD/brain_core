@@ -417,7 +417,7 @@ export async function generateBrief(
     // whatever the model says (subjects.ts).
     const personal: ReadonlySet<string> = new Set([...input.passages.flatMap((p) => p.personalTags ?? []), ...(write.personal ?? [])]);
     const attributed = attribute({
-        values: handles.tier3.map((t) => t.tag), persons: handles.tags.filter(isPersonTag), model: modelAttribution(answer.attribution, retype), personal,
+        values: handles.tier3.map((t) => t.tag), tags: handles.tags, texts: stored, model: modelAttribution(answer.attribution, retype), personal,
     });
     counts.subjects = attributed.counts;
     // A value of more persons than a subject list holds is written unowned: the brief is the document's, never refused.

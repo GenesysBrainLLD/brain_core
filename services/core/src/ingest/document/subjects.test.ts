@@ -29,17 +29,17 @@ test('the model\'s attribution, read from its answer: a value\'s subjects, or no
 
 test('in a row of two persons, the type decides first, then the model, and what neither decides is unowned; in a row of one, hers; in a row of none, nothing', () => {
     const two = attribute({
-        values: [V[3], V[0], V[1], V[2], V[0]], persons: [B, A, ORG],
+        values: [V[3], V[0], V[1], V[2], V[0]], tags: [B, A, ORG], texts: [],
         byType: new Map<string, Said>([[V[0], [A, ORG]], [V[1], 'nobody']]),
         model: new Map<string, Said>([[V[0], [B]], [V[2], [B, ORG, tier12Tag('PERSON', '0000000000000009')]]]),
     });
     assert.deepEqual(two.valueSubjects, { [V[0]]: [A], [V[1]]: 'nobody', [V[2]]: [B], [V[3]]: 'unowned' });
     assert.deepEqual(two.counts, { byBrief: 0, byType: 2, byModel: 1, nobody: 1, hers: 0, unowned: 1, subjectsDropped: 2 });
     assert.equal(valueSubjectsOk(two.valueSubjects, [A, B, ORG]), null);
-    const one = attribute({ values: [V[0], V[1]], persons: [A, ORG], model: new Map<string, Said>([[V[1], 'nobody']]) });
+    const one = attribute({ values: [V[0], V[1]], tags: [A, ORG], texts: [], model: new Map<string, Said>([[V[1], 'nobody']]) });
     assert.deepEqual(one.valueSubjects, { [V[0]]: [A], [V[1]]: 'nobody' });
-    assert.equal(attribute({ values: [V[0]], persons: [ORG], model: new Map() }).valueSubjects, null);
-    assert.deepEqual(attribute({ values: [], persons: [A], model: new Map() }).valueSubjects, {});
+    assert.equal(attribute({ values: [V[0]], tags: [ORG], texts: [], model: new Map() }).valueSubjects, null);
+    assert.deepEqual(attribute({ values: [], tags: [A], texts: [], model: new Map() }).valueSubjects, {});
 });
 
 // A value the masker read as a person's: a type's 'nobody' for it decides nothing, nor a model's, and the next rule decides; another
@@ -47,17 +47,17 @@ test('in a row of two persons, the type decides first, then the model, and what 
 test('a value the masker marked a person\'s is never nobody\'s: a type\'s or a model\'s nobody for it falls to the next rule', () => {
     const [born, also] = [tier3Tag('DOB', NS, 5), tier3Tag('DOB', NS, 6)];
     const nobody = new Map<string, Said>([[born, 'nobody'], [also, 'nobody'], [V[0], 'nobody']]);
-    const one = attribute({ values: [born, also, V[0]], persons: [A], byType: new Map<string, Said>([[born, 'nobody']]), model: nobody, personal: new Set([born, also]) });
+    const one = attribute({ values: [born, also, V[0]], tags: [A], texts: [], byType: new Map<string, Said>([[born, 'nobody']]), model: nobody, personal: new Set([born, also]) });
     assert.deepEqual(one.valueSubjects, { [born]: [A], [also]: [A], [V[0]]: 'nobody' });
     assert.deepEqual(one.counts, { byBrief: 0, byType: 0, byModel: 1, nobody: 1, hers: 2, unowned: 0, subjectsDropped: 0 });
-    const typed = attribute({ values: [born], persons: [A, B], byType: new Map<string, Said>([[born, 'nobody']]), model: new Map<string, Said>([[born, [B]]]), personal: new Set([born]) });
+    const typed = attribute({ values: [born], tags: [A, B], texts: [], byType: new Map<string, Said>([[born, 'nobody']]), model: new Map<string, Said>([[born, [B]]]), personal: new Set([born]) });
     assert.deepEqual(typed.valueSubjects, { [born]: [B] }, 'the type\'s nobody passed over: the model\'s subjects');
-    assert.deepEqual(attribute({ values: [born], persons: [A, B], model: nobody, personal: new Set([born]) }).valueSubjects, { [born]: 'unowned' });
+    assert.deepEqual(attribute({ values: [born], tags: [A, B], texts: [], model: nobody, personal: new Set([born]) }).valueSubjects, { [born]: 'unowned' });
 });
 
 test('a value of more subjects than MAX_SUBJECTS is named, never cut: the caller refuses its record, or writes it unowned', () => {
     const persons = Array.from({ length: MAX_SUBJECTS + 1 }, (_, i) => tier12Tag('PERSON', i.toString(16).padStart(16, '0')));
-    const crowded = attribute({ values: [V[0]], persons, model: new Map<string, Said>([[V[0], persons]]) });
+    const crowded = attribute({ values: [V[0]], tags: persons, texts: [], model: new Map<string, Said>([[V[0], persons]]) });
     assert.deepEqual(crowded.pastTheBound, [V[0]]);
     assert.equal((crowded.valueSubjects?.[V[0]] as readonly string[]).length, MAX_SUBJECTS + 1);
     assert.match(String(valueSubjectsOk(crowded.valueSubjects, persons)), /17 subjects/);
@@ -98,4 +98,22 @@ test('the names a type gives a value to, whatever their tags: those its person f
     const named = namedByType(rules, { due: V[0], debtor: `${SIGNS.C} ${SIGNS.E}`, guarantor: [B, `TEST ${ORG}`], paid: [V[1], `TEST ${V[2]}`], payer: `TEST a name in clear, ${SIGNS.E}`, note: A });
     assert.deepEqual([...named], [[V[0], [SIGNS.C, ORG, B]]]);
     assert.deepEqual([...namedByType(null, { due: V[0], debtor: SIGNS.C })], []);
+});
+
+// @lesson -- red with the row's one person given every value no rule gave an owner (subjects.ts, attribute, mayBeOf): a value the model gives to the name of a place, which
+// is hers, is his, and her erasure leaves it; with the model's nobody, or its silence, enough, whatever the text says: his date is unowned, and her erasure takes it; and with
+// another such name in the row passed over: the value of one is taken by the erasure of the other.
+test('in a row of one person and one other name, a value that may be that name\'s is unowned, not the person\'s: as the model says, or, where it names nobody, as the text does', () => {
+    const [C, D] = [SIGNS.C!, SIGNS.D!];
+    const [hers, his] = [tier3Tag('DOB', NS, 5), tier3Tag('DOB', NS, 6)];
+    const texts = [`TEST ${C}, born ${hers}; ${A}, born ${his}.`];
+    const of = (tags: readonly string[], model: ReadonlyMap<string, Said>, more: readonly string[] = texts) =>
+        attribute({ values: [hers, his], tags, texts: more, model, personal: new Set([hers, his]) }).valueSubjects;
+    assert.deepEqual(of([A, C], new Map<string, Said>([[hers, [C]], [his, [A]]]), []), { [hers]: 'unowned', [his]: [A] }, 'the model names her, no text asked');
+    assert.deepEqual(of([A, C], new Map<string, Said>([[hers, 'nobody'], [his, 'nobody']])), { [hers]: 'unowned', [his]: [A] }, 'the model names nobody: the text tells them apart');
+    assert.deepEqual(of([A, C], new Map()), { [hers]: 'unowned', [his]: [A] }, 'the model is silent: the same');
+    assert.deepEqual(of([A, C], new Map(), [`TEST ${C} and ${A}: ${hers}, ${his}.`]), { [hers]: [A], [his]: [A] }, 'both names beside both values: the row\'s person\'s, as ever');
+    assert.deepEqual(of([A, C, D], new Map<string, Said>([[hers, [C]]])), { [hers]: [A], [his]: [A] }, 'two such names: the erasure of one would take what is the other\'s');
+    assert.deepEqual(of([A, C], new Map<string, Said>([[hers, [B]]])), { [hers]: [A], [his]: [A] }, 'a person the row does not name is no such name');
+    assert.deepEqual(of([A, SIGNS.E!], new Map()), { [hers]: [A], [his]: [A] }, 'nor is an address');
 });

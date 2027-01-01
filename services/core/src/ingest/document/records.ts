@@ -819,7 +819,7 @@ export async function extractRecords(
         }
         const tags = [...new Set([...found.tags, ...handles])].sort(byCodePoint);
         const attributed = attribute({
-            values: found.tier3.map((t) => t.tag), persons: tags.filter(isPersonTag), byType: byTypeOf(type.personalValues, fields), model: modelAttribution(r.attribution, retype),
+            values: found.tier3.map((t) => t.tag), tags, texts: [...stored, r.evidence?.text ?? ''], byType: byTypeOf(type.personalValues, fields), model: modelAttribution(r.attribution, retype),
             personal: marked, given: new Map([...briefGiven].map(([value, subjects]) => [value, subjects === 'unowned' ? subjects : subjects.map(retype)])),
             givenPersons: briefPersons.map(retype),
         });
@@ -869,7 +869,7 @@ export async function extractRecords(
     for (const passage of section) {
         const persons = passage.tags.filter(isPersonTag);
         if (persons.length === 0) continue;
-        const attributed = attribute({ values: handlesOf([passage.text]).tier3.map((t) => t.tag), persons, model: said.get(passage.ordinal) ?? new Map(), personal });
+        const attributed = attribute({ values: handlesOf([passage.text]).tier3.map((t) => t.tag), tags: passage.tags, texts: [passage.text], model: said.get(passage.ordinal) ?? new Map(), personal });
         add(counts.subjects, attributed.counts);
         const subjects = attributed.valueSubjects as ValueSubjects;
         passageSubjects.set(passage.ordinal, Object.fromEntries(Object.entries(subjects).map(([v, s]) => [v, attributed.pastTheBound.includes(v) ? 'unowned' as const : s])));
