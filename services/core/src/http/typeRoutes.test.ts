@@ -7,8 +7,8 @@
 import { after, before, test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { projectIdOf, spaceIdOf } from '../../../../packages/seal/src/testing/ids.ts';
-import { NUMBER_LEAST, NUMBER_MOST, type TypeMaskRequest } from '../../../../packages/masker-wire/src/index.ts';
-import { TypePage, TypeVersion } from '../../../../packages/surface/src/index.ts';
+import { NUMBER_LEAST, NUMBER_MOST, TYPE_READINGS_MOST, type TypeMaskRequest, type TypeReading } from '../../../../packages/masker-wire/src/index.ts';
+import { TypePage, TypeVersion, wordsHeld } from '../../../../packages/surface/src/index.ts';
 import { BASE_VOCABULARY } from '../catalog/typeContract.ts';
 import { MaskerRefused } from '../masker/channel.ts';
 import { erasePerson } from '../repositories/storeErasure.ts';
@@ -27,6 +27,8 @@ const KEY = `ek1_${'a'.repeat(64)}`;
 /** A card's number, which the double masks as the masker's card reading would: a value, and none after a sign or a digit. */
 const CARD = 4111111111111111;
 const CARD_READ = new RegExp(`(?<![\\d+-])${CARD}`, 'gu');
+/** A common word the double reads as an organization's name, as a model may: in a text, and in a field's name. */
+const WORD = 'helpdesk';
 /** A refusal the double answers the next type call with, once; none, it masks. */
 let refusing: ConstructorParameters<typeof MaskerRefused>[0] | null = null;
 
@@ -41,11 +43,14 @@ before(async () => {
                 if (refusal !== null) throw new MaskerRefused(refusal);
                 return {
                     derived: asked.derived.map((d) => ('text' in d
-                        ? { masked: d.text.replaceAll(CARD_READ, '[CARD_*1111]'), erasureKeys: d.text.includes(NAME) ? [KEY] : [], pieceKeys: [], vocabulary: { entries: [], ids: [] }, keptEntries: [] }
+                        ? { masked: d.text.replaceAll(CARD_READ, '[CARD_*1111]').replaceAll(WORD, '[ORGANIZATION_0123456789abcdef]'), erasureKeys: d.text.includes(NAME) ? [KEY] : [], pieceKeys: [], vocabulary: { entries: [], ids: [] }, keptEntries: [] }
                         : {
-                            identifiers: d.identifiers.map((name) => ({ holdsMasked: false, holdsClear: name.toLowerCase().includes(NAME.toLowerCase()) })), erasureKeys: [], pieceKeys: [],
+                            identifiers: d.identifiers.map((name) => ({ holdsMasked: name.includes(WORD), holdsClear: name.toLowerCase().includes(NAME.toLowerCase()) })), erasureKeys: [], pieceKeys: [],
                             vocabulary: { entries: [], ids: [] }, keptEntries: [],
                         })),
+                    read: asked.derived.flatMap((d, at): TypeReading[] => ('text' in d
+                        ? [...d.text.matchAll(new RegExp(`${CARD_READ.source}|${WORD}`, 'gu'))].map((found) => ({ at, as: found[0] === WORD ? 'ORGANIZATION' : 'CARD', start: found.index, end: found.index + found[0].length }))
+                        : d.identifiers.flatMap((name, item) => (name.includes(WORD) ? [{ at, as: 'ORGANIZATION', item }] : [])))).slice(0, TYPE_READINGS_MOST),
                 };
             },
         }),
@@ -267,7 +272,7 @@ test("@lesson a number field's default masked as its digits, its sign aside: a c
     const deposit = (value: number) => ({ ...SURVEY, fields: [...SURVEY.fields, { name: 'deposit', type: 'number', description: 'The deposit paid.', required: false, default: value }] });
     for (const number of [CARD, -CARD]) {
         const card = await declare(w.projectId, bearer, deposit(number));
-        assert.deepEqual([...answerOf(card), (card.body as { issues: unknown }).issues], [422, 'type_holds_data', [{ path: '/fields/3/default', code: 'holds_tag' }]], String(number));
+        assert.deepEqual([...answerOf(card), (card.body as { issues: unknown }).issues], [422, 'type_holds_data', [{ path: '/fields/3/default', code: 'holds_tag', message: "read as a card's number" }]], String(number));
         assert.ok(!JSON.stringify(card.body).includes(String(CARD)), 'no value in the refusal');
     }
     assert.deepEqual(masked[0]!.derived.at(-1), { text: String(CARD) }, 'the default read as its digits');
@@ -280,6 +285,43 @@ test("@lesson a number field's default masked as its digits, its sign aside: a c
     assert.equal((await declare(w.projectId, bearer, deposit(250))).status, 201);
     const [version] = (await catalog(w.projectId, 'survey_item')).versions;
     assert.deepEqual((version!.fields as Array<{ name: string; default?: unknown }>).find((f) => f.name === 'deposit')?.default, 250);
+});
+
+// @lesson -- red with the words counted in UTF-16 units, or the issues of a type refused unbounded (typeRoutes.ts, heldIssues): a program of
+// another language cuts other words, and a type of seventeen held texts is answered 500, its refusal past what a problem may hold.
+test('@lesson a type refused for a word read as a name says where in its text the word stands, in code points, and as what it was read, one issue for each; of a field\'s name which field; as many as a refusal names, and never the word, on the wire or in a line', async () => {
+    const w = await typesWorld();
+    const bearer = await admin(w.admin);
+    const field = (name: string, description: string, over = {}) => ({ name, type: 'string', description, required: false, default: 'x', ...over });
+    const lines = h.lines.length;
+    const description = `\u{1F600}\u{1D400} e\u0301: a ${WORD}'s ticket, never the ${WORD}`;
+    const refused = await declare(w.projectId, bearer, { ...SURVEY, description, fields: [...SURVEY.fields, field(`${WORD}_note`, 'A note.'), field('owner', `The ${WORD}`, { default: `${WORD} \u{1F9FE}` })] });
+    const issue = (path: string, from: number, to: number) => ({ path, code: 'holds_tag', position: from, message: `from code point ${from} up to ${to}, counted from 0: read as an organization's name` });
+    assert.deepEqual([...answerOf(refused), (refused.body as { issues: unknown }).issues], [422, 'type_holds_data', [
+        { path: '/fields/3/name', code: 'identifier_masked', message: "read as an organization's name" },
+        issue('/description', 9, 17), issue('/description', 38, 46), issue('/fields/4/description', 4, 12), issue('/fields/4/default', 0, 8),
+    ]]);
+    // What a program cuts by it, and what the command line prints beside the place.
+    for (const { path, message } of (refused.body as { issues: ReadonlyArray<{ path: string; message: string }> }).issues.slice(1)) {
+        assert.equal(wordsHeld(message, path === '/description' ? description : path.endsWith('default') ? `${WORD} \u{1F9FE}` : `The ${WORD}`), WORD, message);
+    }
+    // A name given as it is, and a type's own under its id.
+    const named = await declare(w.projectId, bearer, { ...SURVEY, name: `${WORD}_item` });
+    assert.deepEqual((named.body as { issues: unknown }).issues, [{ path: '/name', code: 'identifier_masked', message: "read as an organization's name" }]);
+    // Forty words of twenty texts: as many issues as an answer holds, and the same refusal.
+    const many = await declare(w.projectId, bearer, { ...SURVEY, fields: [...SURVEY.fields, ...Array.from({ length: 20 }, (_, i) => field(`note_${i}`, `A ${WORD} of a ${WORD}`))] });
+    assert.deepEqual(answerOf(many), [422, 'type_holds_data']);
+    const issues = (many.body as { issues: readonly unknown[] }).issues;
+    assert.ok(issues.length > 8 && issues.length <= 16 && JSON.stringify(issues).length <= 2_048, `${issues.length} issues of ${JSON.stringify(issues).length} bytes`);
+    for (const said of [refused.body, named.body, many.body, h.lines.slice(lines)]) assert.ok(!JSON.stringify(said).includes(WORD), 'the word nowhere');
+    assert.equal((await catalog(w.projectId, 'survey_item')).versions.length, 0);
+});
+
+// @lesson -- red with a key of the masker's lane refused at its text whole (schemaStep.ts, keyIn): its writer is told a place for a name alone.
+test('@lesson a key of the masker\'s lane in a type\'s text is refused where it stands', async () => {
+    const w = await typesWorld();
+    const held = await declare(w.projectId, await admin(w.admin), { ...SURVEY, description: `Its key ${KEY} as read.` });
+    assert.deepEqual((held.body as { issues: unknown }).issues, [{ path: '/description', code: 'holds_key', position: 8, message: 'from code point 8 up to 76, counted from 0: read as a key' }]);
 });
 
 // @lesson -- red with a type's standard left out of its masking (typeRoutes.ts, declareType's aligned identifier): a name it held stood in the

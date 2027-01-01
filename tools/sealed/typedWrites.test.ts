@@ -9,10 +9,10 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { envelopeProof, generateReplyKey } from '../../packages/client/src/index.ts';
 import { answerWritten, callWritten } from '../../packages/masker-wire/src/testing/steps.ts';
-import type { RecordBinding } from '../../packages/masker-wire/src/index.ts';
+import type { ReadAs, RecordBinding } from '../../packages/masker-wire/src/index.ts';
 import { ORIGIN } from '../../services/core/src/http/testing/harness.ts';
 import { REQUEST_DEADLINE_MS } from '../../services/core/src/http/server.ts';
-import { unknownMember } from '../../packages/surface/src/index.ts';
+import { heldWords, unknownMember } from '../../packages/surface/src/index.ts';
 import { sealedWorld, type SealedWorld } from './testing/world.ts';
 import { nerDouble } from '../../services/masker/src/ner/testing/nerDouble.ts';
 import { newMemoryId, PROJECT, SEARCH_TARGET, SPACE } from './testing/world.ts';
@@ -29,6 +29,12 @@ const QUOTE_FIELDS = [
     { name: 'berths', type: 'list', description: 'Other berths it covers.', required: false },
     { name: 'nights', type: 'number', description: 'Nights it covers.', required: false },
 ];
+
+/** The issue of a declaration refused for `words` of a text of it, read as `as`. */
+const held = (path: string, text: string, as: ReadAs, words: string) => {
+    const from = Array.from(text.slice(0, text.indexOf(words))).length;
+    return { path, code: 'holds_tag', position: from, message: heldWords(as, { from, to: from + Array.from(words).length }) };
+};
 
 /** A declared version of a type in the world's project, its id and state as given: what an administrator's declaration writes. */
 async function declared(world: SealedWorld, name: string, options: { readonly origin?: string; readonly state?: string; readonly personalValues?: unknown } = {}): Promise<{ readonly id: string; readonly version: number }> {
@@ -358,11 +364,12 @@ test('@lesson a declaration in general words is admitted, an amount the model re
     });
     const generic = await declare('generic_quote', 'A price quoted for a berth.');
     assert.equal(generic.status, 201, generic.text);
-    for (const [name, description] of [['named_quote', 'A price Amelia Greenfield quoted.'], ['figured_quote', 'A price of EUR 3,572.46 for a berth.'],
-        ['worded_quote', 'A price of twenty euros for a berth.'], ['italian_quote', 'Un prezzo di venti euro.'], ['german_quote', 'Der Preis war zwanzig Euro.'],
-        ['japanese_quote', 'The last quote was 二十万円.']] as const) {
+    for (const [name, description, as, words] of [['named_quote', 'A price Amelia Greenfield quoted.', 'PERSON', 'Amelia Greenfield'], ['figured_quote', 'A price of EUR 3,572.46 for a berth.', 'AMOUNT', 'EUR 3,572.46'],
+        ['worded_quote', 'A price of twenty euros for a berth.', 'AMOUNT', 'twenty euros'], ['italian_quote', 'Un prezzo di venti euro.', 'AMOUNT', 'venti euro'],
+        ['german_quote', 'Der Preis war zwanzig Euro.', 'AMOUNT', 'zwanzig Euro'], ['japanese_quote', 'The last quote was 二十万円.', 'AMOUNT', '二十万円']] as const) {
         const refused = await declare(name, description);
-        assert.deepEqual([refused.status, (JSON.parse(refused.text) as { issues?: unknown }).issues], [422, [{ path: '/description', code: 'holds_tag' }]], `${name}: ${refused.text}`);
+        assert.deepEqual([refused.status, (JSON.parse(refused.text) as { issues?: unknown }).issues], [422, [held('/description', description, as, words)]], `${name}: ${refused.text}`);
+        assert.ok(!refused.text.includes(words), `${name}: the words never said`);
     }
     // Its names as its texts: a field's name holding a sum in any language's words.
     for (const [name, field] of [['italian_field', 'fee_venti_euro'], ['english_field', 'fee_twenty_euros']] as const) {
@@ -371,6 +378,7 @@ test('@lesson a declaration in general words is admitted, an amount the model re
             fields: [{ name: 'berth', type: 'string', description: 'The berth quoted.', required: true }, { name: field, type: 'amount', description: 'The fee.', required: true }],
         });
         assert.deepEqual([refused.status, (JSON.parse(refused.text) as { code?: string }).code], [422, 'type_holds_data'], `${name}: ${refused.text}`);
+        assert.deepEqual((JSON.parse(refused.text) as { issues?: unknown }).issues, [{ path: '/fields/1/name', code: 'identifier_masked', message: heldWords('AMOUNT') }], `${name}: which field`);
     }
 });
 
@@ -456,7 +464,7 @@ test('@lesson a card\'s number written signed in a record\'s text or a list\'s i
         name: 'signed_note', description: 'A note on a berth.', unitKey: ['berth'], subject: [['berth']], succession: 'state',
         fields: [{ name: 'berth', type: 'string', description: 'The berth.', required: true }, { name: 'note', type: 'string', description: 'A note.', required: false, default: `-${card}` }],
     });
-    assert.deepEqual([refused.status, (JSON.parse(refused.text) as { issues?: unknown }).issues], [422, [{ path: '/fields/1/default', code: 'holds_tag' }]], refused.text);
+    assert.deepEqual([refused.status, (JSON.parse(refused.text) as { issues?: unknown }).issues], [422, [held('/fields/1/default', `-${card}`, 'CARD', card)]], refused.text);
 });
 
 // @lesson -- red with the header's selector held to its payload's by its version alone (services/masker/src/envelope/admission.ts): a write

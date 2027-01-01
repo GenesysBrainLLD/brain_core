@@ -237,7 +237,8 @@ export { ACTIONS };
 
 /**
  * Where an issue of a refused request is: the body, by a JSON Pointer into it; or a parameter, by its name. A name the operation does not
- * declare is named by its place alone, from 0, never as written: the issue's position, which its message says too.
+ * declare is named by its place alone, from 0, never as written: the issue's position, which its message says too. Words of a text at path are
+ * said so too, by the place of their first (heldWords.ts).
  */
 const BodyIssue = z.strictObject({
     path: annotate(z.string(), { description: 'A JSON Pointer (RFC 6901) into the body, the empty pointer for the body itself.' }),
@@ -246,7 +247,9 @@ const BodyIssue = z.strictObject({
     position: annotate(z.number().int().min(0), {
         description: "unrecognized_keys's, and a typed write's record issue of a member its type does not hold: the place, from 0, of a member the "
             + "object at path does not declare among that object's members, in the order JSON.parse lists them -- its names of an integer first, "
-            + 'ascending, then the others as written --: never its name.',
+            + 'ascending, then the others as written --: never its name; beside another code of a payload, that of a member under a name of the '
+            + "request's own. Of type_holds_data, whose path is a text: the place, from 0, of the first code point of the words the message says, which "
+            + 'says the one after their last too: never the words.',
     }).optional(),
 });
 

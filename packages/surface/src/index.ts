@@ -12,6 +12,7 @@ export {
     unknownParameter, type Action, type ClientCause, type ClientProblemCode, type ClientProblemSpec, type McpRefusal, type NamedSchemaIssue, type ProblemCode, type ProblemSpec, type SchemaIssueText,
 } from './problems.ts';
 export { atPlace, unknownMember } from './jsonSchema.ts';
+export { heldWords, wordsHeld } from './heldWords.ts';
 export { FIELDS_LIST, IDEMPOTENCY_KEY, PARAMETERS } from './parameters.ts';
 export { JOB_FIELDS } from './operations/jobs.ts';
 export { KEY_SCOPE_FIXED } from './operations/administration.ts';

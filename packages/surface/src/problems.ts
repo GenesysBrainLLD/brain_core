@@ -186,7 +186,7 @@ export const PROBLEMS = Object.freeze({
     type_moved: spec(409, 'fix_request', false, 'The type changed since the declaration read it: read the catalog and declare again',
         'Read the catalog again (listTypes), and declare the version against the type as it now stands.'),
     type_holds_data: spec(422, 'fix_request', false, "The type's text names a person or holds a value: write it in general words",
-        "Write the type's texts at the paths it names in general words, with no person's name and no value."),
+        'Write the words its issues point to otherwise, in general ones: no name and no value, nor a word that is read as one.'),
     type_closed: spec(409, 'fix_request', false, "The type's version is closed: it takes no new record",
         'Write the records under an open version of the type (listTypes), or ask an administrator to open this one again (closeType).'),
     type_not_declared: spec(409, 'fix_request', false, "The type's version is no administrator's declaration: a typed write names a declared version",
