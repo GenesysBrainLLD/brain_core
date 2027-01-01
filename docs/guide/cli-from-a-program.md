@@ -253,9 +253,9 @@ among them (128 and the signal's number).
 
 `gb jobs get <jobId> --wait --format ndjson` follows a job: a line for each state the CLI sees it in, which may be fewer than it had, since
 it reads the job again after the core's Retry-After; each line the job as `gb jobs get` prints it. The last line is the job's end --
-`succeeded`, `refused`, `failed` or `abandoned` -- and the process then exits 0. `gb memories ingest --wait --format ndjson` prints the
-ingest's answer first, then the same lines. Once a write's job has succeeded, its brief and its records may still be to come: the standard
-error then says so.
+`succeeded`, `refused`, `failed` or `abandoned` -- and the process then exits 0, whichever it was: a script reads that line's `state` and
+`outcome`, or asks `--wait-all`, whose exit status says it. `gb memories ingest --wait --format ndjson` prints the ingest's answer first,
+then the same lines. Once a write's job has succeeded, its brief and its records may still be to come: the standard error then says so.
 
 `--wait-all`, on the same two commands, goes on to the end of the last stage. The job says how far they have come where it is asked, `gb
 jobs get <jobId> --fields state,outcome,laterStages`, and nowhere else: `laterStages` holds a member for each stage after its own, 2 the
@@ -269,9 +269,14 @@ for, and ends 0 all the same: so a program looks at the outcome before it reads 
 as `--wait` does.
 
 Of a document's pages `--wait-all` follows each page's job, then the version that holds them all: theirs with `--whole`, else the last
-page's. Where a page's job ended otherwise than `succeeded`, it follows the version of the last page that was taken, and the exit is that
-page's where the last stage's is 0. The brief of a page sent alone stays `queued` for some seconds: it waits for the document's next page,
-whose version would take the place of this one ([How it works](how-it-works.md#the-ingest-a-write-then-three-stages)).
+page's, or, where that page's job ended otherwise than `succeeded`, the version of the last page that was taken. Where that version's last
+stage succeeded, or there is none to follow, the exit is that of the first page whose job did not. The brief of a page that others follow
+is `queued` until the next page's version takes its place, or for five minutes where none comes ([How it
+works](how-it-works.md#the-ingest-a-write-then-three-stages)).
+
+A page's job is shown to whoever sent the page, the same key, its heir or the same person. Where the pages before a stop were sent under
+another key of the app, the run that sends the rest has sent the whole document, and its wait ends `job_not_found`, exit 5: `nextStep` says
+so, under which id, and that the key that sent them follows their jobs. Sent again, the file would make a second document.
 
 A job that failed with `ModelCallMisconfigured` or `ModelCallStopped` in its `outcome.failure` met a model provider that refuses the
 installation's calls: the program stops, tells its person that whoever runs the installation has something to put right, and once the
@@ -370,22 +375,24 @@ under `gb --admin`, whose session mints no edge credential. No `gbe_` is minted 
   sent with, its consent among them, or this one under a new key.
 - **A document's pages** (`gb memories ingest --document <file>`). They are sent by a plan the CLI keeps in its state folder before the
   first page, bound to the writer -- a session's person, a key's app --: the same writer runs it again after a refusal, a signal or a kill,
-  signed in again or under a key's heir, and each page is written once, none known admitted sent again. A plan that does not hold together,
-  that another hand edited -- the plan holds a MAC, under the machine's secret, of all it holds -- or that holds a member the CLI does not
-  know, a later release's, is refused before any page (`document_plan_invalid`, exit 1), and a run is done only when the document is whole.
-  A run's end touches its own plan alone. `--publish` publishes the document, every page asking it; `--speaker` and `--source` declare who
-  spoke its pages and what they are, every page alike; `--whole` sends them as one version. The plan holds these choices, and a run that
-  asks another than its plan's is refused before any page, exit 2.
-- **Which way to send a document.** With `--whole` its pages are one version, which takes the place of the whole document once the last
-  page has come: the pages that the file does not have go, and until then a reader reads the version before. Without it each page is a
-  version of its own, read as soon as it has come, and the pages past the end of a shorter file stay. So a program sends with `--whole` a
-  document that it has whole, and without it pages that come over time. The file of a later edition holds, beside `pages`, the `sourceDoc`
-  that the ingest printed: without it the pages are a new document's.
-- **A version left open.** A run with `--whole` that is cut short leaves its version open, and the same line completes it: its stderr says
-  so, unless the run was killed. Until then a page of the document sent alone is refused, `version_open`, exit 1, and `nextStep` is the line
-  to run. A newer version of the document ends the open one, and so does a week with no page of its own. The CLI refuses to go on with a
-  version that has ended, `document_plan_invalid`, exit 1, and `nextStep` says how to send the file as a newer one
-  ([Limits](limits.md#writes) has the cases that it does not see).
+  signed in again or under a key's heir, and each page is written once, none known admitted sent again. Where the pages that had gone would
+  not be read, a run sends every page of the file again, and `nextStep` says so first: after `version_open`, and where their version has
+  ended (below). A plan that does not hold together, that another hand edited -- the plan holds a MAC, under the machine's secret, of all it
+  holds -- or that holds a member the CLI does not know, a later release's, is refused before any page (`document_plan_invalid`, exit 1),
+  and a run ends 0 only when every page was taken: whether they were published, their jobs say. A run's end touches its own plan alone.
+  `--publish` publishes the document, every page asking it; `--speaker` and `--source` declare who spoke its pages and what they are, every
+  page alike; `--whole` sends them as one version. The plan holds these choices, and a run that asks another than its plan's is refused
+  before any page, exit 2.
+- **Which way to send a document.** With `--whole` its pages are one version, which takes the place of the whole document: a reader reads
+  the version before until all of the new one is written, and then the pages that the file does not have are gone. Without it each page is a
+  version of its own, read once it is written, and the pages past the end of a shorter file stay. So a program sends with `--whole` a
+  document that it has whole, and without it pages that come over time. It keeps the `sourceDoc` that the first ingest printed, and puts it
+  beside `pages` in the file of each later edition: without it the pages are a new document's, and nothing gives it back later.
+- **A version left open.** A run with `--whole` that is cut short may leave its version open, and the same line completes it: its stderr
+  says how many pages are confirmed, unless the run was killed. Until it is whole, a page of the document sent alone is refused,
+  `version_open`, exit 1, and `nextStep` is the line to run. A newer version of the document ends the open one, and so does a week with no
+  new page. A run that goes on with a version that has ended stops at the first page that the core takes into none, `document_incomplete`,
+  exit 1, with nothing sent after it, and the same line, run once more, sends every page as the newest version.
 - **A typed write** (`gb memories ingest --type <typ_…@version> --records <file>`, `-` for the standard input). It names a declared version
   of the catalog by its id and number, as `gb types list` gives them, and carries records alone, a JSON list of objects of the type's
   fields. [Agents working together](agents-together.md) says how the masker holds them to the type.

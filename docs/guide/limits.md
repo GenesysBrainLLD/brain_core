@@ -696,20 +696,13 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   `gb memories ingest --document` --: each page then makes a version of its own, complete at once, so that a reader may read the document
   before its last page has come ([The memory](memory.md#how-a-document-enters)). The pages past the end of a shorter edition stay in the
   document.
-- **Pages sent alone that come more slowly than a brief waits for the next one each ask the model for a brief** ([What it is and how it
-  works](how-it-works.md#the-ingest-a-write-then-three-stages)), and may ask it for records: each call is paid for, though the next page's
-  version takes the place of the one it was made for, and a brief not yet written when that page comes is lost. A document sent whole asks
-  for one brief.
-- **A document sent whole fails where a week passes with no new page of its version still incomplete**: its pages then end failed.
-- **A version resumed after that week with an SDK can be completed without its first pages**: they have ended, and what they held is
-  missing from it, for `resume` sends the pages left and asks nothing first. Send a document left for more than a week again from its
-  first page, as a newer version: by its `sourceDoc` and `whole`, without `resume`. `gb memories ingest --document --whole` refuses to go
-  on after that week, and says how to send the file.
-- **`gb memories ingest --document --whole`, run again, can go on with a version that a newer one has taken the place of**, its exit
-  status 0, where the core does not tell it so: while the newer version is itself open, its last page still to come; and, under an API key,
-  from a day after the newer one was read, or at once where another key of the same app sent the pages before. No reader reads the pages
-  that it then sends, their jobs stay `queued` for up to a week, and the newer version stays as it is. The same line, run once more, sends
-  every page as the newest version.
+- **Pages sent alone each ask the model for a brief where their sender does not say that others follow** ([What it is and how it
+  works](how-it-works.md#the-ingest-a-write-then-three-stages)): a program that sends them by calls of its own, without `pagesFollow`, or
+  by a client of 1.0.x. Each is paid for, though the next page's version takes its place.
+- **A document sent whole fails where a week passes with no new page of it, its version still incomplete**: the pages that had come end
+  failed. A page sent after that, or once a newer edition has come, is masked and taken into no version, its `version` 0: `gb` stops there,
+  while the SDKs' `ingestDocument` goes on to its last page and gives each one's `version` back. Send the document again from its first
+  page, by its `sourceDoc` and `whole`, without `resume`.
 - **While the model provider's quota is spent, a write's job waits**: it goes back to the queue without counting the attempt, and comes
   back after the wait the provider names, a second at least; where the provider names none, it waits 5, 10, 20 and 40 minutes, then an
   hour at a time. A job whose wait would end more than a week after its first wait ends failed, `wait_past_horizon`, with `until`, the date
