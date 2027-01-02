@@ -75,6 +75,12 @@ export const handlerOf = (pattern: Pattern): Handler | undefined => HANDLERS[pat
  */
 const RENAMED: Readonly<Record<string, OwnFlags>> = Object.freeze({ 'types state': { version: null, 'type-version': { input: 'version', kind: 'value' } } });
 
+/**
+ * What a command changes where its operation leaves each input optional and takes them in sets, each set the flags that go together: its line gives one of
+ * them at least, and none by halves. By a command's words.
+ */
+const SETS: Readonly<Record<string, ReadonlyArray<readonly string[]>>> = Object.freeze({ 'types state': [['type-version', 'state'], ['typed-writes-only']] });
+
 /** The inputs that are several values and that their routes take as one text, commas between them: a line gives each as it gives any list. By a command's words. */
 const TEXT_LISTS: Readonly<Record<string, OwnFlags>> = Object.freeze({
     'jobs get': { fields: { input: 'fields', kind: 'list', empties: true } },
@@ -108,12 +114,22 @@ function commandLineOf(ctx: Context, line: Line): CommandLine {
     return read === null ? asked : lineOf(read);
 }
 
+/** Refuses a line that gives half of a set of its command's (SETS), or none of them, by the flags it wants: the core would name an input by its own name, which a line may not give it. */
+function setsHeld({ pattern, parsed }: CommandLine): void {
+    const sets = SETS[pattern.words.join(' ')] ?? [];
+    const flags = (set: readonly string[]): string => set.map((flag) => `--${flag}`).join(' and ');
+    const half = sets.find((set) => set.some((flag) => parsed.flags.has(flag)) && !set.every((flag) => parsed.flags.has(flag)));
+    if (half !== undefined) usage(`${flags(half)} go together`);
+    if (sets.length > 0 && !sets.some((set) => set.every((flag) => parsed.flags.has(flag)))) usage(`${pattern.view.command} takes ${sets.map(flags).join(', or ')}`);
+}
+
 /**
- * What a command reads and holds before any request, once: its handler's preparation -- its file, its options --, or its operation's
- * inputs, the masker's certificates none; and that its Space is said, where it takes a thing away from one, or gives or takes a person's access
- * to it (spaceNamed). A command it refuses asks nothing of anyone.
+ * What a command reads and holds before any request, once: its flags that go together (setsHeld); its handler's preparation -- its file, its
+ * options --, or its operation's inputs, the masker's certificates none; and that its Space is said, where it takes a thing away from one, or gives
+ * or takes a person's access to it (spaceNamed). A command it refuses asks nothing of anyone.
  */
 async function prepare(ctx: Context, line: CommandLine): Promise<unknown> {
+    setsHeld(line);
     const handler = handlerOf(line.pattern);
     const prepared = handler !== undefined ? await handler.prepare?.(ctx, line)
         : line.pattern.view.operationId === 'getMaskerCertificates' ? undefined : inputsOf(ctx, line.pattern, line.operation, line.parsed);

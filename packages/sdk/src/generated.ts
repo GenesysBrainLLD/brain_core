@@ -790,7 +790,7 @@ export const OPERATIONS: Readonly<Record<OperationId, ClientOperation>> = JSON.p
   "keyBinding": null,
   "mcp": null,
   "method": "POST",
-  "nextStep": "A closed version takes no record: agents write under an open one (listTypes), closeType with the state open opens it again, and with typedWritesOnly false has texts fill a type again that was left to typed writes.",
+  "nextStep": "A closed version takes no record: agents write under an open one (listTypes), and closeType with the state open opens it again, as it has texts fill again a type that was left to typed writes.",
   "operationId": "closeType",
   "path": "/v1/projects/{projectId}/types/{typeId}/state",
   "proof": "request",
@@ -26101,7 +26101,7 @@ export interface OperationMethodsOf<Options> {
     /**
      * Sets the state of a version of a type, or who fills the type, its owner or an administrator alone: a version closed takes no new record, and open takes them again; a type left to typed writes alone takes none from a text. (closeType: POST /v1/projects/{projectId}/types/{typeId}/state)
      *
-     * Next step: A closed version takes no record: agents write under an open one (listTypes), closeType with the state open opens it again, and with typedWritesOnly false has texts fill a type again that was left to typed writes.
+     * Next step: A closed version takes no record: agents write under an open one (listTypes), and closeType with the state open opens it again, as it has texts fill again a type that was left to typed writes.
      */
     readonly closeType: (input: Inputs["closeType"], options?: Options) => Promise<Outputs["closeType"]>;
     /**

@@ -272,6 +272,14 @@ test('@lesson who fills a type, by each client: declared through gb by one flag 
     assert.deepEqual([(await changed('--no-typed-writes-only')).typedWritesOnly, (await only())['survey_item 1']], [undefined, undefined], 'texts fill it again');
     const both = await changed('--typed-writes-only', '--type-version', '1', '--state', 'closed');
     assert.deepEqual([both.typedWritesOnly, both.state, both.version], [true, 'closed', 1]);
+    // A version with no state, a state with no version, or neither and no choice: refused by the flags it wants, before anyone is asked anything.
+    const asked = world.provider.authorizations.length;
+    for (const [flags, wants] of [[['--state', 'open'], /--type-version and --state go together/u], [['--type-version', '1', '--typed-writes-only'], /--type-version and --state go together/u],
+        [[], /gb types state takes --type-version and --state, or --typed-writes-only/u]] as const) {
+        const refused = await world.gb(['--admin', 'types', 'state', declared.typeId, ...flags]);
+        assert.deepEqual([refused.status, wants.test(refused.stderr), /gb types state --help/u.test(refused.stderr)], [2, true, true], refused.stderr);
+    }
+    assert.equal(world.provider.authorizations.length, asked);
     assert.equal((await admin.closeType({ projectId, typeId: through.typeId, typedWritesOnly: false } as never) as Version).typedWritesOnly, undefined, 'through the SDK');
     // The local MCP hands the catalog on as the core answers it.
     const replies: string[] = [];
@@ -285,8 +293,14 @@ test('@lesson who fills a type, by each client: declared through gb by one flag 
                 _meta: { 'io.modelcontextprotocol/protocolVersion': MCP_PROTOCOL_VERSION, 'io.modelcontextprotocol/clientCapabilities': {} } } });
             await all;
         },
-        client: async () => world.sdk({ kind: 'session', bearer: (await world.h.signIn(PERSON)).bearer, clientKey: key } as never),
-    }).catch(() => undefined);
+        client: async () => {
+            const hers = await world.h.signIn(PERSON);
+            return world.sdk({ kind: 'session', bearer: hers.bearer, clientKey: hers.key } as never);
+        },
+    });
+    const told = JSON.parse(replies[0]!) as { readonly result: { readonly isError?: boolean; readonly structuredContent: { readonly data: readonly Version[] } } };
+    assert.deepEqual([replies.length, told.result.isError ?? false], [1, false], replies[0]);
+    assert.deepEqual(Object.fromEntries(told.result.structuredContent.data.map((v) => [`${v.name} ${v.version}`, v.typedWritesOnly])), { 'free_item 1': undefined, 'sdk_item 1': undefined, 'survey_item 1': true });
     // What a person is told by the help alone: what the flag does, and how it is undone.
     for (const words of [['types', 'declare'], ['types', 'state']]) {
         const help = (await world.gb([...words, '--help', '--format', 'text'])).stdout.replace(/\s+/gu, ' ');

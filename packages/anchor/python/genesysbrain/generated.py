@@ -714,7 +714,7 @@ OPERATIONS: dict[str, Any] = {
         "keyBinding": None,
         "mcp": None,
         "method": "POST",
-        "nextStep": "A closed version takes no record: agents write under an open one (listTypes), closeType with the state open opens it again, and with typedWritesOnly false has texts fill a type again that was left to typed writes.",
+        "nextStep": "A closed version takes no record: agents write under an open one (listTypes), and closeType with the state open opens it again, as it has texts fill again a type that was left to typed writes.",
         "operationId": "closeType",
         "path": "/v1/projects/{projectId}/types/{typeId}/state",
         "proof": "request",
