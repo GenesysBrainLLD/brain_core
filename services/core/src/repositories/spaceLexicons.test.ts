@@ -158,7 +158,7 @@ test('@lesson a Space\'s statistics are its own: the same words written in anoth
 });
 
 /** The upkeep the deletions asked, its runner's pass at `clock` given: how many targets it served. */
-async function upkept(t: TestContext, clock: () => number = Date.now): Promise<number> {
+async function upkept(t: TestContext, clock: () => number): Promise<number> {
     const runner = createUpkeepRunner({ database: { db: s.db } as DatabaseHandle, now: clock });
     t.after(() => runner.close());
     return runner.pass();
@@ -177,7 +177,7 @@ test('@lesson a document deleted leaves its Space\'s statistics: its index rebui
     // Deleted by the product's path, the Space's index is rebuilt by the upkeep it asks: the score is the one the live rows alone give.
     for (const doc of gone.slice(1)) assert.deepEqual(await eraseDocument(s.db, { projectId: w.projectId, documentId: doc.documentId }), { erased: true });
     assert.equal(await scoreOf(w, kept.documentId, 'quokka'), stale, 'the deletion itself leaves the index to its upkeep');
-    assert.ok(await upkept(t) > 0, 'the upkeep served');
+    assert.ok(await upkeepServed(t, s) > 0, 'the upkeep served');
     const after = await scoreOf(w, kept.documentId, 'quokka');
     assert.notEqual(after, stale);
     assert.equal(after, await freshScoreOf(w, kept.documentId, 'quokka'));
@@ -226,7 +226,7 @@ test('@lesson a transaction of another database, running across a document\'s de
         await elsewhere.begin(async (open) => {
             await open`SELECT pg_catalog.pg_current_xact_id()`;
             assert.deepEqual(await eraseDocument(s.db, { projectId: w.projectId, documentId: gone.documentId }), { erased: true });
-            assert.ok(await upkept(t) > 0, 'served, the other database\'s transaction open');
+            assert.ok(await upkeepServed(t, s) > 0, 'served, the other database\'s transaction open');
             assert.equal(await scoreOf(w, kept.documentId, 'quokka'), await freshScoreOf(w, kept.documentId, 'quokka'));
         });
     } finally {
@@ -260,7 +260,7 @@ test('@lesson a rebuild cut short while it waits is held, the index as it was; t
         await reader`ROLLBACK`;
         reader.release();
     }
-    assert.ok(await upkept(t) > 0, 'the upkeep the deletion asked served');
+    assert.ok(await upkeepServed(t, s) > 0, 'the upkeep the deletion asked served');
     assert.deepEqual(await invalidIndexes(w), []);
     assert.equal(await scoreOf(w, kept.documentId, 'quokka'), await freshScoreOf(w, kept.documentId, 'quokka'));
 });

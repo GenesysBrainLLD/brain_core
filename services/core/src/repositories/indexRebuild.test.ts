@@ -18,7 +18,7 @@ import { writeConversation } from './conversations.ts';
 import { rebuildIndex } from './indexRebuild.ts';
 import { inTransaction, postgresError } from './postgresError.ts';
 import { sessionProof } from './testing/classesWorld.ts';
-import { answersHeld, held } from './testing/held.ts';
+import { aheadOf, answersHeld, held } from './testing/held.ts';
 import { createScratchDatabase, maintenanceUrl, twinOf, type ScratchDatabase } from './testing/scratchDatabase.ts';
 import { AT, lockWaits, stageWorld, WAITS, watched, type StageWorld } from './testing/stageWorld.ts';
 import { heldWaits, tableWaitersSnapshots } from './testing/waits.ts';
@@ -238,17 +238,17 @@ test('another rebuild of its table that begins once it has looked for one is wai
     url.pathname = `/${s.name}`;
     const maintenance = connectMaintenance({ url: url.toString(), max: 1 });
     t.after(() => maintenance.close());
-    let write: (() => Promise<void>) | undefined;
-    let first: Promise<string | undefined> | undefined;
-    const second = rebuildIndex(answersHeld(maintenance.db, 'AS "there"', async () => {
-        if (first !== undefined) return;
+    let write!: () => Promise<void>;
+    let first!: Promise<string | undefined>;
+    // Its first transaction holds the table, once its looks have found nobody there, however many they were: one of the server's own may pass meanwhile.
+    const second = rebuildIndex(aheadOf(maintenance.db, 1, async () => {
         write = await held(t, s.sql, (q) => q`LOCK TABLE core.conversations IN ROW EXCLUSIVE MODE`);
         first = s.sql.unsafe('REINDEX INDEX CONCURRENTLY core.conversations_owner_idx').then(() => 'rebuilt', (error: unknown) => postgresError(error)?.code);
         await lockWaits(t, s, 1, 'the other, on a write', first);
     }), RULE);
     await lockWaits(t, s, 2, 'the rebuild, on the other', second);
     assert.deepEqual(await tableWaitersSnapshots(s.sql, s.name), [false]);
-    await write!();
+    await write();
     assert.deepEqual([await first, await second, (await beside()).map((each) => each.name)], ['rebuilt', 'rebuilt', [RULE]]);
 });
 

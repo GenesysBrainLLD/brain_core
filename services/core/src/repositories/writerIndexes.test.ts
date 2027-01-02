@@ -38,7 +38,10 @@ const indexes = async () => (await s.sql<Array<{ name: string; table: string; pa
 const asks = async (...kinds: readonly string[]) => (await s.sql<Array<{ kind: string; target: string; asked: number; served: number }>>`SELECT kind, target, asked::int AS asked, served::int AS served
     FROM core.upkeep_asks WHERE kind = ANY (${[...kinds]}::text[]) ORDER BY kind, target`).map(({ kind, target, asked, served }) => [`${kind}:${target}`, asked, served] as const);
 
-/** One pass of the worker's upkeep at `at`, every ask due served or put off: how many indexes it rebuilt. The delays it armed its timers for are added to `wakes`, its next pass's the last. */
+/**
+ * The worker's upkeep at `at`, every ask due served: how many indexes it rebuilt. One put off by a snapshot, as an ANALYZE of the server's own may hold one at any moment, is passed again at
+ * the same instant. The delays it armed its timers for are added to `wakes`, its next pass's the last.
+ */
 async function passed(at = Date.now() + 1_000, wakes: number[] = []): Promise<number> {
     const client = watched(s.db);
     const timer = (ms: number) => {
@@ -47,7 +50,8 @@ async function passed(at = Date.now() + 1_000, wakes: number[] = []): Promise<nu
     };
     const runner = createUpkeepRunner({ database: { db: client.db } as DatabaseHandle, now: () => at, timer });
     try {
-        await runner.pass();
+        do await runner.pass();
+        while ((await s.sql`UPDATE core.upkeep_asks SET available_at = ${new Date(at)} WHERE last_failure = 'snapshot_held' RETURNING 1`).length > 0);
     } finally {
         await runner.close();
     }
