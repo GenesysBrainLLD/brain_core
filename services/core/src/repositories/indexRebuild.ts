@@ -13,7 +13,7 @@
 
 import { sql, type SQL } from 'drizzle-orm';
 import type { Database } from '../../../../packages/db/src/index.ts';
-import { afterSpaces } from './spaceReservation.ts';
+import { afterSpaces, heldAsUpkeep } from './spaceReservation.ts';
 
 /** How long a rebuild waits for what it would wait for to end, before it begins: a request's transaction and a stage's are over by then. */
 const OTHERS_END_MS = 5_000;
@@ -60,7 +60,7 @@ async function othersEnded(maintenance: Database, table: string, others: readonl
  */
 async function leftoversDropped(maintenance: Database, table: string): Promise<boolean> {
     return maintenance.transaction(async (tx) => {
-        await tx.execute(sql`LOCK TABLE ONLY ${sql.identifier('core')}.${sql.identifier(table)} IN SHARE UPDATE EXCLUSIVE MODE`);
+        await heldAsUpkeep(tx, table);
         const leftovers = await tx.execute<{ readonly name: string }>(sql`SELECT n.relname::pg_catalog.text AS "name" FROM pg_catalog.pg_index b JOIN pg_catalog.pg_class n ON n.oid = b.indexrelid
     WHERE b.indrelid = pg_catalog.to_regclass(pg_catalog.format('core.%I', ${table}::pg_catalog.text)) AND ${isLeftover(sql`n`, sql`b`)} ORDER BY 1`);
         for (const { name } of leftovers) {

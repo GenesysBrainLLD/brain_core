@@ -583,9 +583,12 @@ for (`services/core/src/repositories/spaceReservation.ts`):
   has ended. Its wait has its request's time, past which it is refused as what may clear, 503: where one rebuild alone outlasts a request.
 - **It goes before the upkeep's next target.** Postgres gives a lock in the order it is asked for. Every making asks for the first of the two
   tables first, and the upkeep passes by that one before each target on either (`afterSpaces`).
-- **It waits with no snapshot.** A concurrent rebuild waits for every snapshot older than its own, so one that waited for the rebuild with a
-  snapshot would make a deadlock, which Postgres ends by the rebuild. A `LOCK TABLE` takes a snapshot only to read a name that its session has
-  not read: the statement before each reads it. An advisory lock, asked for by a `SELECT`, waits with one.
+- **It waits with no snapshot.** A concurrent rebuild waits for every snapshot older than its own, so one that waited for the rebuild with
+  a snapshot would make a deadlock, which Postgres ends by the rebuild, or by the making where that has only just come. A `LOCK TABLE`
+  takes a snapshot to read what its session has not read yet of the table, its name and who may hold it; and a session keeps the snapshot
+  of a statement that has parameters until its next. So the statement before the lock reads the table, with no parameter and no lock on it
+  (`heldAsUpkeep`): the drop of what a rebuild cut short left would wait for such a lock. An advisory lock, asked for by a `SELECT`, waits
+  with a snapshot.
 - **One making at a time a process waits on a connection** (`inTurn` in `creations.ts`), so that however many Spaces are asked for at once no
   other request waits for the pool.
 - **A vacuum gives way**, for it leaves nothing behind: one of either table is cut once somebody has waited for its table for a quarter of a

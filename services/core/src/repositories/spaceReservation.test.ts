@@ -18,10 +18,10 @@ import { failureCode, postgresError } from './postgresError.ts';
 import { UPKEEP_VACUUM } from './spaceLexicons.ts';
 import { afterSpaces, vacuumGivenUp } from './spaceReservation.ts';
 import { sessionProof } from './testing/classesWorld.ts';
-import { held, soon } from './testing/held.ts';
+import { answersHeldWithin, held, soon } from './testing/held.ts';
 import { createScratchDatabase, maintenanceUrl, type ScratchDatabase } from './testing/scratchDatabase.ts';
 import { CLUSTER_WAITS, clusterPast, lockWaits, pinWaits, receive, stageWorld, WAITS, type StageWorld } from './testing/stageWorld.ts';
-import { boundMaintenance } from './upkeep.ts';
+import { boundMaintenance, runUpkeep } from './upkeep.ts';
 import { within } from '../../../../tools/tests/testing/within.ts';
 
 let s: ScratchDatabase;
@@ -65,8 +65,11 @@ test('the tables a Space\'s making holds first are those that its commit locks a
     assert.ok(locked.length > 1, 'the control: more than one');
 });
 
-// @lesson -- red with an upkeep that goes for its table without passing by the first of those a making holds (spaceReservation.ts, afterSpaces): a making that had waited for one target on the
-// second table met the next on it, and was let in by luck; and red with a target on any other table held up by a making.
+/** The vacuum of core's table `table`, as a runner serves one it has claimed. */
+const vacuumOf = (table: string) => runUpkeep(s.db, { kind: 'table', target: table, at: Date.now(), asked: 1, horizon: '1', attempts: 1, leaseId: hex(8) });
+
+// @lesson -- red with an upkeep that goes for its table without passing by the first of those a making holds (upkeep.ts, runUpkeep; spaceReservation.ts, afterSpaces): a making that had
+// waited for one target met the next on the second table, and waited for both; and red with a target on any other table held up by a making.
 test('a making that waits for what the upkeep is at goes before the next it would begin, on either table; a target on any other passes', WAITS, async (t) => {
     const w = await stageWorld(s);
     for (const at of PARTITIONS_REFER_TO) for (const next of PARTITIONS_REFER_TO) {
@@ -75,31 +78,54 @@ test('a making that waits for what the upkeep is at goes before the next it woul
         const [made] = await making(w);
         void made!.then(() => order.push('made'));
         await lockWaits(t, s, 1, `the making, on the upkeep of ${at}`, made!);
-        const following = afterSpaces(s.db, next).then(() => { order.push('next'); });
+        const following = vacuumOf(next).then((run) => { order.push(run); });
         await lockWaits(t, s, 2, `the upkeep of ${next}, on the making`, following);
-        assert.equal(await soon(afterSpaces(s.db, 'projects').then(() => 'passed')), 'passed', 'the upkeep of another table');
+        assert.equal(await soon(vacuumOf('projects')), 'served', 'the upkeep of another table');
         await letGo();
         assert.equal(await made, 'created', `${at}, then ${next}`);
         await following;
-        assert.deepEqual(order, ['made', 'next'], `${at}, then ${next}`);
+        assert.deepEqual(order, ['made', 'served'], `${at}, then ${next}`);
     }
 });
 
-// @lesson -- red with a making whose lock takes a snapshot to read the table's name while it waits (spaceReservation.ts, held, 'named'), on a session that has read none of it: the rebuild
-// waited for that snapshot and the making for the rebuild, and Postgres ended the rebuild as a deadlock, its new index left beside.
-test('a making that waits for a table whose index is being rebuilt breaks no rebuild, on a session that has read nothing: both are made, nothing left beside', WAITS, async (t) => {
+// @lesson -- red with a wait for a table taken with a snapshot, on a session that has read nothing of it (spaceReservation.ts, heldAsUpkeep): by the lock itself, which reads the table's
+// name, or kept from the statement before it. The rebuild waited for that snapshot and the making for the rebuild, and Postgres ended one of the two as a deadlock: the rebuild, its new
+// index left beside, where it looked last.
+test('a making that waits for a table whose index is being rebuilt, and the upkeep that waits for the making, wait with no snapshot, on sessions that have read nothing: all three end well', WAITS, async (t) => {
     const w = await stageWorld(s);
     for (const [table, index] of [['memories', 'memories_owner_id_idx'], ['passages', 'passages_pk']] as const) {
-        const pool = connectDatabase(address(), { max: 1 });
-        t.after(() => pool.close());
+        const [pool, maintenance] = [connectDatabase(address(), { max: 1 }), connectMaintenance({ url: address(), max: 1 })];
+        t.after(() => Promise.all([pool.close(), maintenance.close()]));
         // A write that holds the table, and the rebuild at its first wait: it has yet to list the snapshots it waits for.
         const letGo = await held(t, s.sql, (q) => q`LOCK TABLE ${q('core')}.${q(table)} IN ROW EXCLUSIVE MODE`);
         const rebuilding = s.sql.unsafe(`REINDEX INDEX CONCURRENTLY core.${index}`).then(() => 'rebuilt', (error: unknown) => postgresError(error)?.code);
         await lockWaits(t, s, 1, 'the rebuild, on the write', rebuilding);
         const [made] = await making(w, pool.db);
         await lockWaits(t, s, 2, 'the making, on the rebuild', made!);
+        const passing = afterSpaces(maintenance.db, table).then(() => 'passed');
+        await lockWaits(t, s, 3, 'the upkeep, on the making', passing);
+        const waiting = await s.sql<Array<{ snapshot: boolean }>>`SELECT a.backend_xmin IS NOT NULL AS snapshot FROM pg_catalog.pg_stat_activity a JOIN pg_catalog.pg_locks l ON l.pid = a.pid
+            WHERE l.locktype = 'relation' AND NOT l.granted AND a.datname = pg_catalog.current_database()`;
+        assert.deepEqual([...waiting], [{ snapshot: false }, { snapshot: false }], `waiting for ${table}`);
         await letGo();
-        assert.deepEqual([await rebuilding, await made], ['rebuilt', 'created'], index);
+        assert.deepEqual([await rebuilding, await made, await passing], ['rebuilt', 'created', 'passed'], index);
+        assert.deepEqual((await s.sql`SELECT 1 FROM pg_catalog.pg_class WHERE relname LIKE ${`${index}_cc%`}`).length, 0, 'nothing beside it');
+    }
+});
+
+// @lesson -- red with a making that holds its table in any way while it waits for it (spaceReservation.ts, heldAsUpkeep), as one that had read its rows would: what a rebuild cut short left
+// was never dropped while a making waited, and its index never rebuilt.
+test('what a rebuild cut short left goes before the rebuild of its table though a Space\'s making waits for that table, and both are made', WAITS, async (t) => {
+    const w = await stageWorld(s);
+    for (const [table, index] of [['memories', 'memories_owner_id_idx'], ['passages', 'passages_pk']] as const) {
+        await s.sql.unsafe(`CREATE INDEX ${index}_ccnew ON core.${table} (project_id)`);
+        await s.sql.unsafe(`UPDATE pg_catalog.pg_index SET indisvalid = false WHERE indexrelid = 'core.${index}_ccnew'::pg_catalog.regclass`);
+        let made: Promise<string> | undefined;
+        const client = answersHeldWithin(s.db, 'AS "name"', async () => {
+            [made] = await making(w);
+            await lockWaits(t, s, 1, 'the making, on the upkeep', made!);
+        });
+        assert.deepEqual([await rebuildIndex(client, index), await made], ['rebuilt', 'created'], index);
         assert.deepEqual((await s.sql`SELECT 1 FROM pg_catalog.pg_class WHERE relname LIKE ${`${index}_cc%`}`).length, 0, 'nothing beside it');
     }
 });

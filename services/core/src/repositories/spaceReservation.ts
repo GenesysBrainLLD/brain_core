@@ -12,23 +12,24 @@ import { PARTITIONS_REFER_TO } from '../schema/declared.ts';
 
 /**
  * Core's table `table` held by `tx` until it ends, as a vacuum or a rebuild holds it; waited for `waitMs` at most, or for its session's bound where none is given: 55P03 past it. A rebuild
- * waits for the end of every snapshot older than its own, and Postgres would break as a deadlock one that waits for this table meanwhile, ending the rebuild: a LOCK takes no snapshot but to
- * read a name that its session has not read, so the statement before it reads it.
+ * waits for the end of every snapshot older than its own, and Postgres would break as a deadlock one that waits for this table meanwhile, ending the rebuild: so this waits with no snapshot.
+ * A LOCK takes one only to read what its session has not read yet of the table, its name and who may hold it: the statement before it reads them, with no parameter, as one that has any
+ * keeps its snapshot until the next, and with no lock on the table, which the drop of a leftover would wait for (indexRebuild.ts).
  */
-async function held(tx: Transaction, table: string, waitMs: number | null): Promise<void> {
-    const bound = waitMs === null ? sql`NULL` : sql`pg_catalog.set_config('lock_timeout', ${String(Math.max(1, Math.floor(waitMs)))}, true)`;
-    await tx.execute(sql`SELECT ${bound} AS "bound", pg_catalog.has_table_privilege(pg_catalog.format('core.%I', ${table}::pg_catalog.text), 'MAINTAIN') AS "named"`);
+export async function heldAsUpkeep(tx: Transaction, table: string, waitMs: number | null = null): Promise<void> {
+    if (waitMs !== null) await tx.execute(sql`SELECT pg_catalog.set_config('lock_timeout', ${String(Math.max(1, Math.floor(waitMs)))}, true)`);
+    await tx.execute(sql.raw(`SELECT pg_catalog.has_table_privilege('core.${table}', 'MAINTAIN')`));
     await tx.execute(sql`LOCK TABLE ONLY ${sql.identifier('core')}.${sql.identifier(table)} IN SHARE UPDATE EXCLUSIVE MODE`);
 }
 
 /** The tables that a Space's making locks as it commits held by its transaction `tx`, before anything else of it, each waited for the milliseconds that `timeLeft` says it still has. */
 export async function heldForSpace(tx: Transaction, timeLeft: () => number): Promise<void> {
-    for (const table of PARTITIONS_REFER_TO) await held(tx, table, timeLeft());
+    for (const table of PARTITIONS_REFER_TO) await heldAsUpkeep(tx, table, timeLeft());
 }
 
 /** Before an upkeep of core's table `table` on `maintenance`, a client in no transaction: every making of a Space that waited for the one before ended, where the table is one they hold. */
 export async function afterSpaces(maintenance: Database, table: string): Promise<void> {
-    if (PARTITIONS_REFER_TO.includes(table)) await maintenance.transaction((tx) => held(tx, PARTITIONS_REFER_TO[0]!, null));
+    if (PARTITIONS_REFER_TO.includes(table)) await maintenance.transaction((tx) => heldAsUpkeep(tx, PARTITIONS_REFER_TO[0]!));
 }
 
 /** Whether a vacuum of core's table `table` is one that a Space's making may wait for. */

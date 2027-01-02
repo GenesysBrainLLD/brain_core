@@ -11,12 +11,13 @@ import { randomBytes } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import postgres from 'postgres';
 import { conflictOfARebuild, ruleNamed, type Executor } from '../../../../packages/db/src/index.ts';
+import { connectMaintenance } from '../process/settings.ts';
 import { closeFamiliesOfSubject } from './authorizationServer.ts';
 import { writeConversation } from './conversations.ts';
 import { rebuildIndex } from './indexRebuild.ts';
 import { inTransaction, postgresError } from './postgresError.ts';
 import { sessionProof } from './testing/classesWorld.ts';
-import { answersHeld, held, soon } from './testing/held.ts';
+import { answersHeld, held } from './testing/held.ts';
 import { createScratchDatabase, maintenanceUrl, twinOf, type ScratchDatabase } from './testing/scratchDatabase.ts';
 import { AT, lockWaits, stageWorld, WAITS, watched, type StageWorld } from './testing/stageWorld.ts';
 
@@ -69,12 +70,13 @@ const dropped = async (name: string) => (await s.sql<Array<{ dropped: boolean }>
 
 /** An index under `name` on core's table `table`, as a rebuild cut short leaves it: invalid, and still written or not, still there for its readers or not. */
 async function invalid(name: string, table = 'conversations', { ready = true, live = true } = {}): Promise<void> {
-    await s.sql.unsafe(`CREATE INDEX "${name}" ON core.${table} (project_id)`);
+    await s.sql.unsafe(`CREATE INDEX "${name}" ON core.${table} ((1))`);
     await s.sql.unsafe(`UPDATE pg_catalog.pg_index SET indisvalid = false, indisready = ${ready}, indislive = ${live} WHERE indexrelid = 'core."${name}"'::pg_catalog.regclass`);
 }
 
 // @lesson -- red with an index dropped that no rebuild left (index_leftover.sql): a valid one, whatever its name; one somebody is still making, or left half made, under a name of its own;
-// another schema's; or a table. And red with a rebuild that waits for one of those, or takes it for a leftover (indexRebuild.ts, isLeftover).
+// another schema's; or a table; red with the table of one of those held against its readers, to look again. And red with a rebuild that waits for one of those, or takes it for a leftover
+// (indexRebuild.ts, isLeftover).
 test('no index but what a rebuild cut short left is dropped: not a valid one named so, nor an invalid one of another name, nor another schema\'s, nor one that is not there; none holds a rebuild', WAITS, async (t) => {
     await s.sql.unsafe(`CREATE INDEX ${RULE}_ccnew ON core.conversations (conversation_id)`);
     await invalid(`${RULE}_other`);
@@ -84,7 +86,13 @@ test('no index but what a rebuild cut short left is dropped: not a valid one nam
     await s.sql.unsafe('CREATE TABLE core.lesson_table_ccnew (id int)');
     t.after(() => s.sql.unsafe(`DROP INDEX core.${RULE}_ccnew, core.${RULE}_other, core.${RULE}_ccnewer; DROP TABLE public.lesson_of_theirs, core.lesson_table_ccnew`));
     const names = [`${RULE}_ccnew`, `${RULE}_other`, `${RULE}_ccnewer`, 'lesson_of_theirs_ccnew', 'lesson_table_ccnew', RULE, 'not_there_ccnew', ''];
-    for (const name of names) assert.equal(await dropped(name), false, name);
+    for (const name of names) {
+        const asked = await s.sql.begin(async (q) => {
+            const [row] = await q<Array<{ dropped: boolean }>>`SELECT core.index_leftover_dropped(${name}::text) AS dropped`;
+            return [row!.dropped, (await q`SELECT 1 FROM pg_catalog.pg_locks WHERE pid = pg_catalog.pg_backend_pid() AND mode = 'AccessExclusiveLock' AND locktype = 'relation'`).length];
+        });
+        assert.deepEqual(asked, [false, 0], `${name}: not dropped, and its table held for nothing`);
+    }
     assert.equal(await rebuildIndex(s.db, RULE), 'rebuilt');
     const there = (await s.sql<Array<{ name: string }>>`SELECT relname AS name FROM pg_catalog.pg_class WHERE relname = ANY (${names}::text[]) ORDER BY 1`).map(({ name }) => name);
     assert.deepEqual(there, names.filter((name) => name !== '' && name !== 'not_there_ccnew').sort(), 'each still there');
@@ -127,15 +135,21 @@ test('a leftover whose table is not still is kept, the rebuild not begun, and wh
     await letGo();
     // A rebuild still at work holds its table as this does: nothing is waited for, and nothing dropped.
     const running = await held(t, s.sql, (q) => q`LOCK TABLE core.conversations IN SHARE UPDATE EXCLUSIVE MODE`);
-    assert.equal(await soon(dropped(`${RULE}_ccnew`)), false);
+    let answered = false;
+    const asked = dropped(`${RULE}_ccnew`).finally(() => { answered = true; });
+    let waiting = 0;
+    while (!answered) waiting = Math.max(waiting, (await s.sql`SELECT 1 FROM pg_catalog.pg_locks WHERE NOT granted AND relation = 'core.conversations'::pg_catalog.regclass`).length);
+    assert.deepEqual([await asked, waiting], [false, 0], 'refused at once: whoever came meanwhile would have waited behind it');
     await running();
     assert.equal(await rebuildIndex(s.db, RULE), 'rebuilt');
     assert.deepEqual((await beside()).map((one) => one.name), [RULE]);
 });
 
-// @lesson -- red with a vacuum of the table waited for as a transaction that holds it, or as another rebuild of it (indexRebuild.ts, NO_VACUUM): one the server began by itself gives
-// the table up to whoever waits for it and to nobody who looks, and the rebuild was put off for as long as it ran.
-test('a vacuum that runs on its table puts no rebuild off: the rebuild asks for the table, which one of the server\'s own gives up', WAITS, async (t) => {
+// @lesson -- red with a vacuum of the table waited for as a transaction that holds it, or as another rebuild of it (indexRebuild.ts, NO_VACUUM), or with what a rebuild cut short left there
+// asked for before the table is (leftoversDropped), which a vacuum refuses: one the server began by itself gives the table up to whoever waits for it and to nobody who looks, and the
+// rebuild was put off for as long as it ran.
+test('a vacuum that runs on its table puts no rebuild off, something left beside or not: the rebuild asks for the table, which one of the server\'s own gives up', WAITS, async (t) => {
+    await invalid('users_pk_ccnew', 'users');
     await s.sql`INSERT INTO core.users (subject) SELECT 'TEST-vacuumed-' || g FROM pg_catalog.generate_series(1, 20000) AS g`;
     const url = new URL(maintenanceUrl());
     url.pathname = `/${s.name}`;
@@ -149,7 +163,7 @@ test('a vacuum that runs on its table puts no rebuild off: the rebuild asks for 
     const rebuilding = rebuildIndex(s.db, 'users_pk');
     await lockWaits(t, s, 1, 'the rebuild, on the vacuum', rebuilding);
     await s.sql`SELECT pg_catalog.pg_cancel_backend(pid) FROM pg_catalog.pg_stat_progress_vacuum WHERE datname = ${s.name}`;
-    assert.deepEqual([await vacuumed, await rebuilding], ['57014', 'rebuilt']);
+    assert.deepEqual([await vacuumed, await rebuilding, (await s.sql`SELECT 1 FROM pg_catalog.pg_class WHERE relname = 'users_pk_ccnew'`).length], ['57014', 'rebuilt', 0]);
 });
 
 // @lesson -- red with a lock on another database's relation taken for one on this database's of the same id (indexRebuild.ts, HERE), as a copy of a database made of it as a template
@@ -212,6 +226,29 @@ test('a rebuild begins only once another of its table has ended, whichever of it
     assert.deepEqual([client.sent.includes('REINDEX'), (await beside()).map((each) => each.name)], [false, [RULE]], 'the second looks on, nothing of it begun');
     await reader();
     assert.deepEqual([await first, await second], ['rebuilt', 'rebuilt']);
+});
+
+// @lesson -- red with the table waited for with a snapshot, on a session that has locked it never (indexRebuild.ts, leftoversDropped): another rebuild of the table, begun once this one had
+// looked for one, waited for that snapshot, and Postgres ended one of the two as a deadlock.
+test('another rebuild of its table that begins once it has looked for one is waited for with no snapshot, and both are made', WAITS, async (t) => {
+    const url = new URL(maintenanceUrl());
+    url.pathname = `/${s.name}`;
+    const maintenance = connectMaintenance({ url: url.toString(), max: 1 });
+    t.after(() => maintenance.close());
+    let write: (() => Promise<void>) | undefined;
+    let first: Promise<string | undefined> | undefined;
+    const second = rebuildIndex(answersHeld(maintenance.db, 'AS "there"', async () => {
+        if (first !== undefined) return;
+        write = await held(t, s.sql, (q) => q`LOCK TABLE core.conversations IN ROW EXCLUSIVE MODE`);
+        first = s.sql.unsafe('REINDEX INDEX CONCURRENTLY core.conversations_owner_idx').then(() => 'rebuilt', (error: unknown) => postgresError(error)?.code);
+        await lockWaits(t, s, 1, 'the other, on a write', first);
+    }), RULE);
+    await lockWaits(t, s, 2, 'the rebuild, on the other', second);
+    const waiting = await s.sql`SELECT a.backend_xmin IS NOT NULL AS snapshot FROM pg_catalog.pg_stat_activity a JOIN pg_catalog.pg_locks l ON l.pid = a.pid
+        WHERE l.locktype = 'relation' AND NOT l.granted AND a.datname = pg_catalog.current_database()`;
+    assert.deepEqual(waiting.map(({ snapshot }) => snapshot), [false]);
+    await write!();
+    assert.deepEqual([await first, await second, (await beside()).map((each) => each.name)], ['rebuilt', 'rebuilt', [RULE]]);
 });
 
 let holds = 0;
