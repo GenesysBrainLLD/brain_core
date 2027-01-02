@@ -1698,11 +1698,12 @@ kubectl -n genesysbrain exec database-0 -c postgres -- psql -U postgres -d genes
   ORDER BY pg_relation_size(indexrelid) DESC LIMIT 5"
 ```
 
-A rebuild cut short, its server ended or the disk filled, leaves beside the index another, by its name with `_ccnew` or `_ccold` after it.
-It serves no read, and may hold what the index did; the writes go on. The upkeep takes it away by itself before the next rebuild on its
-table, which it begins again at its next try. A drop wants the table with nobody at it: it waits half a second at the most, whoever comes
-meanwhile waiting behind it, and where the table was never free it is tried again after its pause. On a table whose transactions leave it no
-such moment it stays until they do: `work_put_off` says so at each try, `upkeep_index`, `lock_held`.
+A rebuild cut short, its server ended, the disk filled, or a transaction begun since still there past its wait, leaves beside the index
+another, by its name with `_ccnew` or `_ccold` after it. It serves no read, and may hold what the index did; the writes go on. The upkeep
+takes it away by itself before the next rebuild on its table, which it begins again at its next try. A drop wants the table with nobody at
+it: it waits half a second at the most, whoever comes meanwhile waiting behind it, and where the table was never free it is tried again
+after its pause. On a table whose transactions leave it no such moment it stays until they do: `work_put_off` says so at each try,
+`upkeep_index`, `lock_held`.
 
 The upkeep's first run after a table's or a Space's writes freezes every page those writes left unfrozen, writing
 about as much WAL as those pages hold, which the archive copies as any WAL and which stays on the database's volume until the archive
