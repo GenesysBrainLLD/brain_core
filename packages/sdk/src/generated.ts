@@ -714,6 +714,8 @@ export const OPERATIONS: Readonly<Record<OperationId, ClientOperation>> = JSON.p
    "operation_not_permitted",
    "project_not_found",
    "request_timeout",
+   "type_not_declarable",
+   "type_not_declared",
    "type_not_found",
    "unauthorized",
    "unavailable",
@@ -751,9 +753,9 @@ export const OPERATIONS: Readonly<Record<OperationId, ClientOperation>> = JSON.p
     "minted": false,
     "name": "state",
     "python": "state",
-    "required": true,
+    "required": false,
     "schema": {
-     "description": "closed: the version takes no new record, a typed write refused before the masker; open: again.",
+     "description": "closed: the version takes no new record, a typed write refused before the masker; open: again. Given with version, and never without it.",
      "enum": [
       "open",
       "closed"
@@ -764,11 +766,22 @@ export const OPERATIONS: Readonly<Record<OperationId, ClientOperation>> = JSON.p
    {
     "in": "body",
     "minted": false,
+    "name": "typedWritesOnly",
+    "python": "typed_writes_only",
+    "required": false,
+    "schema": {
+     "description": "Whether typed writes alone fill the type, every version of it: true, no record of it is read out of a text from now on; false, texts fill it too. Given alone, or beside a version and its state.",
+     "type": "boolean"
+    }
+   },
+   {
+    "in": "body",
+    "minted": false,
     "name": "version",
     "python": "version",
-    "required": true,
+    "required": false,
     "schema": {
-     "description": "The version of the type whose state it sets.",
+     "description": "The version of the type whose state it sets: given with state, and never without it.",
      "minimum": 1,
      "type": "integer"
     }
@@ -777,7 +790,7 @@ export const OPERATIONS: Readonly<Record<OperationId, ClientOperation>> = JSON.p
   "keyBinding": null,
   "mcp": null,
   "method": "POST",
-  "nextStep": "A closed version takes no record: agents write under an open one (listTypes), and closeType with the state open opens it again.",
+  "nextStep": "A closed version takes no record: agents write under an open one (listTypes); to open it again and to give a type back to texts are two things, closeType with its version and the state open for the one, and with typedWritesOnly false for the other.",
   "operationId": "closeType",
   "path": "/v1/projects/{projectId}/types/{typeId}/state",
   "proof": "request",
@@ -793,7 +806,7 @@ export const OPERATIONS: Readonly<Record<OperationId, ClientOperation>> = JSON.p
   ],
   "safe": false,
   "sessionUse": "admin",
-  "summary": "Sets the state of a version of a type, its owner or an administrator alone: closed, it takes no new record; open, again."
+  "summary": "Sets the state of a version of a type, or who fills the type, its owner or an administrator alone: a version closed takes no new record, and open takes them again; a type left to typed writes alone takes none from a text."
  },
  "confirmErasure": {
   "body": "json",
@@ -2352,6 +2365,17 @@ export const OPERATIONS: Readonly<Record<OperationId, ClientOperation>> = JSON.p
    {
     "in": "body",
     "minted": false,
+    "name": "typedWritesOnly",
+    "python": "typed_writes_only",
+    "required": false,
+    "schema": {
+     "description": "Whether typed writes alone fill the type: true, no record of it is read out of a text -- a document, a memory, a turn of a chat --, whose passages are stored and searched as any, and whose facts are recorded under other types; false, texts fill it too, as they do where nobody says. It is the type's, the same for all its versions: given, it holds whatever stood before; left out, the one that stands is kept. closeType changes it with no new version.",
+     "type": "boolean"
+    }
+   },
+   {
+    "in": "body",
+    "minted": false,
     "name": "unitKey",
     "python": "unit_key",
     "required": true,
@@ -2368,7 +2392,7 @@ export const OPERATIONS: Readonly<Record<OperationId, ClientOperation>> = JSON.p
   "keyBinding": null,
   "mcp": null,
   "method": "POST",
-  "nextStep": "Agents write records of the version by its typeId and version (ingestMemory); its next version is declared by the same typeId, compatibly, and closeType closes a version or opens it again.",
+  "nextStep": "Agents write records of the version by its typeId and version (ingestMemory); its next version is declared by the same typeId, compatibly, and closeType closes a version or opens it again, and changes whether typed writes alone fill the type.",
   "operationId": "declareType",
   "path": "/v1/projects/{projectId}/types",
   "proof": "request",
@@ -5566,7 +5590,7 @@ export const OPERATIONS: Readonly<Record<OperationId, ClientOperation>> = JSON.p
   ],
   "safe": true,
   "sessionUse": "data",
-  "summary": "The project's catalog, a page of its types' versions by their type's id and their number, an order no rename moves: each with its id, its origin, its state, who wrote it -- by its class, never a subject -- and its contract."
+  "summary": "The project's catalog, a page of its types' versions by their type's id and their number, an order no rename moves: each with its id, its origin, its state, who wrote it -- by its class, never a subject -- and its contract; and typedWritesOnly where typed writes alone fill its type."
  },
  "proposeErasure": {
   "body": "json",
@@ -19270,6 +19294,10 @@ export const SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
     "pattern": "^typ_[a-f0-9]{24}$",
     "type": "string"
    },
+   "typedWritesOnly": {
+    "description": "Whether typed writes alone fill the type: true, no record of it is read out of a text -- a document, a memory, a turn of a chat --, whose passages are stored and searched as any, and whose facts are recorded under other types; false, texts fill it too, as they do where nobody says. It is the type's, the same for all its versions: given, it holds whatever stood before; left out, the one that stands is kept. closeType changes it with no new version.",
+    "type": "boolean"
+   },
    "unitKey": {
     "description": "The fields that make its unit's key, in order: [] for none, each record its own unit. Never a field of type amount, number or boolean, and with succession state never a list or a day its period names, and one field at least.",
     "items": {
@@ -19374,30 +19402,30 @@ export const SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
  },
  "TypeStateChange": {
   "additionalProperties": false,
-  "description": "A state an administrator sets on one version of a type.",
+  "description": "What an administrator sets on a type with no new version: a version's state, whether typed writes alone fill the type, or both.",
   "properties": {
    "state": {
-    "description": "closed: the version takes no new record, a typed write refused before the masker; open: again.",
+    "description": "closed: the version takes no new record, a typed write refused before the masker; open: again. Given with version, and never without it.",
     "enum": [
      "open",
      "closed"
     ],
     "type": "string"
    },
+   "typedWritesOnly": {
+    "description": "Whether typed writes alone fill the type, every version of it: true, no record of it is read out of a text from now on; false, texts fill it too. Given alone, or beside a version and its state.",
+    "type": "boolean"
+   },
    "version": {
-    "description": "The version of the type whose state it sets.",
+    "description": "The version of the type whose state it sets: given with state, and never without it.",
     "minimum": 1,
     "type": "integer"
    }
   },
-  "required": [
-   "version",
-   "state"
-  ],
   "type": "object"
  },
  "TypeVersion": {
-  "description": "A version of a type of the project's catalog: its id, name and number, its origin, its state, who wrote it, and its contract.",
+  "description": "A version of a type of the project's catalog: its id, name and number, its origin, its state, whether typed writes alone fill its type, who wrote it, and its contract.",
   "properties": {
    "commonOrder": {
     "description": "Whether any writer's dated change of the type's facts holds, such as an item one agent leaves open and another closes; without it another writer's close stands beside the item as a challenge. Given by whoever declares the type; a later version keeps it.",
@@ -19515,6 +19543,10 @@ export const SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
     "description": "Its id, typ_ and 24 lowercase hex, which every version and every rename keeps: what a typed write names.",
     "pattern": "^typ_[a-f0-9]{24}$",
     "type": "string"
+   },
+   "typedWritesOnly": {
+    "description": "true where typed writes alone fill the type, whatever its version: no record of it is read out of a text. Left out where texts fill it too.",
+    "type": "boolean"
    },
    "unitKey": {
     "description": "The fields that make its unit's key, in order: [] for none, each record its own unit. Never a field of type amount, number or boolean, and with succession state never a list or a day its period names, and one field at least.",
@@ -22784,6 +22816,9 @@ export const READ_SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
     "pattern": "^typ_[a-f0-9]{24}$",
     "type": "string"
    },
+   "typedWritesOnly": {
+    "type": "boolean"
+   },
    "unitKey": {
     "items": {
      "pattern": "^[a-z][a-z0-9_]{0,62}$",
@@ -23513,7 +23548,7 @@ export const PROBLEMS: Readonly<Record<string, ProblemEntry>> = JSON.parse(`{
  },
  "type_not_declared": {
   "action": "fix_request",
-  "nextStep": "Name a version an administrator declared, by its typeId and version as listTypes lists it, or ask an administrator to declare it (declareType).",
+  "nextStep": "To write records, name a version an administrator declared, by its typeId and version as listTypes lists it, or ask an administrator to declare one; to say who fills the type, an administrator adopts it first, by its typeId, with its next version (declareType), which takes typedWritesOnly.",
   "retryable": false,
   "status": 409
  },
@@ -25224,6 +25259,7 @@ export type TypeDeclaration = {
     readonly subject: readonly (readonly string[])[];
     readonly succession: "state" | "each";
     readonly typeId?: string;
+    readonly typedWritesOnly?: boolean;
     readonly unitKey: readonly string[];
 };
 export type TypeField = {
@@ -25239,8 +25275,9 @@ export type TypePage = {
     readonly [member: string]: unknown;
 };
 export type TypeStateChange = {
-    readonly state: "open" | "closed";
-    readonly version: number;
+    readonly state?: "open" | "closed";
+    readonly typedWritesOnly?: boolean;
+    readonly version?: number;
 };
 export type TypeVersion = {
     readonly commonOrder: boolean;
@@ -25262,6 +25299,7 @@ export type TypeVersion = {
     readonly subject: readonly (readonly string[])[];
     readonly succession: "state" | "each";
     readonly typeId: string;
+    readonly typedWritesOnly?: boolean;
     readonly unitKey: readonly string[];
     readonly version: number;
     readonly [member: string]: unknown;
@@ -25335,8 +25373,9 @@ export type Inputs = {
     readonly closeType: {
         readonly projectId: string;
         readonly typeId: string;
-        readonly state: "open" | "closed";
-        readonly version: number;
+        readonly state?: "open" | "closed";
+        readonly typedWritesOnly?: boolean;
+        readonly version?: number;
     };
     readonly confirmErasure: {
         readonly projectId: string;
@@ -25429,6 +25468,7 @@ export type Inputs = {
         readonly subject: readonly (readonly string[])[];
         readonly succession: "state" | "each";
         readonly typeId?: string;
+        readonly typedWritesOnly?: boolean;
         readonly unitKey: readonly string[];
     };
     readonly deleteApp: {
@@ -26059,9 +26099,9 @@ export interface OperationMethodsOf<Options> {
      */
     readonly closePersonRequest: (input: Inputs["closePersonRequest"], options?: Options) => Promise<Outputs["closePersonRequest"]>;
     /**
-     * Sets the state of a version of a type, its owner or an administrator alone: closed, it takes no new record; open, again. (closeType: POST /v1/projects/{projectId}/types/{typeId}/state)
+     * Sets the state of a version of a type, or who fills the type, its owner or an administrator alone: a version closed takes no new record, and open takes them again; a type left to typed writes alone takes none from a text. (closeType: POST /v1/projects/{projectId}/types/{typeId}/state)
      *
-     * Next step: A closed version takes no record: agents write under an open one (listTypes), and closeType with the state open opens it again.
+     * Next step: A closed version takes no record: agents write under an open one (listTypes); to open it again and to give a type back to texts are two things, closeType with its version and the state open for the one, and with typedWritesOnly false for the other.
      */
     readonly closeType: (input: Inputs["closeType"], options?: Options) => Promise<Outputs["closeType"]>;
     /**
@@ -26127,7 +26167,7 @@ export interface OperationMethodsOf<Options> {
     /**
      * Declares a type of the project's catalog, its owner or an administrator alone: a new type by its name, or the next version of a type by its id, which agents write records of by its id and version. (declareType: POST /v1/projects/{projectId}/types)
      *
-     * Next step: Agents write records of the version by its typeId and version (ingestMemory); its next version is declared by the same typeId, compatibly, and closeType closes a version or opens it again.
+     * Next step: Agents write records of the version by its typeId and version (ingestMemory); its next version is declared by the same typeId, compatibly, and closeType closes a version or opens it again, and changes whether typed writes alone fill the type.
      */
     readonly declareType: (input: Inputs["declareType"], options?: Options) => Promise<Outputs["declareType"]>;
     /**
@@ -26323,7 +26363,7 @@ export interface OperationMethodsOf<Options> {
      */
     readonly listSpaces: (input: Inputs["listSpaces"], options?: Options) => Promise<Outputs["listSpaces"]>;
     /**
-     * The project's catalog, a page of its types' versions by their type's id and their number, an order no rename moves: each with its id, its origin, its state, who wrote it -- by its class, never a subject -- and its contract. (listTypes: GET /v1/projects/{projectId}/types)
+     * The project's catalog, a page of its types' versions by their type's id and their number, an order no rename moves: each with its id, its origin, its state, who wrote it -- by its class, never a subject -- and its contract; and typedWritesOnly where typed writes alone fill its type. (listTypes: GET /v1/projects/{projectId}/types)
      *
      * Next step: Read on by nextCursor; write records of an open version by its typeId and version (ingestMemory), and declare a type, the project's owner or an administrator, with declareType.
      */

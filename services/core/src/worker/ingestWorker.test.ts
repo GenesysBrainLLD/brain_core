@@ -4596,14 +4596,18 @@ test('@lesson a later stage whose provider always answers 500 ends failed at its
     assert.ok(pauses.slice(36).every((ms) => ms >= HOUR_MS / 2 && ms <= HOUR_MS), pauses.slice(36).join(' '));
 });
 
+/** The limit of a day spent, as OpenAI's headers say it: the whole of a minute left, of fewer tokens than any request has. */
+const DAY_SPENT: Answer = { ...(openaiError(429, 'tokens', 'rate_limit_exceeded', ITS_WORDS) as { status: number; body?: unknown }), headers: { 'x-ratelimit-limit-tokens': '90', 'x-ratelimit-remaining-tokens': '90' } };
+
 // @lesson -- red with the count read of every deferral, a busy masker's among them, or with a provider that was away held to it (ingestWorker.ts, failed, `counted`): a week's horizon is
-// what bounds the wait for a provider that takes nobody's call, whatever it has lasted.
+// what bounds the wait for a provider that takes nobody's call, whatever it has lasted, and whatever its answer says is left of a minute.
 test('@lesson past thirty-six deferrals but a busy masker\'s a failure its own text may cause counts a later stage\'s attempt, a 500 or a connection made and dropped; a rate, an overload, a front that reaches nothing do not, on its last attempt as on its first', WAITS, async (t) => {
     const status = (code: number) => openaiError(code, 'server_error', null, ITS_WORDS);
     for (const [n, [what, answer, deferrals, busy, attempts, state]] of ([
         ['a 500, its thirty-sixth', status(500), 35, 0, 0, 'deferred'], ['a 500, past them', status(500), 36, 0, 0, 'retried'], ['a 500, seven of them a busy masker\'s', status(500), 42, 7, 0, 'deferred'],
         ['a 500, past them, on its last attempt', status(500), 36, 0, 2, 'failed'], ['a connection dropped', { drop: true }, 36, 0, 0, 'retried'], ['a front\'s own 5xx', status(520), 36, 0, 0, 'retried'],
         ['a 503', status(503), 36, 0, 2, 'deferred'], ['a 502', status(502), 200, 0, 2, 'deferred'], ['a rate', openaiError(429, 'requests', 'rate_limit_exceeded', ITS_WORDS), 200, 0, 2, 'deferred'],
+        ['a day\'s limit spent, its minute whole', DAY_SPENT, 200, 0, 2, 'deferred'],
     ] as const).entries()) {
         await emptyQueue();
         let refusing = false;

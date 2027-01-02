@@ -15,7 +15,7 @@ import { spacePublicationOf } from '../../../../../packages/kernel-authorization
 import { BASE_VOCABULARY, TYPES_A_WRITER_CREATES, type CatalogType, type TypeContract } from '../../catalog/typeContract.ts';
 import { EMBEDDING_SPACE_STAMP } from '../../embedding/space.ts';
 import {
-    CatalogMoved, StageEpochStale, StageRefused, StageStoreFailure, readStageLaterSource, runStage, type StageJob, type TypeWriter,
+    CatalogMoved, StageEpochStale, StageRefused, StageStoreFailure, readStageLaterSource, runStage, type StageJob, type TypeNamed, type TypeWriter,
 } from '../../repositories/documentStages.ts';
 import { readTypeMap } from '../../repositories/ingestJobs.ts';
 import { keysHeld } from '../../repositories/writtenKeys.ts';
@@ -141,7 +141,22 @@ type Extracted = {
     readonly failure: ModelCallFailure | null;
     readonly vectors: ReadonlyMap<RecordRow, readonly number[]>;
     readonly refusedSince: number;
+    /** The versions that took none of a text's records at the last attempt's commit (CatalogMoved). */
+    readonly stopped: readonly TypeNamed[];
+    /** The id of each type of the catalog the attempt read, by its name: what its records were read under, whatever bears that name since. */
+    readonly readUnder: ReadonlyMap<string, string>;
 };
+
+/**
+ * Whether what an attempt read may be kept, its catalog having moved: each type of the catalog that its records were read under is there still, its name not
+ * another's; and the name of none of theirs is by now of a type that typed writes alone fill. Where not, the text is read again whole, its facts chosen for anew
+ * under the types there are: with the records of such a type left out alone, what the text states of its things would be recorded nowhere.
+ */
+const standsUnder = ({ pieces, readUnder }: Pick<Extracted, 'pieces' | 'readUnder'>, catalog: ReadonlyMap<string, CatalogType>): boolean =>
+    pieces.every((piece) => piece.read.records.every(({ memoryType }) => {
+        const holder = catalog.get(memoryType);
+        return holder?.typedWritesOnly !== true && (!readUnder.has(memoryType) || readUnder.get(memoryType) === holder?.typeId);
+    }));
 
 /** The residue of the readings a stage kept, summed: its beyondBound, refused, tooLong and dropped are its recordsDropped, by why. */
 function residueOf(sections: number, unread: number, inPart: number, pieces: readonly Piece[], typesRefused: SchemaCounts['refused'], refusedSince: number, atBound: boolean): RecordsResidue {
@@ -260,6 +275,8 @@ export async function runStageThree(ports: StageThreePorts, job: StageJob, optio
         const briefPersonal = source.brief?.personalTags ?? [];
         const briefSubjects = source.brief?.valueSubjects ?? null;
         const { catalog, seeded } = catalogOf(source.catalog);
+        const holders = new Map(catalog.map((type) => [type.typeName, type] as const));
+        const ids = new Map(source.catalog.flatMap((type) => (type.typeId === undefined ? [] : [[type.typeName, type.typeId] as const])));
         // The writer of what the stage creates, its class read of its version's speaker and host; its own types, which its bound counts.
         const writer: TypeWriter = {
             kind: job.owner.kind, id: job.owner.id, document: job.documentId,
@@ -327,8 +344,8 @@ export async function runStageThree(ports: StageThreePorts, job: StageJob, optio
             const vectors = records.length === 0 ? [] : await ports.embedRecords(records.map((record) => record.vectorText));
             return { ...read, pieces, cut: new Set([...read.cut, ...cut]), vectors: new Map([...held, ...records.map((record, index) => [record, vectors[index]!] as const)]) };
         };
-        // Kept under the mark and the source it read, while the records' switch is on; else read again whole.
-        const kept = moved !== null && moved.mark === mark && moved.fingerprint === fingerprint && source.recordExtraction ? moved : null;
+        // Kept under the mark and the source it read, while the records' switch is on and each of their types stands (standsUnder); else read again whole.
+        const kept = moved !== null && moved.mark === mark && moved.fingerprint === fingerprint && source.recordExtraction && standsUnder(moved, holders) ? moved : null;
         moved = null;
         let extracted: Extracted;
         const typedRecords = document.typedRecords;
@@ -342,6 +359,7 @@ export async function runStageThree(ports: StageThreePorts, job: StageJob, optio
             extracted = await vectored({
                 mark, fingerprint, generation: source.material.registryGeneration, created: [], vocabularyOfCreated: new Map(), typesRefused: {},
                 atBound: false, pieces, unread: new Set(), inPart: new Set(), cut: new Set(), failure: null, refusedSince: read === null ? typedRecords.records.length : 0,
+                stopped: [], readUnder: ids,
             });
         } else if (kept === null) {
             // The schema step on the catalog read, then the sections read with the types it chose.
@@ -388,41 +406,46 @@ export async function runStageThree(ports: StageThreePorts, job: StageJob, optio
             }
             extracted = await vectored({
                 mark, fingerprint, generation: source.material.registryGeneration, created, vocabularyOfCreated, typesRefused, atBound, pieces, unread: new Set(unread),
-                inPart: new Set(inPart), cut: new Set(), failure, refusedSince: 0,
+                inPart: new Set(inPart), cut: new Set(), failure, refusedSince: 0, stopped: [], readUnder: ids,
             });
         } else {
-            // Only the catalog moved since the attempt kept: its records of a contract the catalog still holds are kept as read, their
-            // maskings, epochs and claims held at the commit as any; a type it creates whose name another stage took is joined where their
-            // contracts agree (schemaStep.ts, joins), else refused and its records dropped, counted. The records of each name joined are
-            // generated again alone, each of their sections with those types.
-            const byName = new Map(catalog.map((type) => [type.typeName, type] as const));
+            // Only the catalog moved since the attempt kept: its records of a contract the catalog still holds, and takes a text's records under, are
+            // kept as read, their maskings, epochs and claims held at the commit as any. A type it creates whose name another stage took is joined
+            // where their contracts agree (schemaStep.ts, joins), else refused and its records dropped, counted; so are those of a version closed
+            // since, but where the type has a later one open, under which they are read. The records of each name joined, or whose version is
+            // another, are generated again alone, each of their sections with those types.
             const again = new Map<string, CatalogType>();
-            const refused = new Set<string>();
-            let incompatible = 0;
-            for (const type of kept.created) {
-                const holder = byName.get(type.typeName);
-                if (holder === undefined) continue;
-                if (joins(holder, type)) again.set(type.typeName, holder);
-                else {
-                    refused.add(type.typeName);
-                    incompatible += 1;
-                }
-            }
+            const refused = new Map<string, TypeRefusal>();
             const records = kept.pieces.flatMap((piece) => piece.read.records);
-            const changed = new Set([...again.keys(), ...refused]);
+            const creates = new Map(kept.created.map((type) => [type.typeName, type] as const));
+            for (const [name, version] of new Map([...kept.created.map((type) => [type.typeName, type.version] as const), ...records.map((record) => [record.memoryType, record.typeVersion] as const)])) {
+                const [holder, created] = [holders.get(name), creates.get(name)];
+                if (holder === undefined) continue;
+                // What they were read under stands where the stage did not create it and it is open: the newest version by the state read, one before it unless the commit said closed.
+                const stands = created === undefined && (holder.version === version ? holder.state !== 'closed' : !kept.stopped.some((one) => one.typeName === name && one.version === version));
+                if (stands) continue;
+                if (holder.state === 'closed') refused.set(name, 'closed');
+                else if (created !== undefined && !joins(holder, created)) refused.set(name, 'incompatible_contract');
+                else again.set(name, holder);
+            }
+            const gone = new Set(refused.keys());
+            const changed = new Set([...again.keys(), ...gone]);
+            const refusedNow: Partial<Record<TypeRefusal, number>> = {};
+            for (const why of refused.values()) refusedNow[why] = (refusedNow[why] ?? 0) + 1;
             // Each section holding a record of a name joined, with those names: read again for them alone, its first reading less them. What a first reading
             // said of the passages stands beside what this one says.
             const names = new Map(kept.pieces.map((piece) => [piece, new Set(piece.read.records.map((record) => record.memoryType).filter((name) => again.has(name)))] as const));
             const asked = kept.pieces.flatMap((piece) => (piece.of === null || names.get(piece)!.size === 0 ? [] : [{ ...piece.of, types: [...names.get(piece)!].map((name) => again.get(name)!) }]));
             const reading = asked.length === 0 ? null : await readAll(asked, `:again:${restart}`);
             const regenerated = (reading?.read ?? []).map(({ of, records: read }) => onlyOf({ of, read }, new Set(of.types.map((type) => type.typeName))));
-            const keptPieces = kept.pieces.map((piece) => (names.get(piece)!.size === 0 ? refusing(piece, refused) : replacing(refusing(piece, refused), names.get(piece)!)));
+            const keptPieces = kept.pieces.map((piece) => (names.get(piece)!.size === 0 ? refusing(piece, gone) : replacing(refusing(piece, gone), names.get(piece)!)));
             extracted = await vectored({
                 ...kept, created: kept.created.filter((type) => !changed.has(type.typeName)),
-                typesRefused: refusalsOf(kept.typesRefused, incompatible === 0 ? {} : { incompatible_contract: incompatible }),
+                typesRefused: refusalsOf(kept.typesRefused, refusedNow),
                 // What the first reading gave of a section holds of its other types: one whose names were not read again is read in part.
                 inPart: new Set([...kept.inPart, ...reading?.unread ?? [], ...reading?.inPart ?? []]), failure: reading?.failure ?? kept.failure,
-                pieces: [...keptPieces, ...regenerated], refusedSince: kept.refusedSince + records.filter((record) => refused.has(record.memoryType)).length,
+                pieces: [...keptPieces, ...regenerated], refusedSince: kept.refusedSince + records.filter((record) => refused.has(record.memoryType)).length, stopped: [],
+                readUnder: ids,
             }, kept.vectors);
         }
         const publication = document.spacePublication as { readonly sourceDigest?: string } | null;
@@ -464,7 +487,8 @@ export async function runStageThree(ports: StageThreePorts, job: StageJob, optio
                 // stage reads again: a type corrected since the stage read the registry's (above, A RECORD IS COMPOSED AS IT IS STORED).
                 for (const write of writes) if (!heldAsRead(write, await stage.saveDerivedWrite(write))) throw new TypesCorrected();
                 const rows = records.map((record, index) => recordRow(job, index, record, extracted.vectors.get(record)!, mark, fingerprint, publication));
-                await stage.insertRecords(rows.map((row) => ({ ...row.memory, source: document.source })), rows.flatMap((row) => row.participants));
+                // A text's records, where each of their types is the one they were read under and still takes them, held to the commit; a typed write's as its door admitted them.
+                await stage.insertRecords(rows.map((row) => ({ ...row.memory, source: document.source })), rows.flatMap((row) => row.participants), typedRecords === null ? extracted.readUnder : null);
                 // Each kept record's vocabulary and each created type's this stage inserted: the base vocabulary was masked by no call, and has none.
                 const ofCreated = new Set(extracted.created.map((type) => `${type.typeName}:${type.version}`));
                 await stage.recordsVocabulary(rows.map((row, index) => ({ memoryId: row.memory.memoryId, ...records[index]!.vocabulary, tags: row.memory.tags })),
@@ -488,9 +512,10 @@ export async function runStageThree(ports: StageThreePorts, job: StageJob, optio
             };
         } catch (error) {
             if (error instanceof StageRefused) return { kind: 'refused', outcome: { reason: error.reason } };
-            // A contract some of its records were extracted under no longer the catalog's: the stage reads again, generating those alone.
+            // A contract some of its records were extracted under no longer the catalog's, or no longer a text's: the stage reads again, generating those alone;
+            // and everything where the type is left to typed writes (standsUnder), or is gone, as where the records' keys refuse the commit for it (below).
             if (error instanceof CatalogMoved) {
-                moved = extracted;
+                if (!error.withdrawn) moved = { ...extracted, stopped: error.stopped };
                 continue;
             }
             // A rotation of the Space's epoch, or a type corrected since the stage read it: the stage reads and generates again.

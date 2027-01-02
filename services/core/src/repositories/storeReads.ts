@@ -1548,8 +1548,8 @@ export async function readWrittenAsOne(db: Executor, read: StoreRead & ClassRead
 
 /**
  * The versions of the types of the read's project's catalog, of `typeNames` or every one, by name and version: what a record of each
- * writes, and the write that created it, where one did. The catalog is the project's, read by every reader of it the gate admits; no row
- * of it is a writer's.
+ * writes, whether typed writes alone fill its type, and the write that created it, where one did. The catalog is the project's, read by every
+ * reader of it the gate admits; no row of it is a writer's.
  */
 export async function readTypes(db: Executor, read: StoreRead & { readonly typeNames?: readonly string[]; readonly take?: PageAsk<TypeKey> }) {
     const limits = limitsOf(read.take);
@@ -1560,6 +1560,7 @@ export async function readTypes(db: Executor, read: StoreRead & { readonly typeN
         typeId: recordTypes.typeId,
         fields: jsonbAsStored(recordTypes.fields),
         unitKey: jsonbAsStored(recordTypes.unitKey),
+        typedWritesOnly: recordTypes.typedWritesOnly,
         createdByKind: recordTypes.createdByKind,
         createdBy: recordTypes.createdBy,
         createdByClass: recordTypes.createdByClass,
@@ -1568,7 +1569,7 @@ export async function readTypes(db: Executor, read: StoreRead & { readonly typeN
             read.typeNames === undefined ? undefined : anyOf(recordTypes.typeName, read.typeNames),
             afterKey([recordTypes.typeName, recordTypes.version], read.take, TYPE_KEY)))
         .orderBy(asc(recordTypes.typeName), asc(recordTypes.version)).limit(limits.rows + 1);
-    return paged(rows as Array<{ typeName: string; version: number; typeId: string; fields: unknown; unitKey: unknown; createdByKind: string | null;
+    return paged(rows as Array<{ typeName: string; version: number; typeId: string; fields: unknown; unitKey: unknown; typedWritesOnly: boolean; createdByKind: string | null;
         createdBy: string | null; createdByClass: string | null }>,
         limits, (r): TypeKey => [r.typeName, r.version]);
 }
@@ -2994,10 +2995,11 @@ const frontMatches = (front: SQL, read: RecordFilter & Pick<HoldsAt, 'heldIn'>):
 
 /**
  * A read of a type's units: the filters of what a unit is about and of what holds, its type's id, where its page starts, how many it holds,
- * and what a filter of what holds may spend on the fronts it examines (WALK_US_MOST, the records tool's).
+ * and what a filter of what holds may spend on the fronts it examines (WALK_US_MOST, the records tool's); and whether typed writes alone fill its
+ * type, as its versions say (readTypes): not, where none is said.
  */
 export type UnitAsk = RecordFilter & { readonly typeId: string; readonly keyFields: readonly string[]; readonly after?: string; readonly at?: string;
-    readonly rows: number; readonly walkMost: number };
+    readonly rows: number; readonly walkMost: number; readonly typedWritesOnly?: boolean };
 /** The records of a front value a unit's row names, its newest first; the rest counted (search/tools.ts). */
 export const SAID_BY_SHOWN = 3;
 /**
@@ -3088,7 +3090,8 @@ export const decidedNotWhole = (stored: NotReadWholeStored | null, read: StoreRe
 // choose, what holds tested on each front, the units after the cursor's, one more than the page, a filter of what holds examining them
 // until its fronts weigh `walkMost`; where a participant, mention, role or document bounds them and nothing that holds is asked, how many
 // units match; and the records each period filter could not place. A type-wide read, and a filter of what holds, count no total. Where the
-// set starts and where it ends, the documents in its reach not read whole (notReadWhole), which a page between them reads no document for.
+// set starts and where it ends, the documents in its reach not read whole (notReadWhole), which a page between them reads no document for; and none
+// does of a type that typed writes alone fill: no document gives a record of it any more, so that nobody is sent to look for one in those left unread.
 export async function readUnitPage(db: Executor, read: StoreRead & ClassRead & HoldsAt & UnitAsk & SaidAsked) {
     checkRead(read, [...recordNames(read), read.typeId, read.day, ...read.keyFields, ...[read.after, read.at].filter((k) => k !== undefined),
         ...periodNames(read.heldIn, read.day)]);
@@ -3167,7 +3170,7 @@ export async function readUnitPage(db: Executor, read: StoreRead & ClassRead & H
             sql`${documents.documentId} IN (SELECT r.value ->> 'documentId' FROM ${page} AS p CROSS JOIN LATERAL pg_catalog.jsonb_each(p.shown) AS r)`))
         .as('documents_of_set');
     const ends = sql`((SELECT pg_catalog.count(*) FROM ${page}) <= ${read.rows}::pg_catalog.int8 AND NOT ${walkLeft})`;
-    const notWhole = notReadWhole(db, read);
+    const notWhole = read.typedWritesOnly === true ? sql<NotReadWholeStored | null>`NULL::pg_catalog.jsonb` : notReadWhole(db, read);
     const counts = db.$with('counts').as(db.select({
         notWhole: (read.after === undefined && read.at === undefined ? notWhole : sql<NotReadWholeStored | null>`(CASE WHEN ${ends} THEN ${notWhole} END)`).as('not_whole'),
         total: total.as('total'), dayOrders: sql<Record<string, number> | null>`${dayOrderOfSet(pageDocuments)}`.as('day_orders'),
@@ -3761,11 +3764,14 @@ const unsaid = (source: SQLWrapper): SQL => sql`${source} IS DISTINCT FROM 'said
 /** A type's creators as the first context reads them: the write that created each version of it, by its namespace and its class. */
 type CreatorColumns = readonly [kind: string, id: string | null, creatorClass: string];
 
+/** A version of the catalog as the first context's list reads it. */
+type VersionColumns = readonly [typeId: string, typeName: string, version: number, origin: string, state: string, typedWritesOnly: boolean, creatorClass: string | null, stamp: string];
+
 /**
  * The columns of a version of the catalog its stamp reads: all but the ids of the write that created it, which the deletion of that writer's rows
- * clears; a deletion that strips it, a person's erasure that rewrites it and an administrator who sets its state each move some of them.
+ * clears; a deletion that strips it, a person's erasure that rewrites it and an administrator who sets its state or who fills its type each move some of them.
  */
-const STAMPED = ['type_name', 'origin', 'state', 'created_by_class', 'description', 'fields', 'standard', 'unit_key', 'subject', 'succession', 'reference',
+const STAMPED = ['type_name', 'origin', 'state', 'typed_writes_only', 'created_by_class', 'description', 'fields', 'standard', 'unit_key', 'subject', 'succession', 'reference',
     'common_order', 'personal_values', 'period'] as const;
 
 /** A version's stamp, its row named `of`: what the first context reads of it and a turn's write compares (maskedIngest.ts, turnHeadPart), one text. */
@@ -3812,16 +3818,16 @@ export async function readAgentContext(db: Executor, read: StoreRead & { readonl
         reference: sql<string | null>`${recordTypes.reference}`.as('reference'), commonOrder: sql<boolean>`${recordTypes.commonOrder}`.as('common_order'),
     })
         .from(recordTypes).where(eq(recordTypes.projectId, read.scope.projectId)).orderBy(asc(recordTypes.typeName), desc(recordTypes.version));
-    // The versions listed to a reader who may list the catalog, as its list gives each: its type's id, name and number, its origin, its state, the
-    // class of the write that created it and its stamp (versionStamp); of each type it reads a record of and of each no write created, in their
+    // The versions listed to a reader who may list the catalog, as its list gives each: its type's id, name and number, its origin, its state, whether typed
+    // writes alone fill its type, the class of the write that created it and its stamp (versionStamp); of each type it reads a record of and of each no write created, in their
     // names' bytes' and numbers' order, which no host's collation changes, the first CONTEXT_VERSIONS; and how many it holds. None, and no read, for a reader who may not.
     const projectId = read.scope.projectId;
-    const versions = read.lists ? sql<Array<[string, string, number, string, string, string | null, string]>>`(SELECT coalesce(pg_catalog.jsonb_agg(
-            pg_catalog.jsonb_build_array(v.type_id, v.type_name, v.version, v.origin, v.state, v.created_by_class, v.stamp) ORDER BY v.type_name COLLATE "C", v.version), '[]'::pg_catalog.jsonb)
-        FROM (SELECT t.type_id, t.type_name, t.version, t.origin, t.state, t.created_by_class, ${versionStamp('t')} AS stamp FROM core.record_types t
+    const versions = read.lists ? sql<VersionColumns[]>`(SELECT coalesce(pg_catalog.jsonb_agg(
+            pg_catalog.jsonb_build_array(v.type_id, v.type_name, v.version, v.origin, v.state, v.typed_writes_only, v.created_by_class, v.stamp) ORDER BY v.type_name COLLATE "C", v.version), '[]'::pg_catalog.jsonb)
+        FROM (SELECT t.type_id, t.type_name, t.version, t.origin, t.state, t.typed_writes_only, t.created_by_class, ${versionStamp('t')} AS stamp FROM core.record_types t
             WHERE t.project_id = ${projectId} AND (t.type_name IN (SELECT c.type FROM ${ofType} c)
                 OR t.type_name NOT IN (SELECT w.type_name FROM core.record_types w WHERE w.project_id = ${projectId} AND w.origin = 'auto'))
-            ORDER BY t.type_name COLLATE "C", t.version LIMIT ${CONTEXT_VERSIONS}) AS v)` : sql<Array<[string, string, number, string, string, string | null, string]>>`'[]'::pg_catalog.jsonb`;
+            ORDER BY t.type_name COLLATE "C", t.version LIMIT ${CONTEXT_VERSIONS}) AS v)` : sql<VersionColumns[]>`'[]'::pg_catalog.jsonb`;
     const versionsHeld = read.lists ? sql<number>`(SELECT pg_catalog.count(*)::pg_catalog.int4 FROM core.record_types t WHERE t.project_id = ${projectId})` : sql<number>`0`;
     const epoch = currentEpochOf(read.scope.projectId, read.space);
     const counts = db.$with('counts').as(db.select({
@@ -3848,7 +3854,7 @@ export async function readAgentContext(db: Executor, read: StoreRead & { readonl
         typeName, description, fields, origin, succession, subject, reference, commonOrder, records: counted.records[typeName] ?? 0,
         creators: (creators ?? []).map(([createdByKind, createdBy, createdByClass]) => ({ createdByKind, createdBy, createdByClass })),
     }));
-    const listedVersions = counted.versions.map(([typeId, typeName, version, origin, state, createdByClass, stamp]) => ({ typeId, typeName, version, origin, state, createdByClass, stamp }));
+    const listedVersions = counted.versions.map(([typeId, typeName, version, origin, state, typedWritesOnly, createdByClass, stamp]) => ({ typeId, typeName, version, origin, state, typedWritesOnly, createdByClass, stamp }));
     return {
         documents: documentsRead, documentsTotal: counted.documents, lines: counted.lines, types, versions: listedVersions, versionsTotal: counted.versionsHeld,
         sealing: { currentEpoch: counted.currentEpoch, epochKeys: counted.epochKeys.map(wrapOf) },

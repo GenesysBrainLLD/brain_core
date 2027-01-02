@@ -479,6 +479,25 @@ test('@lesson a failure says whether its provider took the call, answered or cut
     }
 });
 
+// A form drawn with lines has some eight characters to a token: a brief of this one asks for fewer than 4,000 tokens, and by five characters a token, which is more than prose has in any
+// language, for more than the 5,500 that its account grants in a minute. And the limit of a day, once spent, leaves the minute whole.
+// @lesson -- red with a request taken for larger than its account's minute by its length, or by a minute that the answer says is whole (outcomes.ts, failureOfAnswer): a document that waits
+// for the end of the day's limit is given up before it, where nothing that an answer holds says that its request would never be taken.
+test('@lesson a request refused for a rate met a provider that takes none, whatever its length and whatever the answer says is left of the minute: a form drawn with lines, on an account whose day is spent and whose minute is whole', async () => {
+    const form = Array.from({ length: 300 }, (_, i) => `Bin ${i} ${'-'.repeat(84)} | ${i + 5}`).join('\n');
+    const asked = (client: ModelClient) => client.chat({ model: 'gpt-5.6-luna', messages: [{ role: 'user', content: form }], responseFormat: JSON_OBJECT }, CALL);
+    assert.ok(form.length / 5 > 5_500, `${form.length} characters`);
+    for (const limits of [[''], ['', 'project-']]) {
+        const whole = Object.fromEntries(limits.flatMap((whose) => [[`x-ratelimit-limit-${whose}tokens`, '5500'], [`x-ratelimit-remaining-${whose}tokens`, '5500'], [`x-ratelimit-remaining-${whose}requests`, '499']]));
+        const spent: Answer = { ...(openaiError(429, 'tokens', 'rate_limit_exceeded', 'TEST') as { status: number; body?: unknown }), headers: whole };
+        for (const at of DOUBLES) {
+            const { error } = await outcomeOf(at.make, () => spent, asked, (double) => clientOf(double, { [MODEL_SETTINGS.attempts]: '1' }));
+            assert.ok(exactly(error, ModelCallRetryable), `${at.name}: ${String(error)}`);
+            assert.deepEqual(saysOf(error), AWAY, at.name);
+        }
+    }
+});
+
 // @lesson -- red with a call known by its last attempt alone (client.ts, #call, `taken`): one cut, and then refused as it is sent again, is taken for one never paid for.
 test('@lesson a call that its provider took once was taken, whatever its last attempt met; what it met is the call\'s all the same, its status, its wait and its cause', async (t) => {
     t.mock.method(performance, 'now', () => 0);

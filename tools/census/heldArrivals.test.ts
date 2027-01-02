@@ -146,8 +146,8 @@ const DECLARED: Readonly<Record<string, readonly [waits: readonly string[], why:
     'tools/sealed/twoWorlds.test.ts': [['arrival world.h.relay.holdNextAnswer', 'value claim', 'value snapshot.gone'],
         'a claim\'s answer held on the wire, which a runner reaches once the clock moves, and an older snapshot gone'],
     'tools/sealed/typesQuestion.test.ts': [['value closing', 'value deleting', 'value erasing', 'value firstSets', 'value held', 'value holding', 'value secondSets', 'value setting',
-        'value thenSets'],
-        'the transactions it holds, let go: a deletion\'s, a writer\'s rows\', a walk\'s and the state sets\''],
+        'value setting', 'value thenSets'],
+        'the transactions it holds, let go: a deletion\'s, a writer\'s rows\', a walk\'s, the state sets\' and the choice\'s of who fills a type'],
     'tools/sealed/worldSettled.test.ts': [['gathered Promise.all', 'value called'], 'a stage\'s door a runner reaches once a step is asked; two runners at rest, gathered'],
 };
 

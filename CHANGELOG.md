@@ -25,9 +25,10 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 - **Make the copy before you upgrade, and keep it: it is the one way back.** The schema moves, so 1.0.3 and older no longer start on the
   data once this release has. The guides make that copy at every upgrade, and put it back: [on a
   server](deploy/README.md#6-an-upgrade-and-the-schemas-evolution), [on a Mac](docs/guide/install-mac.md#11-upgrading). What is written after
-  it is not in it, and what is deleted, erased or revoked after it is there again. The move is an index of the documents and what the
-  clearing up after a deletion needs, made at the first start, in a fraction of a second for 200,000 documents and a second for every million
-  end users of your apps: no row changes, and nothing is masked, read or embedded again.
+  it is not in it, and what is deleted, erased or revoked after it is there again. The move is an index of the documents, what the clearing
+  up after a deletion needs, a column of the types and two acts more that the audit log may hold. It is made at the first start: a fraction
+  of a second for 200,000 documents and as many lines of the audit, and a second for every million end users of your apps. No row changes,
+  and nothing is masked, read or embedded again.
 - **Look at your model account's limits of a minute where your documents are dense.** One whose sections state fewer than 25 facts each asks
   for its records as before, a call a section. What a section states past them is asked for in calls of its own: of eight sections of some
   fifty facts, 24 calls and three times the input in the place of 8. On an account of a million tokens a minute an import of twenty such
@@ -39,6 +40,13 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 
 ### Added
 
+- **A type that typed writes alone fill.** An administrator who declares a type may leave it to typed writes: `gb --admin types declare …
+  --typed-writes-only`, or `typedWritesOnly` in `declareType`. No text, a document or a memory, then gives a record of it, so a type that an
+  app keeps its tickets in says where each stands by what was written under it alone. A note that says `[LB-1042] is waiting` is stored,
+  searched and cited as any, and what it states is recorded under another type, such as an event. Who says nothing has what they had: texts
+  fill the type too. `gb --admin types state <typeId> --typed-writes-only`, or `--no-typed-writes-only`, and `closeType` with
+  `typedWritesOnly`, change it later: of a type that nobody declared `closeType` refuses it, `type_not_declared`, and of a built-in one
+  `type_not_declarable`. The guide says [who fills a type](docs/guide/agents-together.md#who-fills-a-type).
 - `gb --admin auth logout`, which was refused, ends the administrator's session that the keychain keeps, at the core and in the keychain.
   `gb auth logout` ends it with the data plane's, and so does `gb auth login --close-compromise`; a `gb auth login` of another person, kept
   in the keychain, ends the one of whoever was there before. A logout that could not end all says what may be left and what to run, its exit
@@ -103,12 +111,12 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   its place. A write refused before it was sent says that it was not made.
 - **A set of records says what was not read for it.** A long document's last sections may be left unread, and a section read in part: the
   facts they state are in no record, and a count or a list came short with nobody told. The records tool, for an agent as for the one that
-  answers, now says it on a set's first page and on its last: under `documents_not_read_whole`, how many documents in the read's reach were
-  read only in part, or not at all since a type proposed for them was refused, with their sections and the first five by their ids, and
-  under `unread_note` that nobody knows whether anything of the type is missing, and where to look. Of more than a thousand it says that they
-  are that many at the least, and names none; a reply that its rows fill has the counts alone. Documents that a 1.0 release read are told of
-  too. One that nothing was read of for another reason, as a short memory for which no type was chosen or a document whose records are still
-  to come, is not. Where there is none to tell of, a reply is as it was, and costs nothing more.
+  answers, now says it on a set's first page and on its last, of any type that texts fill: under `documents_not_read_whole`, how many
+  documents in the read's reach were read only in part, or not at all since a type proposed for them was refused, with their sections and the
+  first five by their ids, and under `unread_note` that nobody knows whether anything of the type is missing, and where to look. Of more than
+  a thousand it says that they are that many at the least, and names none; a reply that its rows fill has the counts alone. Documents that a
+  1.0 release read are told of too. One that nothing was read of for another reason, as a short memory for which no type was chosen or a
+  document whose records are still to come, is not. Where there is none to tell of, a reply is as it was, and costs nothing more.
 - **The worker's line says why the provider refused.** `job_attempt_ended` holds `outcome.provider`, the outcome, the status and the
   provider's code, one of a closed set, as a search's line does: of each attempt that an answer of the provider's ended, one put off for a
   quota or for a provider that is away among them. It said `unlisted` of a key refused. Of a document whose text was not read whole for its
@@ -158,6 +166,12 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   for a spent quota, a week at the most, at a pause that doubles from a second to an hour, and go on by themselves within an hour or so of its
   return. A `500` or a dropped connection, which may be the text's own doing, is waited for from half a day to a day. A write whose first
   stage fails meanwhile is still sent again.
+- **A version that is closed takes no record of a document that was being read as it closed.** `closeType` said so, and the records of a
+  document whose types had been chosen before were written all the same. They are left out now, or, where the type has a later version open,
+  read under that one.
+- **A record goes under the type that its text was read under.** Where a deletion took away a type that a write had created, and its name was
+  given to another type while a text was still being read under it, the text's records went under the new one, and could lack a field that it
+  requires. The text is now read again, with the types that are there.
 - **A reference that a text writes in brackets or quotation marks is of the unit an app holds.** A document that wrote `[LB-1042]`, or
   `"LB-1042"`, or ended a sentence with it, gave a record of another unit than an app's `LB-1042`, with a value of its own in front. Where the
   project holds the app's unit, and none under the text's own writing, the record is now the app's unit's, in every script. What a project

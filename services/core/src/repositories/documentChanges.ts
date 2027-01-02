@@ -34,15 +34,19 @@ export const NO_TYPES: SQL = sql`'{}'::pg_catalog.text[]`;
 
 /**
  * The catalog's types `types` names, each by its name and version, as a common table expression of the statement that writes a third stage's first
- * records, `types`: read once a version, its records' insert and its change row both reading it (documentStages.ts, insertRecords).
+ * records, `types`: read once a version, its records' insert and its change row both reading it (documentStages.ts, insertRecords). Of records that a
+ * text gave (`texts`), each with whether it takes them, `taking`: its row held FOR SHARE to the commit, in their ids' order as a deletion holds them
+ * (createdTypes.ts), so that an administrator who closes the version or leaves its type to typed writes is answered before these records are written,
+ * which it then refuses, or after their commit. A typed write's are taken as its door admitted them, no row held.
  */
-export function typesNamed(db: Executor, projectId: string, types: ReadonlyArray<{ readonly memoryType?: string | null; readonly typeVersion?: number | null }>) {
+export function typesNamed(db: Executor, projectId: string, types: ReadonlyArray<{ readonly memoryType?: string | null; readonly typeVersion?: number | null }>, texts: boolean) {
     const named = types.flatMap((t) => (typeof t.memoryType === 'string' && typeof t.typeVersion === 'number' ? [{ typeName: t.memoryType, typeVersion: t.typeVersion }] : []));
     return db.$with('types', {
-        typeName: sql<string>`type_name`.as('type_name'), version: sql<number>`version`.as('version'), typeId: sql<string>`type_id`.as('type_id'),
-    }).as(sql`SELECT t.type_name, t.version, t.type_id FROM core.record_types AS t WHERE t.project_id = ${projectId} AND (t.type_name, t.version) IN (
-        SELECT * FROM ROWS FROM (pg_catalog.unnest(${sql.param(named.map((t) => t.typeName))}::pg_catalog.text[]),
-            pg_catalog.unnest(${sql.param(named.map((t) => t.typeVersion))}::pg_catalog.int4[])))`);
+        typeName: sql<string>`type_name`.as('type_name'), version: sql<number>`version`.as('version'), typeId: sql<string>`type_id`.as('type_id'), taking: sql<boolean>`taking`.as('taking'),
+    }).as(sql`SELECT t.type_name, t.version, t.type_id, ${texts ? sql`t.state = 'open' AND NOT t.typed_writes_only` : sql`true`} AS taking FROM core.record_types AS t
+        WHERE t.project_id = ${projectId} AND (t.type_name, t.version) IN (
+            SELECT * FROM ROWS FROM (pg_catalog.unnest(${sql.param(named.map((t) => t.typeName))}::pg_catalog.text[]),
+                pg_catalog.unnest(${sql.param(named.map((t) => t.typeVersion))}::pg_catalog.int4[])))${texts ? sql` ORDER BY t.type_id, t.version FOR SHARE OF t` : sql``}`);
 }
 
 /** A document's row as its transition returned it, carried to a later statement of its transaction: its publication's presence alone, its instant as text. */

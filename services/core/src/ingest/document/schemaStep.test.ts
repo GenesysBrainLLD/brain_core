@@ -256,6 +256,58 @@ test('@lesson a closed type takes no extracted record: the call never reads it, 
     assert.deepEqual(opened.choice.use, [{ typeName: 'site_visit', version: 1 }], 'the control: open, it is used');
 });
 
+/** A ticket's type, its records left to the writes of the app that keeps them, whatever its version's state. */
+const ELSEWHERE: CatalogType = { ...PERSON_ROLE, typeName: 'support_ticket', description: 'A support ticket: where it stands.', origin: 'declared', typedWritesOnly: true };
+
+// @lesson -- red with a type that typed writes alone fill offered to the call, or not told of: used, or made again under another name; red with its words where no such
+// type is, which every schema step of every project would pay for. Red with words that have the model leave out what such a type holds: of one of wide words, a note's or an
+// observation's, that is nearly all that a text states, and its facts go with the ticket's; or with words that name kinds of fact, for what they do not name is then left out.
+test('@lesson a type that typed writes alone fill is told of in few words and never offered, in the lines the project\'s documents share, and takes no fact of the text away; a catalog with none has no word of it', async () => {
+    const head = '=== Page 1 ===\nThe lease of the depot.';
+    const plain = schemaPrompt(BASE_VOCABULARY, BRIEF, head);
+    assert.deepEqual(schemaPrompt(BASE_VOCABULARY, BRIEF, head, MAX_TYPES, []), plain, 'none: the prompt as it was, to the byte');
+    for (const state of ['open', 'closed'] as const) {
+        const { model } = await choose({ use: [], create: [] }, { catalog: [...BASE_VOCABULARY, { ...ELSEWHERE, state }] });
+        const { prompt, cacheBreaks, schema } = model.calls[0]!;
+        const [at] = cacheBreaks as [number];
+        const shared = prompt.slice(0, at);
+        const told = `\n${JSON.stringify([{ name: 'support_ticket', description: ELSEWHERE.description, fields: PERSON_ROLE.fields.map((f) => f.name) }])}\n`;
+        assert.deepEqual([shared.split(told).length, prompt.split('support_ticket').length], [2, 2], `${state}: its name, its description and its fields' names, once, before the break`);
+        assert.ok(!JSON.stringify(schema).includes('support_ticket'), 'the answer\'s schema names the others alone');
+        const words = shared.slice(shared.indexOf(told) + told.length, shared.indexOf('\n\nTHE DOCUMENT\'S BRIEF:')).replaceAll('\n', ' ');
+        assert.match(words, /^Use none of these, and propose none that stands for one under another name\. They take no fact away from the document: what it says of the very things that these are about goes under the types above,/u, state);
+        assert.doesNotMatch(words, /leave out|omit|skip|ignore|except/iu, `${state}: nothing of the document is to be left`);
+        assert.deepEqual(BASE_VOCABULARY.filter((type) => words.includes(type.typeName)), [], `${state}: no kind of fact named`);
+    }
+    // Its words: what a schema step of the project pays for one such type more, beside what it pays for a type it is offered; and what it pays once for them all.
+    const one = (only: boolean, n: number) => ({ ...ELSEWHERE, typeName: `ticket_${n}`, typedWritesOnly: only });
+    const length = (catalog: readonly CatalogType[], elsewhere: readonly CatalogType[]) => schemaPrompt(catalog, BRIEF, head, MAX_TYPES, elsewhere).breaks[0]!;
+    const [bare, told, toldTwo, offered] = [length(BASE_VOCABULARY, []), length(BASE_VOCABULARY, [one(true, 1)]), length(BASE_VOCABULARY, [one(true, 1), one(true, 2)]), length([...BASE_VOCABULARY, one(false, 1)], [])];
+    assert.ok((toldTwo - told) * 2 < offered - bare && told - bare - (toldTwo - told) < 480, `${toldTwo - told} characters a type, ${offered - bare} where it is offered, and ${told - bare - (toldTwo - told)} once`);
+});
+
+// @lesson -- red with such a type's use taken, or a proposal by its name refused and counted beside the answer's other types (chooseTypes, `elsewhere`): a record of it, or a text told as not
+// read whole; red with that proposal taking a place of the six; red with nothing refused where the answer has no other type (`leftOut`): a text that nothing is read of, and nobody told.
+test('@lesson a type that typed writes alone fill, used all the same or proposed by its name, however the answer writes it, is left out: no use, no type, no refusal, and no place of the document\'s six taken; the rest of the answer stands, and where there is none each is refused', async () => {
+    const catalog = [...BASE_VOCABULARY, ELSEWHERE, { ...ELSEWHERE, typeName: 'closed_ticket', state: 'closed' as const }];
+    const names = ['break_clause', 'step_in_right', 'rent_review', 'repair_duty', 'deposit_hold'];
+    const { choice, masker } = await choose({
+        use: ['event', 'support_ticket', 'closed_ticket'], create: [asProposal(ELSEWHERE), { ...asProposal(ELSEWHERE), name: 'closed_ticket' }, ...names.map((name) => proposal(name))],
+    }, { catalog });
+    assert.deepEqual([choice.use.map((u) => u.typeName), choice.create.map((t) => t.typeName), choice.refused], [['event'], names, []]);
+    assert.deepEqual([choice.counts.elsewhere, choice.counts.unknownUse, choice.counts.proposed, choice.counts.beyondBound, choice.counts.refused], [4, 0, 5, 0, {}]);
+    assert.equal(masker.calls.length, names.length, 'its text read by no masker');
+    const offered = await choose({ use: ['support_ticket'], create: [] }, { catalog: [...BASE_VOCABULARY, { ...ELSEWHERE, typedWritesOnly: false }] });
+    assert.deepEqual(offered.choice.use, [{ typeName: 'support_ticket', version: 1 }], 'the control: filled by texts too, it is used');
+    // Its name written otherwise than the catalog has it, which no type may bear, is its name all the same; the name of another type that has its letters is that type's.
+    const written = ['Support_Ticket', 'support-ticket', 'support_ticket ', 'SupportTicket', '\uff53upport_ticket'];
+    const otherwise = await choose({ use: written, create: written.map((name) => ({ ...asProposal(ELSEWHERE), name })) }, { catalog });
+    assert.deepEqual([otherwise.choice.use, otherwise.choice.create, otherwise.choice.counts.elsewhere, otherwise.choice.counts.refused], [[], [], 2 * written.length, { incompatible_contract: 2 * written.length }]);
+    assert.deepEqual(otherwise.choice.refused, [...written, ...written].map((name) => ({ name, reason: 'incompatible_contract' })));
+    const open = { ...ELSEWHERE, typeName: 'supportticket', typedWritesOnly: false };
+    assert.deepEqual((await choose({ use: ['supportticket'], create: [] }, { catalog: [...catalog, open] })).choice.use, [{ typeName: 'supportticket', version: 1 }]);
+});
+
 test('joins: the type\'s key fields among the proposal\'s, each of one type, the succession and the period\'s form alike; never a declared type', () => {
     const own = { fields: PERSON_ROLE.fields, unitKey: PERSON_ROLE.unitKey, succession: PERSON_ROLE.succession, period: PERSON_ROLE.period };
     assert.equal(joins(PERSON_ROLE, own), true);

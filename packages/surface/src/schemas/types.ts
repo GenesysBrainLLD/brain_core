@@ -1,7 +1,8 @@
-// A project's declared types: what an administrator declares, what a version's state is, and what the catalog's list shows of a version
-// (packages/surface/src/operations/types.ts). The contract's members are the catalog's own (services/core/src/catalog/typeContract.ts):
+// A project's declared types: what an administrator declares, what a version's state is, who fills a type, and what the catalog's list shows of a
+// version (packages/surface/src/operations/types.ts). The contract's members are the catalog's own (services/core/src/catalog/typeContract.ts):
 // its fields, each of the eight kinds, with whether a record must state it and the default a write that leaves it out takes; its unit's
-// key and subject; its succession, its occurrence's reference and its common order; its personal values and its period.
+// key and subject; its succession, its occurrence's reference and its common order; its personal values and its period. Whether typed writes alone
+// fill the type is none of the contract's, which a version fixes: it is the type's, and an answer holds it where it is so, and only there.
 
 import { FIELD_TYPES, SUCCESSIONS, TYPE_NAME, FIELD_NAME } from '../../../masker-wire/src/index.ts';
 import { z, annotate, component } from '../zod.ts';
@@ -62,6 +63,11 @@ export const TypeDeclaration = component('TypeDeclaration', annotate(z.strictObj
     commonOrder: contract.commonOrder.optional(),
     personalValues: contract.personalValues.optional(),
     period: contract.period.optional(),
+    typedWritesOnly: annotate(z.boolean(), {
+        description: "Whether typed writes alone fill the type: true, no record of it is read out of a text -- a document, a memory, a turn of a chat --, whose "
+            + 'passages are stored and searched as any, and whose facts are recorded under other types; false, texts fill it too, as they do where nobody says. It is '
+            + "the type's, the same for all its versions: given, it holds whatever stood before; left out, the one that stands is kept. closeType changes it with no new version.",
+    }).optional(),
 }), { description: "A type an administrator declares: a new type by its name, or the next version of a type of the catalog by its id, and its contract." }));
 
 export const TypeVersion = component('TypeVersion', annotate(z.looseObject({
@@ -70,12 +76,15 @@ export const TypeVersion = component('TypeVersion', annotate(z.looseObject({
     version: annotate(z.int().min(1), { description: 'Its number, from 1: a record keeps the version it was written under.' }),
     origin: annotate(z.enum(['standard', 'auto', 'declared']), { description: "standard: the base vocabulary's; auto: a write's schema step created it; declared: an administrator." }),
     state: annotate(z.enum(['open', 'closed']), { description: 'open: it takes new records; closed: none, its records standing.' }),
+    typedWritesOnly: annotate(z.boolean(), {
+        description: "true where typed writes alone fill the type, whatever its version: no record of it is read out of a text. Left out where texts fill it too.",
+    }).optional(),
     creator: annotate(z.string().nullable(), {
         description: "Who wrote it, by its class, never a subject's id: administrator for a declared version; for a type a write created, that write's "
             + "writer, an app's id, person, person_agent, or host_ and six hex digits; null for the base vocabulary.",
     }),
     ...contract,
-}), { description: "A version of a type of the project's catalog: its id, name and number, its origin, its state, who wrote it, and its contract." }));
+}), { description: "A version of a type of the project's catalog: its id, name and number, its origin, its state, whether typed writes alone fill its type, who wrote it, and its contract." }));
 
 export const TypePage = component('TypePage', annotate(z.looseObject({
     data: z.array(TypeVersion),
@@ -83,6 +92,12 @@ export const TypePage = component('TypePage', annotate(z.looseObject({
 }), { description: "A page of the catalog's versions, by name and number." }));
 
 export const TypeStateChange = component('TypeStateChange', annotate(z.strictObject({
-    version: annotate(z.int().min(1), { description: 'The version of the type whose state it sets.' }),
-    state: annotate(z.enum(['open', 'closed']), { description: 'closed: the version takes no new record, a typed write refused before the masker; open: again.' }),
-}), { description: "A state an administrator sets on one version of a type." }));
+    version: annotate(z.int().min(1), { description: 'The version of the type whose state it sets: given with state, and never without it.' }).optional(),
+    state: annotate(z.enum(['open', 'closed']), {
+        description: 'closed: the version takes no new record, a typed write refused before the masker; open: again. Given with version, and never without it.',
+    }).optional(),
+    typedWritesOnly: annotate(z.boolean(), {
+        description: "Whether typed writes alone fill the type, every version of it: true, no record of it is read out of a text from now on; false, texts fill it too. "
+            + 'Given alone, or beside a version and its state.',
+    }).optional(),
+}), { description: "What an administrator sets on a type with no new version: a version's state, whether typed writes alone fill the type, or both." }));

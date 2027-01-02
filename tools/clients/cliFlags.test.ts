@@ -1,8 +1,8 @@
 // The CLI's flags over its whole table (apps/cli/src/args.ts, main.ts): each flag of a command reaches it, no global flag taking it first, and
-// gives the input its help says; a list of objects is one JSON value, known by its input's schema and held to it before any request, a list of
-// lists of names that or a list a flag, every other list repeated, parted at its commas or one JSON list; and a shell's line gives a flag's
-// JSON as one word, its blanks and its quotes in it. No core here: a type declared, closed and opened again through these flags, read back from
-// the core, is typedWrites.test.ts's.
+// gives the input its help says; a switch given both ways the last one's, but for who fills a type; a list of objects is one JSON value, known by
+// its input's schema and held to it before any request, a list of lists of names that or a list a flag, every other list repeated, parted at its
+// commas or one JSON list; and a shell's line gives a flag's JSON as one word, its blanks and its quotes in it. No core here: a type declared,
+// closed and opened again through these flags, read back from the core, is typedWrites.test.ts's.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -115,6 +115,23 @@ test('@lesson the flag a command\'s help gives an argument is the one whose valu
     const state = helpOf(patternOf('gb types state'));
     assert.deepEqual([state.arguments.find((a) => a.name === 'version')!.flag, state.flags.includes('version')], ['--type-version', false]);
     assert.equal(refusal(() => given(patternOf('gb types state'), ['--type-version', 'one'])), '--type-version is a number', 'refused by the flag given, not by its input');
+});
+
+// @lesson -- red with the last of two opposite flags held of who fills a type (apps/cli/src/args.ts, parseFlags, `oneWay`): a script that adds --no-typed-writes-only to a line that leaves
+// the type to typed writes exits 0, and lets its texts in. Red with any other switch held so: a line of 1.0.x that gives one twice is refused.
+test('@lesson who fills a type is said one way on a line: both flags are refused by their names, in either order and however each is written, one given twice alike is one; of every other switch the last holds', () => {
+    const ways = (flag: string): ReadonlyArray<readonly [string, boolean]> => [[`--${flag}`, true], [`--${flag}=true`, true], [`--no-${flag}`, false], [`--${flag}=false`, false]];
+    const held: string[] = [];
+    for (const pattern of PATTERNS) for (const [flag, spec] of flagsIn(pattern)) {
+        if (spec.kind !== 'switch') continue;
+        for (const [first, one] of ways(flag)) for (const [second, other] of ways(flag)) {
+            const read = refusal(() => parseFlags([first, second], flagsIn(pattern)).flags.get(flag));
+            if (one !== other && flag === 'typed-writes-only') assert.equal(read, '--typed-writes-only and --no-typed-writes-only say opposite things: give one of them', `${pattern.view.command} ${first} ${second}`);
+            else assert.equal(read, `none: ${other}`, `${pattern.view.command} ${first} ${second}`);
+        }
+        if (spec.oneWay === true) held.push(`${pattern.view.command} --${flag}`);
+    }
+    assert.deepEqual(held.sort(), ['gb types declare --typed-writes-only', 'gb types state --typed-writes-only']);
 });
 
 /** A flag's input of a schema no operation declares. */

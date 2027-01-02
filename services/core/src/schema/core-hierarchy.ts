@@ -230,6 +230,7 @@ export const recordTypes = core.table("record_types", {
     createdByDocument: holds('id', text("created_by_document")), // The document of that write, whose speaker and host its class was read from.
     createdByClass: holds('closed', text("created_by_class")), // The class that write showed (search/written.ts, creatorClassOf): an app's id, 'person', 'person_agent', or 'host_' and six hex digits; never a subject's id.
     createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).notNull().default(sql`now()`), // When the version was written.
+    typedWritesOnly: boolean("typed_writes_only").notNull().default(false), // Whether typed writes alone fill the type, no record of it read out of a text: an administrator's choice for a type they declared (types.ts, declareType and closeType), the type's and so written alike on every version of its id.
 }, (t) => [
     primaryKey({ name: "record_types_pk", columns: [t.projectId, t.typeName, t.version] }), // One row a version of a type of a project; it leads record_types_project_fk.
     foreignKey({
@@ -246,6 +247,7 @@ export const recordTypes = core.table("record_types", {
     check("record_types_version_chk", sql`version >= 1`), // A type's first version is 1.
     check("record_types_origin_chk", sql`origin IN ('standard','auto','declared')`), // The base vocabulary, the schema step, an administrator: no fourth writer.
     check("record_types_state_chk", sql`state IN ('open','closed')`), // A version open to new records, or closed to them.
+    check("record_types_typed_writes_only_chk", sql`NOT typed_writes_only OR origin <> 'standard'`), // A type of the base vocabulary, which nobody declares, is filled by texts; a version that a write created may be of a type adopted since.
     check("record_types_standard_chk", sql`standard IS NULL OR standard ~ '^schema\\.org/[A-Z][A-Za-z]{1,63}$'`), // A schema.org type's name, as the base vocabulary writes it.
     check("record_types_description_chk", sql.raw(`${erasableLength('description')} BETWEEN 1 AND 2000`)), // A description is read whole by the schema step, beside every other type's: 1 to 2,000 characters by the erasure's measure (columns.ts, erasableLength), since an erasure rewrites a name in clear in it.
     check("record_types_contract_chk", sql`core.type_contract_ok(fields, unit_key, personal_values, period, succession, subject, reference)`), // The documents and the members, one contract: the function's header says each rule, and why no CHECK of its own can hold it.

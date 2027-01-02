@@ -11753,7 +11753,7 @@
       "type": "object"
      },
      "TypeVersion": {
-      "description": "A version of a type of the project's catalog: its id, name and number, its origin, its state, who wrote it, and its contract.",
+      "description": "A version of a type of the project's catalog: its id, name and number, its origin, its state, whether typed writes alone fill its type, who wrote it, and its contract.",
       "properties": {
        "commonOrder": {
         "description": "Whether any writer's dated change of the type's facts holds, such as an item one agent leaves open and another closes; without it another writer's close stands beside the item as a challenge. Given by whoever declares the type; a later version keeps it.",
@@ -11880,6 +11880,10 @@
         "description": "Its id, typ_ and 24 lowercase hex, which every version and every rename keeps: what a typed write names.",
         "pattern": "^typ_[a-f0-9]{24}$",
         "type": "string"
+       },
+       "typedWritesOnly": {
+        "description": "true where typed writes alone fill the type, whatever its version: no record of it is read out of a text. Left out where texts fill it too.",
+        "type": "boolean"
        },
        "unitKey": {
         "description": "The fields that make its unit's key, in order: [] for none, each record its own unit. Never a field of type amount, number or boolean, and with succession state never a list or a day its period names, and one field at least.",

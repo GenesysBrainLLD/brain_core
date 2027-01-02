@@ -149,7 +149,7 @@ export const contextTypeOf = (t: Awaited<ReturnType<typeof readAgentContext>>['t
 
 /** A version the first context's read lists, as the agent's prompt writes it: who created it, an administrator where it is a declaration's (typeRoutes.ts, versionAnswer). */
 export const contextVersionOf = (v: Awaited<ReturnType<typeof readAgentContext>>['versions'][number]): ContextVersion => ({
-    typeId: v.typeId, typeName: v.typeName, version: v.version, origin: v.origin, state: v.state,
+    typeId: v.typeId, typeName: v.typeName, version: v.version, origin: v.origin, state: v.state, typedWritesOnly: v.typedWritesOnly,
     creator: v.origin === 'declared' ? 'an administrator' : v.createdByClass === null ? null : creatorForModel(v.createdByClass),
 });
 

@@ -578,6 +578,14 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
 - **A writer's documents create at most 20 types**, a bound no administrator sets.
 - **Two types that mean one thing stay two**: a proposed type joins one only by its name and a contract that agrees, and no operation
   merges types.
+- **A type left to typed writes alone keeps what texts gave before, and lacks what they say meanwhile** ([Who fills a
+  type](agents-together.md#who-fills-a-type)): a record read before the choice stays until its document is sent again or deleted, and no set
+  of the type says any more that a document was read only in part for it. Where texts fill the type again, one that was read in between gives
+  its records only once it is sent again.
+- **What a text says of such a thing is recorded under another type**: a note that tells where a ticket stands may give an event or a finding
+  that says so, beside the app's own record. The model that reads the text is told which types are not for it, and to make none that stands
+  for one; should it make one that says much the same, nobody refuses it. And since it chooses a text's types knowing it, what the text states
+  may be recorded under other types than where texts fill every type.
 - **A new project's catalog lists none of the ten built-in types until a document's third stage writes them**, which a typed write's
   does not.
 - **A typed write refuses a record whose unit key or whose persons pass their bounds**, `400 records_invalid`: with the issue
@@ -733,6 +741,9 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   the most. And an attempt whose provider answered a call, or cut it short, counts as one of the three, since the next pays for that call
   again: where the provider takes the call for the types of a document's records and none for the records, three times in a row, the document
   has no record until it is sent again.
+- **A document whose calls are refused for a rate can stay `queued` for as long as a week.** Each refusal is waited for, since none says
+  whether the provider would ever take the request. Look at the limits of the model account, of its project and of the gateway, those of the
+  day among them. Where a single request asks for more than they grant, have the limit raised, or send the text in parts.
 - **How far a write's brief and records have come is told for as long as its job is kept**, a day past the job's own end. Where a stage
   waits longer than that, for a quota or for a provider that is away, the job is answered `404 job_not_found`, and `gb jobs get --wait-all`
   ends there; the feed (`readChanges`) still says when the document's stage comes.
@@ -763,8 +774,8 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
 - **The text that no record was taken from is told by count, not by place**: the records tool says how many documents in a read's reach were
   read only in part, or not at all since a type proposed for them was refused, with their sections, and names five, or of more than a thousand
   none ([What holds now](what-holds-now.md#what-a-reader-is-shown)); not which of a document's pages were left, nor whether they state a fact
-  of the type asked, which nobody knows: so it says it of the sets of every type. The other tools say nothing of it, nor does an answer's
-  `complete`.
+  of the type asked, which nobody knows: so it says it of the sets of every type that texts fill. The other tools say nothing of it, nor does
+  an answer's `complete`.
 - **A document that nothing was read of for another reason is not told of**, and no set of records says that it may lack its facts: one
   whose records are still to come, as where its pages are sent one after another and the last has not come, where a newer version of it has
   just been received or where a stage waits for the model provider, which [its job's `laterStages`](memory.md#how-a-document-enters) say;

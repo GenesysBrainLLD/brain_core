@@ -247,6 +247,69 @@ test('@lesson typed in gb --admin\'s shell, a declaration\'s JSON is read whole,
     assert.deepEqual(written.map(({ source }) => source), [sourceDoc], 'the document its provenance names');
 });
 
+// @lesson -- red with the choice sent by no flag, or its help silent on what the other way is given by (apps/cli/src/help.ts): a person who leaves a type to typed writes by the help
+// alone finds no way, or none back.
+test('@lesson who fills a type, by each client: declared through gb by one flag and through the SDK by one member, told by gb types list, the SDK and the local MCP of that type alone, changed either way with no new version, and typed writes going on', async (t) => {
+    const world = await clientsWorld(t);
+    const { person, agent: agentOptions, projectId, spaceId } = await personMakesAgent(world, { operations: ['ingest', 'search'] });
+    const { bearer, key } = await world.h.signIn(PERSON, { use: 'admin' });
+    const admin = world.sdk({ kind: 'session', bearer, clientKey: key, use: 'admin' });
+    type Version = { readonly name: string; readonly typeId: string; readonly version: number; readonly typedWritesOnly?: boolean };
+    const only = async () => Object.fromEntries(ok<{ data: Version[] }>(await world.gb(['types', 'list'], person), 'gb types list').data.map((v) => [`${v.name} ${v.version}`, v.typedWritesOnly]));
+    const declared = ok<Version>(await world.gb(['--admin', ...declaring({ ...SURVEY, typedWritesOnly: true })]), 'gb --admin types declare --typed-writes-only');
+    const through = await admin.declareType({ projectId, ...SURVEY, name: 'sdk_item', typedWritesOnly: true } as never) as Version;
+    await admin.declareType({ projectId, ...SURVEY, name: 'free_item' } as never);
+    assert.deepEqual([declared.typedWritesOnly, through.typedWritesOnly, await only()], [true, true, { 'free_item 1': undefined, 'sdk_item 1': true, 'survey_item 1': true }]);
+    const file = join(world.workdir, 'records.json');
+    writeFileSync(file, JSON.stringify([{ berth: 'Berth 3', status: 'open' }]));
+    const worker = await world.worker(t);
+    ok(await world.gb(['memories', 'ingest', '--space', spaceId, '--type', `${declared.typeId}@1`, '--records', file], agentOptions), 'a typed write of such a type');
+    await worker.ended(3);
+    const [{ n }] = await world.h.scratch.sql<Array<{ n: number }>>`SELECT count(*)::int AS n FROM core.memories WHERE type_id = ${declared.typeId}`;
+    assert.equal(n, 1, 'its record');
+    // Changed by the type's id and the flag alone, either way; and beside a version's state.
+    const changed = async (...flags: string[]) => ok<Version & { state: string }>(await world.gb(['--admin', 'types', 'state', declared.typeId, ...flags]), `gb --admin types state ${flags.join(' ')}`);
+    assert.deepEqual([(await changed('--no-typed-writes-only')).typedWritesOnly, (await only())['survey_item 1']], [undefined, undefined], 'texts fill it again');
+    const both = await changed('--typed-writes-only', '--type-version', '1', '--state', 'closed');
+    assert.deepEqual([both.typedWritesOnly, both.state, both.version], [true, 'closed', 1]);
+    // A version with no state, a state with no version, or neither and no choice: refused by the flags it wants, before anyone is asked anything.
+    const asked = world.provider.authorizations.length;
+    for (const [flags, wants] of [[['--state', 'open'], /--type-version and --state go together/u], [['--type-version', '1', '--typed-writes-only'], /--type-version and --state go together/u],
+        [[], /gb types state takes --type-version and --state, or --typed-writes-only/u], [['--typed-writes-only', '--no-typed-writes-only'], /--typed-writes-only and --no-typed-writes-only say opposite things/u]] as const) {
+        const refused = await world.gb(['--admin', 'types', 'state', declared.typeId, ...flags]);
+        assert.deepEqual([refused.status, wants.test(refused.stderr), /gb types state --help/u.test(refused.stderr)], [2, true, true], refused.stderr);
+    }
+    const opposite = await world.gb(['--admin', ...declaring({ ...SURVEY, name: 'both_ways', typedWritesOnly: true }), '--no-typed-writes-only']);
+    assert.deepEqual([opposite.status, /--typed-writes-only and --no-typed-writes-only say opposite things/u.test(opposite.stderr)], [2, true], opposite.stderr);
+    assert.deepEqual([world.provider.authorizations.length, (await only())['both_ways 1'], (await only())['survey_item 1']], [asked, undefined, true], 'nobody asked, nothing changed');
+    assert.equal((await admin.closeType({ projectId, typeId: through.typeId, typedWritesOnly: false } as never) as Version).typedWritesOnly, undefined, 'through the SDK');
+    // The local MCP hands the catalog on as the core answers it.
+    const replies: string[] = [];
+    let answered!: () => void;
+    const all = new Promise<void>((resolve) => { answered = resolve; });
+    await serveMcp({
+        version: 'TEST', err: () => {}, signal: new AbortController().signal, now: () => 1_000_000, manifest: { format: 'gb-manifest/1', project: projectId, spaces: [spaceId] },
+        out: (line) => { replies.push(line); answered(); },
+        lines: async function* () {
+            yield JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'genesysbrain_types', arguments: {},
+                _meta: { 'io.modelcontextprotocol/protocolVersion': MCP_PROTOCOL_VERSION, 'io.modelcontextprotocol/clientCapabilities': {} } } });
+            await all;
+        },
+        client: async () => {
+            const hers = await world.h.signIn(PERSON);
+            return world.sdk({ kind: 'session', bearer: hers.bearer, clientKey: hers.key } as never);
+        },
+    });
+    const told = JSON.parse(replies[0]!) as { readonly result: { readonly isError?: boolean; readonly structuredContent: { readonly data: readonly Version[] } } };
+    assert.deepEqual([replies.length, told.result.isError ?? false], [1, false], replies[0]);
+    assert.deepEqual(Object.fromEntries(told.result.structuredContent.data.map((v) => [`${v.name} ${v.version}`, v.typedWritesOnly])), { 'free_item 1': undefined, 'sdk_item 1': undefined, 'survey_item 1': true });
+    // What a person is told by the help alone: what the flag does, and how it is undone.
+    for (const words of [['types', 'declare'], ['types', 'state']]) {
+        const help = (await world.gb([...words, '--help', '--format', 'text'])).stdout.replace(/\s+/gu, ' ');
+        assert.match(help, /--\[no-\]typed-writes-only .*(?:no text|no record of it comes from a text).*--no-typed-writes-only: texts fill it/u, words.join(' '));
+    }
+});
+
 test('@lesson through the CLI: gb types list shows the declared version, and gb memories ingest --type <id@version> --records <path> writes its records; --records without --type a usage error', async (t) => {
     const world = await clientsWorld(t);
     const { agent: agentOptions, projectId } = await personMakesAgent(world, { operations: ['ingest', 'search'] });

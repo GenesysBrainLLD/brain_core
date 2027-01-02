@@ -41,16 +41,17 @@ export const contractObject = (alias: string, more: ReadonlyArray<readonly [stri
     sql.raw(`pg_catalog.${build}_build_object(${[...CONTRACT_MEMBERS, ...more].map(([member, column]) => `'${member}', ${alias}.${column}`).join(', ')})`);
 
 /**
- * A version's row as one object, its contract with its id, its state and the class of the write that created it, of the row `alias` names: a
- * declaration's answer (typeDeclarations.ts) and each of its list's rows. Never its creator's subject.
+ * A version's row as one object, its contract with its id, its state, whether typed writes alone fill its type and the class of the write that
+ * created it, of the row `alias` names: a declaration's answer (typeDeclarations.ts) and each of its list's rows. Never its creator's subject.
  */
-export const versionObject = (alias: string): SQL => contractObject(alias, [['typeId', 'type_id'], ['state', 'state'], ['createdByClass', 'created_by_class']]);
+export const versionObject = (alias: string): SQL =>
+    contractObject(alias, [['typeId', 'type_id'], ['state', 'state'], ['typedWritesOnly', 'typed_writes_only'], ['createdByClass', 'created_by_class']]);
 
 /** A page of the catalog its list asks: after the version `after` names, by its type's id and its number, `rows` of them at the most. */
 export type TypePageAsk = { readonly after: { readonly typeId: string; readonly version: number } | null; readonly rows: number };
 
-/** A version of the catalog as its list reads it: its contract, its id, its state and the class of the write that created it. */
-export type ListedVersion = TypeContract & { readonly typeId: string; readonly state: 'open' | 'closed'; readonly createdByClass: string | null };
+/** A version of the catalog as its list reads it: its contract, its id, its state, whether typed writes alone fill its type, and the class of the write that created it. */
+export type ListedVersion = TypeContract & { readonly typeId: string; readonly state: 'open' | 'closed'; readonly typedWritesOnly: boolean; readonly createdByClass: string | null };
 
 /** The versions after the one `after` names, by its type's id and its number, of the columns given; every one with none. */
 const afterVersion = (id: AnyColumn, version: AnyColumn, after: TypePageAsk['after']): SQL | undefined => (after === null ? undefined

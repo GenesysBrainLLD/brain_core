@@ -77,7 +77,7 @@ import { administratorOf, readAdministrationCaller } from '../../services/core/s
 import { createApp, deleteApp, getApp, listApps, readAppOperation, updateApp } from '../../services/core/src/repositories/apps.ts';
 import { addAdministrator, addMember, listAdministrators, listMembers, readGrant, readMembership, removeMember } from '../../services/core/src/repositories/people.ts';
 import { createClosingGrant, deleteClosingGrant, listClosingGrants, readClosingGrantOperation } from '../../services/core/src/repositories/closingGrants.ts';
-import { declareVersion, readDeclaration, setTypeState } from '../../services/core/src/repositories/typeDeclarations.ts';
+import { declareVersion, readDeclaration, setTypeState, setTypeWriters } from '../../services/core/src/repositories/typeDeclarations.ts';
 import { getKeyStatement, listKeysStatement, readBarAccount, readDelegationAfter, readKeyAsked, revokeKeyStatement } from '../../services/core/src/repositories/delegation.ts';
 import { makeSpace, readProjectCreation, readSpaceCreation, writeProject } from '../../services/core/src/repositories/creations.ts';
 import { discoverProjects } from '../../services/core/src/repositories/discovery.ts';
@@ -747,7 +747,8 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
         // The records tool's pages of units: a type read whole from its first unit, and as an answer reads it, with where what its rows say is written, a period asked or none; bounded by every filter, a value's tested on each front
         // with the period it holds in, after a unit, which counts none; bounded by a key's field alone, at a unit; by a key's field with the
         // period it holds in, of a word, its fronts read by their addresses, and of a name, whose walk weighs what its fronts read through their
-        // tags; the type's units of the reader's own writes held in a period, no value asked. No record is of the type: no unit, none counted.
+        // tags; the type's units of the reader's own writes held in a period, no value asked; and a type that typed writes alone fill, whose page looks
+        // for no document not read whole. No record is of the type: no unit, none counted.
         const units = { ...read, generation: 0, day: '2026-06-30', typeId: `typ_${'0a'.repeat(12)}`, keyFields: ['role'], rows: 25, walkMost: WALK_US_MOST };
         const whole = await readUnitPage(db, units);
         const followed = await readUnitPage(db, { ...units, saidIn: true });
@@ -757,6 +758,7 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
         const keyHeld = await readUnitPage(db, { ...units, ...filter, heldIn: period });
         const nameHeld = await readUnitPage(db, { ...units, ...filter, fieldEquals: [{ field: 'role', value: PARTICIPANT }], heldIn: period });
         const heldAlone = await readUnitPage(db, { ...units, heldIn: period, filters: { writers: [MINE] } });
+        const typedAlone = await readUnitPage(db, { ...units, typedWritesOnly: true });
         wrong.push(
             none(whole.units), whole.counts.total === null && !whole.counts.anyOfType ? undefined : 'a type read whole counted a unit, or no total',
             none(followed.units), followed.counts.total === null && !followed.counts.anyOfType ? undefined : 'a type read whole with its ends counted a unit, or no total',
@@ -766,6 +768,8 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
             none(nameHeld.units), nameHeld.counts.total === null ? undefined : `a name's key field's page of what holds counted ${String(nameHeld.counts.total)}`,
             none(heldAlone.units), heldAlone.counts.total === null ? undefined : `a type's units held in a period counted ${String(heldAlone.counts.total)}`,
             none(keyed.units), keyed.counts.total === 0 ? undefined : `a page bounded by a key's field counted ${String(keyed.counts.total)}`,
+            none(typedAlone.units), typedAlone.counts.total === null && typedAlone.notWhole === null ? undefined
+                : `a page of a type that typed writes alone fill counted ${String(typedAlone.counts.total)}, or a document not read whole`,
         );
         return first(...wrong);
     });
@@ -1536,13 +1540,16 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
         const deletions = [await deleteClosingGrant(db, adminProof, PROJECT, GRANTS[0]), await deleteClosingGrant(db, adminProof, PROJECT, GRANTS[1]),
             await deleteClosingGrant(db, adminProof, PROJECT, GRANTS[0])];
         // The declarations as the role (typeDeclarations.ts): the type read by its id and a name by its own, its next version written with its
-        // vocabulary, the same version again writing nothing, and its first version closed.
+        // vocabulary, the same version again writing nothing, its first version closed, and both left to typed writes alone.
         const byId = await readDeclaration(db, adminProof, PROJECT, { typeId: typeId ?? `typ_${'0'.repeat(24)}` });
         const byName = await readDeclaration(db, adminProof, PROJECT, { typeName: 'gate_no_type' });
         const nextVersion = { ...byId.newest!, version: 2, typeId: typeId!, fields: [...byId.newest!.fields, { name: 'kind', type: 'string' as const, description: 'Its kind.', required: false, default: 'site' }] };
         const declaredVersion = await declareVersion(db, adminProof, PROJECT, nextVersion, adminProof.at, { entries: [], uncounted: [] });
         const twice = await declareVersion(db, adminProof, PROJECT, nextVersion, adminProof.at, { entries: [], uncounted: [] });
         const closed = await setTypeState(db, adminProof, PROJECT, typeId!, 1, 'closed');
+        const kept = await setTypeWriters(db, adminProof, PROJECT, typeId!, true, { version: 1, state: 'open' });
+        const [{ alike }] = await db.execute<{ alike: number }>(sql`SELECT pg_catalog.count(*)::pg_catalog.int4 AS alike FROM core.record_types
+            WHERE project_id = ${PROJECT} AND type_name = ${GRANTED_TYPE} AND typed_writes_only AND state = 'open'`) as unknown as [{ alike: number }];
         await db.execute(sql`DELETE FROM core.record_types WHERE project_id = ${PROJECT} AND type_name = ${GRANTED_TYPE}`);
         const loggedOut = await sessions.revoke(adminProof);
         return first(
@@ -1559,6 +1566,8 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
                 : `the deletions answered ${JSON.stringify(deletions)}`,
             byId.newest?.typeId === typeId && byName.newest === null && declaredVersion.declared?.version === 2 && twice.declared === null
                 && closed.version?.state === 'closed' ? undefined : `the declarations answered ${JSON.stringify([byId.newest, byName.newest, declaredVersion.declared, twice.declared, closed.version])}`,
+            kept.origin === 'declared' && kept.version?.version === 1 && kept.version.typedWritesOnly && kept.version.state === 'open' && alike === 2 ? undefined
+                : `the type left to typed writes alone answered ${JSON.stringify([kept.origin, kept.version, alike])}, where both its versions hold the choice`,
         );
     });
     await run(STEP.delegation, async () => {
@@ -2571,7 +2580,7 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
             const more = Array.from({ length: RECORD_BATCH }, (_, k) => recordMemoryId(documentId, 2, k + 1)).map((memoryId) => ({ ...record, memoryId,
                 content: 'TEST A lease of the flat.', extractedFields: { party: 'TEST the tenant' }, entityAnchors: [], spacePublication: published(memoryId), tags: [] }));
             await stage.insertRecords([record, ...more],
-                [{ projectId: PROJECT, clusterId: SPACE, memoryId: recordId, ordinal: 1, participant: `[PERSON_${RECORD_PERSON}]`, role: 'tenant' }]);
+                [{ projectId: PROJECT, clusterId: SPACE, memoryId: recordId, ordinal: 1, participant: `[PERSON_${RECORD_PERSON}]`, role: 'tenant' }], new Map());
             await stage.recordsVocabulary([{ memoryId: recordId, entries: [RECORD_ENTRY], uncounted: [], tags: [`[PERSON_${RECORD_PERSON}]`] }],
                 inserted.map((type) => ({ typeName: type.typeName, version: type.version, entries: [TYPE_ENTRY], uncounted: [`2${'U'.repeat(20)}`] })));
             await stage.attributePassages(new Map([[table!.ordinal, { [`[AMOUNT_${masked(0x603).namespace}_1]`]: [personOf(0x603)] }]]));

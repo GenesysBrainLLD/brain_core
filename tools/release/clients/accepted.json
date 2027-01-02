@@ -538,6 +538,32 @@
         "changelog": "**A page sent again and refused takes nothing from the write before it.**"
     },
     {
+        "lesson": "the clients of v1.0.3 on this tree's server: tools/clients/cli.test.ts:54: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
+        "says": [
+            "components.schemas.TypeDeclaration.properties: + typedWritesOnly: { description: \"Whether typed writes alone fill the type…\", type: 'boolean' }",
+            "components.schemas.TypeStateChange: description: 'A state an administrator sets on one version of a type...' -> \"What an administrator sets on a type with no new version: a version's state, whether typed writes alone fill the type, or both...\"",
+            "components.schemas.TypeStateChange.properties.state: description: '...' -> '... Given with version, and never without it.'",
+            "components.schemas.TypeStateChange.properties.version: description: 'The version of the type whose state it sets.' -> 'The version of the type whose state it sets: given with state, and never without it.'",
+            "components.schemas.TypeStateChange.properties: + typedWritesOnly: { description: 'Whether typed writes alone fill the type, every version of it…', type: 'boolean' }",
+            "components.schemas.TypeStateChange: - required: [ 'version', 'state' ]",
+            "components.schemas.TypeVersion: description: '...' -> '...whether typed writes alone fill its type, ...'",
+            "components.schemas.TypeVersion.properties: + typedWritesOnly: { description: 'true where typed writes alone fill the type…', type: 'boolean' }",
+            "paths./v1/projects/{projectId}/types.get: summary: '...' -> '...; and typedWritesOnly where typed writes alone fill its type...'",
+            "paths./v1/projects/{projectId}/types.post.responses.200: description: '...nothing written...' -> \"...no new version, and the typedWritesOnly that it gives, where it gives one, is the type's...\"",
+            "paths./v1/projects/{projectId}/types.post: x-gb-next-step: '...' -> '..., and changes whether typed writes alone fill the type...'",
+            "paths./v1/projects/{projectId}/types.post: x-gb-round-trips: '...' -> \"...Asked again, the first statement and the masker's call alone, and with typedWritesOnly closeType's 2 in a transaction more. ...\"",
+            "paths./v1/projects/{projectId}/types/{typeId}/state.post: description: '...' -> \"...typedWritesOnly, alone or beside a version and its state, sets whether typed writes alone fill the type…\"",
+            "paths./v1/projects/{projectId}/types/{typeId}/state.post.responses.200: description: 'The version, in its state.' -> 'The version, in its state: the one named, or the newest where none is.'",
+            "paths./v1/projects/{projectId}/types/{typeId}/state.post.responses: + 409: { '$ref': '#/components/responses/Problem' }",
+            "paths./v1/projects/{projectId}/types/{typeId}/state.post: summary: '…' -> '...or who fills the type, its owner or an administrator alone…'",
+            "paths./v1/projects/{projectId}/types/{typeId}/state.post.x-gb-errors: + 'type_not_declared'",
+            "paths./v1/projects/{projectId}/types/{typeId}/state.post.x-gb-errors: + 'type_not_declarable'",
+            "paths./v1/projects/{projectId}/types/{typeId}/state.post: x-gb-next-step: '..., and closeType with the state open opens it again...' -> '...; to open it again and to give a type back to texts are two things, closeType with its version and the state open for the one, and with typedWritesOnly false for the other...'",
+            "paths./v1/projects/{projectId}/types/{typeId}/state.post: x-gb-round-trips: '...' -> \"...; with typedWritesOnly, 2 statements in a transaction…\""
+        ],
+        "changelog": "**A type that typed writes alone fill.**"
+    },
+    {
         "lesson": "the clients of v1.0.3 on this tree's server: tools/clients/nextSteps.test.ts:608: @lesson the hosted MCP's refusal says its cause's next step: arguments off the tool's schema the tool called again by it, each code its four tools' operations declare its own, never the operation's; one the same call may be made again after, the tool called again, the seconds said or the rekeying's end, a write's that nothing was written; none names an Idempotency-Key or a Retry-After, which its host has not",
         "says": [
             "genesysbrain_get_job, internal",
@@ -799,6 +825,14 @@
         "changelog": "**A page sent again and refused takes nothing from the write before it.**"
     },
     {
+        "lesson": "this tree's clients on the server of v1.0.3: tools/clients/mcp.test.ts:667: the local MCP server: its tools the view's, an ingest sealed and its job read back, refusals as results, protocol errors, a cancellation, MCP alone on its stdout and no secret > tools/list: the table's tools, each the MCP view's local tool of a built operation, its name, description, schemas and annotations",
+        "says": [
+            "[10].outputSchema.$defs.TypeVersion: description: '...' -> '...whether typed writes alone fill its type, ...'",
+            "[10].outputSchema.$defs.TypeVersion.properties: + typedWritesOnly: { description: 'true where typed writes alone fill the type…', type: 'boolean' }"
+        ],
+        "changelog": "**A type that typed writes alone fill.**"
+    },
+    {
         "lesson": "this tree's clients on the server of v1.0.3: tools/clients/nextSteps.test.ts:126: @lesson each of the CLI's commands says its operation's next step in its --help, gb describe and gb --help's line, in JSON and in text; a usage error of its line the step of its cause, never the operation's",
         "says": [
             "73 -> 74"
@@ -890,6 +924,14 @@
             "[2].outputSchema.$defs.RefusalPublicationChanged: description: '...' -> '...So is a page alone, where a newer write of it was refused and it asked another than the version written in its place. ...'"
         ],
         "changelog": "**A page sent again and refused takes nothing from the write before it.**"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.3: tools/clients/parity.test.ts:84: the local MCP server lists the view's tools over the operations the core serves, field by field, and speaks the view's revisions, the clients' the newest",
+        "says": [
+            "[10].outputSchema.$defs.TypeVersion: description: '...' -> '...whether typed writes alone fill its type, ...'",
+            "[10].outputSchema.$defs.TypeVersion.properties: + typedWritesOnly: { description: 'true where typed writes alone fill the type…', type: 'boolean' }"
+        ],
+        "changelog": "**A type that typed writes alone fill.**"
     },
     {
         "lesson": "this tree's clients on the server of v1.0.3: tools/clients/localCommands.test.ts:252: @lesson a job's read and each opened tool say their next step as their declaration writes it once: their command's --help, gb describe and gb --help's line, in JSON and in text; a usage error of their line the step of its cause",
@@ -1199,6 +1241,32 @@
         "changelog": "**A page sent again and refused takes nothing from the write before it.**"
     },
     {
+        "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/cli.test.ts:49: gb --version and gb describe: the version, the document the core serves as the emission holds it, and each command's view with no request",
+        "says": [
+            "components.schemas.TypeDeclaration.properties: + typedWritesOnly: { description: \"Whether typed writes alone fill the type…\", type: 'boolean' }",
+            "components.schemas.TypeStateChange: description: 'A state an administrator sets on one version of a type...' -> \"What an administrator sets on a type with no new version: a version's state, whether typed writes alone fill the type, or both...\"",
+            "components.schemas.TypeStateChange.properties.state: description: '...' -> '... Given with version, and never without it.'",
+            "components.schemas.TypeStateChange.properties.version: description: 'The version of the type whose state it sets.' -> 'The version of the type whose state it sets: given with state, and never without it.'",
+            "components.schemas.TypeStateChange.properties: + typedWritesOnly: { description: 'Whether typed writes alone fill the type, every version of it…', type: 'boolean' }",
+            "components.schemas.TypeStateChange: - required: [ 'version', 'state' ]",
+            "components.schemas.TypeVersion: description: '...' -> '...whether typed writes alone fill its type, ...'",
+            "components.schemas.TypeVersion.properties: + typedWritesOnly: { description: 'true where typed writes alone fill the type…', type: 'boolean' }",
+            "paths./v1/projects/{projectId}/types.get: summary: '...' -> '...; and typedWritesOnly where typed writes alone fill its type...'",
+            "paths./v1/projects/{projectId}/types.post.responses.200: description: '...nothing written...' -> \"...no new version, and the typedWritesOnly that it gives, where it gives one, is the type's...\"",
+            "paths./v1/projects/{projectId}/types.post: x-gb-next-step: '...' -> '..., and changes whether typed writes alone fill the type...'",
+            "paths./v1/projects/{projectId}/types.post: x-gb-round-trips: '...' -> \"...Asked again, the first statement and the masker's call alone, and with typedWritesOnly closeType's 2 in a transaction more. ...\"",
+            "paths./v1/projects/{projectId}/types/{typeId}/state.post: description: '...' -> \"...typedWritesOnly, alone or beside a version and its state, sets whether typed writes alone fill the type…\"",
+            "paths./v1/projects/{projectId}/types/{typeId}/state.post.responses.200: description: 'The version, in its state.' -> 'The version, in its state: the one named, or the newest where none is.'",
+            "paths./v1/projects/{projectId}/types/{typeId}/state.post.responses: + 409: { '$ref': '#/components/responses/Problem' }",
+            "paths./v1/projects/{projectId}/types/{typeId}/state.post: summary: '…' -> '...or who fills the type, its owner or an administrator alone…'",
+            "paths./v1/projects/{projectId}/types/{typeId}/state.post.x-gb-errors: + 'type_not_declared'",
+            "paths./v1/projects/{projectId}/types/{typeId}/state.post.x-gb-errors: + 'type_not_declarable'",
+            "paths./v1/projects/{projectId}/types/{typeId}/state.post: x-gb-next-step: '..., and closeType with the state open opens it again...' -> '...; to open it again and to give a type back to texts are two things, closeType with its version and the state open for the one, and with typedWritesOnly false for the other...'",
+            "paths./v1/projects/{projectId}/types/{typeId}/state.post: x-gb-round-trips: '...' -> \"...; with typedWritesOnly, 2 statements in a transaction…\""
+        ],
+        "changelog": "**A type that typed writes alone fill.**"
+    },
+    {
         "lesson": "the clients of v1.0.0 on this tree's server: tools/clients/pythonSdk.test.ts:284: the Python SDK says each refusal's step, its code's, of a typed write -- records_invalid, type_not_declared, type_closed -- and of a declaration -- type_name_taken, incompatible_version --, as the TypeScript SDK does",
         "says": [
             "records_invalid: {…",
@@ -1436,6 +1504,14 @@
         "changelog": "**A page sent again and refused takes nothing from the write before it.**"
     },
     {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/mcp.test.ts:666: the local MCP server: its tools the view's, an ingest sealed and its job read back, refusals as results, protocol errors, a cancellation, MCP alone on its stdout and no secret > tools/list: the table's tools, each the MCP view's local tool of a built operation, its name, description, schemas and annotations",
+        "says": [
+            "[10].outputSchema.$defs.TypeVersion: description: '...' -> '...whether typed writes alone fill its type, ...'",
+            "[10].outputSchema.$defs.TypeVersion.properties: + typedWritesOnly: { description: 'true where typed writes alone fill the type…', type: 'boolean' }"
+        ],
+        "changelog": "**A type that typed writes alone fill.**"
+    },
+    {
         "lesson": "this tree's clients on the server of v1.0.0: tools/clients/nextSteps.test.ts:123: @lesson each of the CLI's commands says its operation's next step in its --help, gb describe and gb --help's line, in JSON and in text; a usage error of its line the step of its cause, never the operation's",
         "says": [
             "73 -> 74"
@@ -1526,6 +1602,14 @@
             "[2].outputSchema.$defs.RefusalPublicationChanged: description: '...' -> '...So is a page alone, where a newer write of it was refused and it asked another than the version written in its place. ...'"
         ],
         "changelog": "**A page sent again and refused takes nothing from the write before it.**"
+    },
+    {
+        "lesson": "this tree's clients on the server of v1.0.0: tools/clients/parity.test.ts:83: the local MCP server lists the view's tools over the operations the core serves, field by field, and speaks the view's revision",
+        "says": [
+            "[10].outputSchema.$defs.TypeVersion: description: '...' -> '...whether typed writes alone fill its type, ...'",
+            "[10].outputSchema.$defs.TypeVersion.properties: + typedWritesOnly: { description: 'true where typed writes alone fill the type…', type: 'boolean' }"
+        ],
+        "changelog": "**A type that typed writes alone fill.**"
     },
     {
         "lesson": "this tree's clients on the server of v1.0.0: tools/clients/localCommands.test.ts:252: @lesson a job's read and each opened tool say their next step as their declaration writes it once: their command's --help, gb describe and gb --help's line, in JSON and in text; a usage error of their line the step of its cause",
