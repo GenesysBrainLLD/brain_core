@@ -9,7 +9,7 @@
 // REFUSED WHOLE: said once, with its reasons and the line that sends the file again, not once a page; a core of 1.0.x writes the others.
 
 import { JOB_FIELDS } from '../../../../packages/masker-wire/src/index.ts';
-import { GenesysBrainError, refusedHere, type GenesysBrain, type Job } from '../../../../packages/sdk/src/index.ts';
+import { GenesysBrainError, refusedHere, type CallOptions, type GenesysBrain, type Job } from '../../../../packages/sdk/src/index.ts';
 import type { Context } from '../context.ts';
 import { EXIT, TO_ITS_RELEASE, jsonText, printDiagnostic, whole } from '../output.ts';
 
@@ -24,14 +24,22 @@ const LATER_WAIT_MOST_MS = 15_000;
 
 type LaterStage = NonNullable<Job['laterStages']>[number];
 
+/** What ends the wait on a job that the run's signal stops, while the job is read or between two reads: the job runs on, and its id follows it again. */
+const interrupted = (jobId: string): GenesysBrainError => refusedHere('interrupted', 'none', 'The wait was interrupted', jobId);
+
 /** The wait of `ms` before a job is read again, which the run's signal ends as an interruption. */
 const paused = (ctx: Context, jobId: string, ms: number): Promise<void> => new Promise((resolve, reject) => {
     const { signal } = ctx.io;
-    const stop = () => { clearTimeout(timer); reject(refusedHere('interrupted', 'none', 'The wait was interrupted', jobId)); };
+    const stop = () => { clearTimeout(timer); reject(interrupted(jobId)); };
     const timer = setTimeout(() => { signal.removeEventListener('abort', stop); resolve(); }, ms);
     if (signal.aborted) stop();
     else signal.addEventListener('abort', stop, { once: true });
 });
+
+/** A job read once, by `fields` where its line or `--wait-all` names them; a read that the run's signal cuts short is the wait's interruption, and no failure of the CLI's. */
+const readJob = (ctx: Context, client: GenesysBrain, projectId: string, jobId: string, fields: string | undefined, options: Pick<CallOptions, 'answered'> = {}): Promise<Job> =>
+    client.getJob({ projectId, jobId, ...(fields === undefined ? {} : { fields }) }, { ...options, signal: ctx.io.signal })
+        .catch((error: unknown) => { throw ctx.io.signal.aborted ? interrupted(jobId) : error; });
 
 /**
  * A job followed to its end: each state it is seen in, one a line in NDJSON; the job at its end. A state this release does not know, a later
@@ -42,8 +50,7 @@ export async function followJob(ctx: Context, client: GenesysBrain, projectId: s
     for (;;) {
         let wait = DEFAULT_WAIT_MS;
         let asked = false;
-        const job = await client.getJob({ projectId, jobId, ...(fields === undefined ? {} : { fields }) }, {
-            signal: ctx.io.signal,
+        const job = await readJob(ctx, client, projectId, jobId, fields, {
             answered: (_status, headers) => {
                 asked = headers.has('retry-after');
                 const after = Number(headers.get('retry-after'));
@@ -91,7 +98,7 @@ function readerOfAll(ctx: Context, client: GenesysBrain, projectId: string, fiel
             asked = named === undefined ? undefined : once([...named, 'outcome']);
             return follow(jobId);
         }),
-        read: (jobId) => client.getJob({ projectId, jobId, ...(asked === undefined ? {} : { fields: asked }) }, { signal: ctx.io.signal }),
+        read: (jobId) => readJob(ctx, client, projectId, jobId, asked),
     };
 }
 

@@ -255,6 +255,26 @@ test('@lesson a document sent whole and refused whole is said once: why, that no
     assert.deepEqual([failed.status, failed.err.length, asked], [1, 4, []], 'each page\'s own end, and no plan made again');
 });
 
+// @lesson -- red with an abort left as the platform throws it (apps/cli/src/commands/jobs.ts, readJob): the command line says that it has itself failed, and to run the line
+// again, which sends a second document.
+test('@lesson a signal that comes while a job is read ends the wait as one that comes between two reads: interrupted, by the id of the job, at a page\'s first read and at its later stages\'', async (t) => {
+    for (const at of [0, 1, 2]) {
+        const stop = new AbortController();
+        let reads = 0;
+        const cut: Follow = (ctx, client) => followPages({ ...ctx, io: { ...ctx.io, signal: stop.signal } }, {
+            getJob: async (input: object, options: object) => {
+                reads += 1;
+                if (reads <= at) return client.getJob(input as never, options);
+                stop.abort();
+                throw stop.signal.reason;
+            },
+        } as unknown as GenesysBrain, 'prj_TEST', { sourceDoc: 'pdf_TEST', version: null, pages: [{ number: 1, jobId: 'job_TEST_1' }, { number: 2, jobId: 'job_TEST_2' }] }, true);
+        const { status } = await following(t, [written(), written(open(2))], cut);
+        const { code, detail, nextStep } = status as GenesysBrainError;
+        assert.deepEqual([code, detail, nextStep?.startsWith('Follow the job again')], ['interrupted', at === 0 ? 'job_TEST_1' : at === 1 ? 'job_TEST_2' : ID, true], `read ${at + 1}`);
+    }
+});
+
 // ------------------------------------------------------------------------------------------------------------- through the core
 
 const TEXT = 'Ostrava Freight moved its depot to Harbour Road.';
