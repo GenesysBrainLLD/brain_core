@@ -18,6 +18,7 @@ import { apiKeyWorld } from './testing/apiKeyWorld.ts';
 import { held } from './testing/held.ts';
 import { createScratchDatabase, type ScratchDatabase } from './testing/scratchDatabase.ts';
 import { laterDoubles, laterPorts, lockWaits, receive, stageKey, stageWorld, throughStages, WAITS, type StageWorld } from './testing/stageWorld.ts';
+import { NO_END_USER_TAKEN } from './upkeep.ts';
 import { beginRound, nextRound } from './writerIndexes.ts';
 import { within } from '../../../../tools/tests/testing/within.ts';
 
@@ -334,7 +335,8 @@ test('a project whose first step is put off, nothing of it deleted, asks no upke
 
 // @lesson -- red with a project's put-off asking a Space's roots (deletions.ts, putOffPurge, PROJECT_ROOTS): what its steps deleted past a
 // Space's reach waited dead for its last step. @lesson -- red with a claim that leaves its upkeep unowed, or a put-off that keeps the debt it
-// asks (purgeProjectStep, `again`; putOffPurge, purge_owed): its first put-off asked nothing, or its second, nothing deleted since, again.
+// asks (purgeProjectStep, `again`; putOffPurge, purge_owed): its first put-off asked nothing, or its second, nothing deleted since, again; and red
+// with a put-off counted as the deletion's end (putOffPurge, NO_END_USER_TAKEN): a round of the indexes for each, and another at its end.
 test('a project whose step is put off twice in a row asks the upkeep of its roots once, at the put-off after the steps that deleted; its last step asks them again', WAITS, async (t) => {
     const w = await stageWorld(s);
     await staged(w, `TEST ${PERSON} signed the lease of the wharf.`);
@@ -346,6 +348,8 @@ test('a project whose step is put off twice in a row asks the upkeep of its root
     t.after(() => runner.close());
     assert.equal(await runner.pass(), 0, 'the control: its Space\'s last step put off, its partitions\' parent held');
     assert.deepEqual(await rootsAsked(), each(1), 'the put-off after the steps that deleted its Space\'s document and rows asks the upkeep of the project\'s roots, no Space\'s');
+    await s.sql`UPDATE core.upkeep_asks SET served = asked`;
+    assert.equal(await nextRound(s.db, Date.now()), null, 'no round waited for: it is not over');
     clock += 5_000;
     assert.equal(await runner.pass(), 0);
     assert.deepEqual(await putOff(w.projectId), { attempts: 2, failure: 'lock_held', documents: 0 }, 'the control: put off again, nothing deleted since');
@@ -357,21 +361,23 @@ test('a project whose step is put off twice in a row asks the upkeep of its root
     assert.deepEqual(await rootsAsked(), each(2), 'its last step asks the upkeep of its roots');
 });
 
-// @lesson -- red with the indexes that keep an end user rebuilt for a project's deletion whether it had one or none, or for none (deletions.ts, purgeProjectStep, endUsersLeft,
-// PROJECT_ROOTS): rebuilt for nobody, or left with whoever was its apps'; with a round for each step that takes some; and with its end users taken before the rows that name them in such an
-// index (PROJECT_ROWS): rebuilt then, it keeps them.
-test('a project\'s deletion asks the round of the indexes that keep an app\'s end user once, at the step that takes the last, after every other table of such an index; where it had none, no round', WAITS, async () => {
-    const asked = async (root: string) => (await s.sql<Array<{ asked: number }>>`SELECT asked::int AS asked FROM core.upkeep_asks WHERE kind = 'root' AND target = ${root}`)[0]?.asked ?? 0;
-    for (const endUsers of [0, 3]) {
+// @lesson -- red with a project's deletion that begins no round of the indexes that keep an app's end user (writerIndexes.ts, WRITERS, counts), or says at its end that it took none (deletions.ts,
+// PROJECT_ROOTS): whoever was its apps' stayed there, and so where a worker of a release that says nothing had taken them before this one took the rest; with a round for each step, not for the
+// last; and with its end users taken before the rows that name them in such an index (PROJECT_ROWS): rebuilt then, it keeps them.
+test('a project\'s deletion asks the round of the indexes that keep an app\'s end user once, at its last step, whoever took them, after every other table of such an index', WAITS, async () => {
+    const asked = async () => Object.fromEntries((await s.sql<Array<{ target: string; asked: number }>>`SELECT target, asked::int AS asked FROM core.upkeep_asks
+        WHERE kind = 'root' AND target IN ('projects', 'end_users', ${NO_END_USER_TAKEN})`).map((row) => [row.target, row.asked]));
+    for (const takenBefore of [false, true]) {
         const w = await stageWorld(s), { appId } = await stageKey(s, w);
-        for (let n = 0; n < endUsers; n += 1) await apiKeyWorld(s).endUser(w.projectId, appId);
+        for (let n = 0; n < 3; n += 1) await apiKeyWorld(s).endUser(w.projectId, appId);
         await nothingMarked();
         await s.sql`UPDATE core.projects SET deleted_at = now() WHERE project_id = ${w.projectId}`;
+        if (takenBefore) await s.sql`DELETE FROM core.end_users WHERE project_id = ${w.projectId}`;
         // Two end users a step, so that a step leaves one to the next.
         while (await purgeDeletedProject(s.db, due(), 2) !== null);
-        assert.deepEqual([await rowsOfProject(w.projectId), await asked('projects'), await asked('end_users')], [{}, 1, endUsers === 0 ? 0 : 1], `${endUsers} end users`);
+        assert.deepEqual([await rowsOfProject(w.projectId), await asked()], [{}, { projects: 1 }], `its end users taken ${takenBefore ? 'by another release' : 'by its steps'}`);
         await s.sql`UPDATE core.upkeep_asks SET served = asked`;
-        assert.equal(await nextRound(s.db, Date.now()) !== null, endUsers > 0, `${endUsers} end users: a round waited for, or none`);
+        assert.notEqual(await nextRound(s.db, Date.now()), null, 'a round waited for');
     }
     await beginRound(s.db, Date.now());
     const keeping = (await s.sql`SELECT DISTINCT t.relname AS name FROM core.upkeep_asks a JOIN pg_catalog.pg_class x ON a.kind = 'index' AND x.relname = a.target

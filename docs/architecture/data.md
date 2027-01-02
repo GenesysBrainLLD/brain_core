@@ -1017,7 +1017,7 @@ whoever wrote it ([Columns](#columns)); a table left with no row keeps the last 
 an `ANALYZE` of an empty table writes none.
 
 A B-tree's inner pages and the bounds of its leaves copy keys that no vacuum takes, and only a rebuild does: so where a deletion took whoever
-wrote for good -- an account by its erasure, an app's end user by their own deletion or their project's --, the worker also rebuilds each index
+wrote for good -- an account by its erasure, an app's end user by their own deletion or by their project's --, the worker also rebuilds each index
 whose key may hold such a writer, of the tables that deletion took rows from (`writerIndexes.ts`, `indexRebuild.ts`). Which those are is read
 off the columns' declarations ([Columns](#columns)) and the catalog. A document's deletion asks none, its writer being there.
 
@@ -1028,9 +1028,10 @@ off the columns' declarations ([Columns](#columns)) and the catalog. A document'
   writer, which counts the deletions that a round has begun for and says when the next may begin, all written in one transaction: a worker that
   ends loses no round and begins no other. An instant that only a clock gone wrong can have set, more than two days ahead, holds none.
 - **What another release took is among them.** How many such deletions there have been is read off the asks of their roots, which every release
-  counts: so those of a release that rebuilds nothing, before this one or beside it, have their round. Such a release takes for a table each row
-  asked more than it is served, whatever its kind: an index's row and a writer's say as many served as asked (`upkeep_asks_round_chk`), and
-  only whoever rebuilt an index says that it is.
+  counts: so those of a release that rebuilds nothing, before this one or beside it, have their round. Two releases may share the steps of a
+  project's deletion, and the one that ends it is not told who took its end users: so each such deletion counts, whether the project had one or
+  none. A release that rebuilds nothing takes for a table each row asked more than it is served, whatever its kind: an index's row and a writer's
+  say as many served as asked (`upkeep_asks_round_chk`), and only whoever rebuilt an index says that it is.
 - **How one is rebuilt.** `REINDEX INDEX CONCURRENTLY`, beside which the table's writes go on. While it runs on a unique index, Postgres may end an
   `INSERT … ON CONFLICT` that meets another of the same key in a unique violation, of that index or of the one being made: nothing was
   written and the other has committed, so the client sends the statement again, once, or the transaction that held it is tried again

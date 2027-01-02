@@ -24,8 +24,8 @@ export const ROUND_MS = 24 * 60 * 60_000;
 
 /**
  * A writer, by the name of its row: the columns that may hold one; the roots of the tables its deletion takes rows from; and the roots its deletions are counted by, each with what
- * an ask of it counts. An account's erasure alone asks the tables of an account. An app's end user goes by her own deletion, or with her project's, whose last step asks none of hers and
- * says so: a release that does not say it may have taken one.
+ * an ask of it counts. An account's erasure alone asks the tables of an account. An app's end user goes by her own deletion, or with her project's, each of which counts at its last step, and
+ * says that it has taken none where it asks before. A project's counts whether it had an end user or none: the step that takes them may have been of a worker of a release that says nothing.
  */
 const WRITERS: Readonly<Record<string, { readonly columns: readonly DeclaredColumn[]; readonly roots: readonly string[]; readonly counts: Readonly<Record<string, number>> }>> = {
     account: { columns: columnsHolding(WRITER_KINDS.account), roots: [...WRITER_ROOTS, ...DOCUMENT_ROOTS, ...ACCOUNT_ROOTS], counts: { [ACCOUNT_ROOTS[0]!]: 1 } },

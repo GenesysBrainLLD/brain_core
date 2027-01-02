@@ -22,7 +22,7 @@ import { boundOf, deleteDocuments, documentsWalked, heldWithBinders } from './st
 import { NOTHING_TAKEN, caughtUp, retireDerived, walkCounting, walkOf, type Behind } from './derivedAnswers.ts';
 import { tagEntity } from './clearMaterial.ts';
 import { instant } from './administration.ts';
-import { askUpkeep, NO_END_USER_TAKEN, upkeepAsk } from './upkeep.ts';
+import { NO_END_USER_TAKEN, upkeepAsk } from './upkeep.ts';
 import { mintedOwner } from './changeOwners.ts';
 import { readWriterLeft, WRITER_PARTS, WRITER_ROOTS } from './writerRows.ts';
 
@@ -400,7 +400,7 @@ export const PROJECT_ROWS: { readonly [table: string]: Rows<string> } = {
         left: sql`EXISTS (SELECT 1 FROM core.vocabulary_parts o WHERE o.project_id = p.project_id)`,
         purged: (id, n) => sql`DELETE FROM core.vocabulary_parts x WHERE x.ctid = ANY (ARRAY(SELECT o.ctid FROM core.vocabulary_parts o WHERE o.project_id = ${id} LIMIT ${n}))`,
     },
-    // Once no row of the project names one: the step that takes the last of them asks for them all, whom the indexes of what they wrote keep (endUsersLeft).
+    // Once no row of the project names one: the round of the indexes that keep them, which the last step asks, finds none of those rows (writerIndexes.ts).
     end_users: {
         left: sql`EXISTS (SELECT 1 FROM core.end_users o WHERE o.project_id = p.project_id)`,
         purged: (id, n) => sql`DELETE FROM core.end_users x WHERE x.ctid = ANY (ARRAY(SELECT o.ctid FROM core.end_users o WHERE o.project_id = ${id} LIMIT ${n}))`,
@@ -566,8 +566,7 @@ SELECT s.project_id AS "projectId", s.cluster_id AS "spaceId", s.purge_attempts 
 /**
  * A step of the project marked longest ago, due and not put off, FOR NO KEY UPDATE SKIP LOCKED, which a write holding it FOR KEY SHARE does
  * not stop, its put-off cleared and its upkeep owed as a Space's: a step of its first Space left; none, `rows` rows of the first table of
- * PROJECT_ROWS holding some, its end users' upkeep asked with the last of them; none, its row, its upkeep asked last. A failure after the take names
- * the project (PurgeStepFailure).
+ * PROJECT_ROWS holding some; none, its row, its upkeep asked last. A failure after the take names the project (PurgeStepFailure).
  */
 export async function purgeProjectStep(db: Database, at: number, rows: number): Promise<PurgeStep | null> {
     let claim: Claim | null = null;
@@ -595,9 +594,7 @@ FROM p LEFT JOIN s ON true`);
             const table = taken.left === null ? undefined : PROJECT_ROWS[taken.left];
             if (taken.left !== null && table !== undefined) {
                 const purged = table.purged;
-                const gone = await rowsPurged(tx, purged(taken.projectId, rows));
-                if (taken.left === 'end_users' && !await endUsersLeft(tx, taken.projectId)) await askUpkeep(tx, { roots: ['end_users'], spaces: [] });
-                return { projectId: taken.projectId, spaceId: null, deleted: taken.left, rows: gone };
+                return { projectId: taken.projectId, spaceId: null, deleted: taken.left, rows: await rowsPurged(tx, purged(taken.projectId, rows)) };
             }
             const upkeep = upkeepAsk({ roots: PROJECT_ROOTS, spaces: [] });
             const [gone] = await rowsOf<{ readonly purged: number }>(tx, sql`WITH gone AS (
@@ -615,23 +612,13 @@ SELECT (SELECT pg_catalog.count(*) FROM gone)::pg_catalog.int4 AS "purged", ${up
     }
 }
 
-/** Whether an app of the project still has an end user: the step that takes the last of them asks for them all, so that the indexes that keep them are rebuilt once (writerIndexes.ts). */
-async function endUsersLeft(tx: Transaction, projectId: string): Promise<boolean> {
-    const [row] = await rowsOf<{ readonly there: boolean }>(tx, sql`SELECT EXISTS (SELECT 1 FROM core.end_users e WHERE e.project_id = ${projectId}) AS "there"`);
-    return row?.there === true;
-}
-
 /**
  * What a project's deletion writes, the upkeep's roots, asked at its last step, or where one is put off: its row, whose delete reaches every table its
- * steps and its Spaces' emptied; and the vocabulary's counts and parts, which its units' trigger counts down at each step's commit. Its end users have been
- * asked for by then.
+ * steps and its Spaces' emptied; and the vocabulary's counts and parts, which its units' trigger counts down at each step's commit.
  */
-const PROJECT_ROOTS = ['projects', 'vocabulary_counts', 'vocabulary_parts', NO_END_USER_TAKEN];
+const PROJECT_ROOTS = ['projects', 'vocabulary_counts', 'vocabulary_parts'];
 
-/**
- * What an end user's deletion writes, the upkeep's roots, asked at its last step, newer than every step before it, or where one is put off, with NO_END_USER_TAKEN, since she is there
- * still: her row and what she wrote (writerRows.ts).
- */
+/** What an end user's deletion writes, the upkeep's roots, asked at its last step, newer than every step before it, or where one is put off: her row and what she wrote (writerRows.ts). */
 const END_USER_ROOTS = ['end_users', ...WRITER_ROOTS];
 
 /**
@@ -708,8 +695,9 @@ export async function purgeDeletedProject(db: Database, at: number, rows: number
 export async function putOffPurge(db: Executor, failed: PurgeStepFailure, availableAt: number): Promise<void> {
     const { projectId, spaceId, endUserId } = failed.mark;
     const due = sql`${iso(availableAt)}::pg_catalog.timestamptz`;
-    // Where nothing is owed, no root is asked, and the row's debt is kept as it is: a step another runner committed since the claim sets it.
-    const upkeep = upkeepAsk({ roots: failed.owed ? (endUserId !== null ? [...END_USER_ROOTS, NO_END_USER_TAKEN] : spaceId === null ? PROJECT_ROOTS : SPACE_ROOTS) : [], spaces: [] });
+    // Where nothing is owed, no root is asked, and the row's debt is kept as it is: a step another runner committed since the claim sets it. An end user who is there still, and those of a
+    // project that is, are counted at the last step, not here.
+    const upkeep = upkeepAsk({ roots: failed.owed ? (spaceId !== null ? SPACE_ROOTS : [...(endUserId !== null ? END_USER_ROOTS : PROJECT_ROOTS), NO_END_USER_TAKEN]) : [], spaces: [] });
     const asked = sql`${failed.owed}::pg_catalog.bool`;
     await rowsOf(db, sql`WITH space AS (
     UPDATE core.clusters c SET purge_attempts = c.purge_attempts + 1, purge_failure = ${failed.failure}, purge_available_at = ${due},

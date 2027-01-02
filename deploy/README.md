@@ -1672,9 +1672,10 @@ pages keep a deleted entry's bytes until they are written over, and so do the co
 
 A btree index's inner pages and the bounds of its leaves copy keys of its entries, and no VACUUM takes them: only a rebuild does
 (`REINDEX INDEX CONCURRENTLY`), which no read and no write waits for. After any deletion the upkeep rebuilds so the index of the words of each
-Space it touched. Where an erasure took an account, or a deletion an app's end user, it rebuilds each index whose key may hold whoever wrote,
-of the tables that deletion took rows from, one index at a time and in rounds, one a day at the most: a round begins at the first such
-deletion, or a day after the last one began, once those tables are vacuumed, and serves every such deletion by then.
+Space it touched. Where an erasure took an account, or a deletion an app's end user or a project, whose end users go with it, it rebuilds each
+index whose key may hold whoever wrote, of the tables that deletion took rows from, one index at a time and in rounds, one a day at the most:
+a round begins at the first such deletion, or a day after the last one began, once those tables are vacuumed, and serves every such deletion
+by then.
 
 So **the identifier of an erased account, or of a deleted end user, and nothing else of theirs, may stay in an index's file for a day, and for
 as long as a round lasts**, where no query reads it. It stays longer only while the round cannot go on: a transaction left open that holds

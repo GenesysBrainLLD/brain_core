@@ -93,9 +93,9 @@ for (const [whose, taken, kinds, own] of [
     });
 }
 
-// @lesson -- red with a document's deletion counted among those that take a writer (writerIndexes.ts, WRITERS, counts), who is there and whose other rows the indexes hold; or a deletion
-// whose step took an end user no more than put off (upkeep.ts, NO_END_USER_TAKEN).
-test('a deletion that leaves the writer there begins no round: a document\'s, a project\'s whose apps had no end user, an end user\'s put off before her row', WAITS, async () => {
+// @lesson -- red with a document's deletion counted among those that take a writer (writerIndexes.ts, WRITERS, counts), who is there and whose other rows the indexes hold; or one put off
+// before its last step (upkeep.ts, NO_END_USER_TAKEN).
+test('a deletion that leaves the writer there begins no round: a document\'s, a project\'s or an end user\'s put off before its row goes', WAITS, async () => {
     await forgotten();
     const w = await stageWorld(s);
     const written = await receive(s, w, { content: 'TEST The ledger closes in March.' });
