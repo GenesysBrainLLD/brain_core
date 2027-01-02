@@ -18,6 +18,7 @@ import { createScratchDatabase, maintenanceUrl, type ScratchDatabase } from './t
 import { statementLog } from './testing/statementLog.ts';
 import { WAITS, laterDoubles, laterPorts, receive, stageWorld, throughStages, type StageWorld } from './testing/stageWorld.ts';
 import { keysHeld } from './writtenKeys.ts';
+import { within } from '../../../../tools/tests/testing/within.ts';
 
 let s: ScratchDatabase;
 before(async () => { s = await createScratchDatabase({ client: 'product' }); });
@@ -137,13 +138,11 @@ test('@lesson the keys the project holds are looked for in one statement a stage
 // @lesson -- red with every section held to the last one's answer (stageThree.ts, `keyed`): a document of no such key has its maskings begin minutes later.
 test('@lesson a section none of whose keys is looked for is masked as soon as it is read, whatever the others still wait for', WAITS, async () => {
     const w = await desk();
-    let [first, told] = [() => {}, false];
-    const masked = new Promise<void>((resolve) => { first = () => { told = true; resolve(); }; });
+    let first = () => {};
+    const masked = new Promise<true>((resolve) => { first = () => resolve(true); });
     let before: boolean | null = null;
     await read(w, ['LB-1', 'LB-2', '[LB-3]'], { apart: true, masked: first, held: async (ref) => {
-        if (ref !== '[LB-3]') return;
-        await Promise.race([masked, new Promise((resolve) => { setTimeout(resolve, 3_000); })]);
-        before = told;
+        if (ref === '[LB-3]') before = await within(masked, 3_000, false);
     } });
     assert.equal(before, true);
 });
