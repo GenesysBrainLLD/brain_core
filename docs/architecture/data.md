@@ -344,7 +344,7 @@ A change of the schema is a change of its Drizzle modules and of what they bring
 | the index's invariants | a table declared twice, or outside the core |
 
 `schema.test.ts` needs a server and the repository's history; it brings a database at the first step's commit, and one at the last
-step's, to the tree's schema with their rows kept. The public history opens after the first steps' commits: it holds the last three's, the
+step's, to the tree's schema with their rows kept. The public history opens after the first steps' commits: it holds the last four's, the
 commits of 1.0.2 and of 1.0.3 among them, whose lessons run on it, and skips those of the steps before. A DDL up to 1.0.2's puts pg_textsearch in
 `pg_catalog`, where a server of this tree makes it under `allow_system_table_mods` alone, which the lessons set for the session that installs
 it.
