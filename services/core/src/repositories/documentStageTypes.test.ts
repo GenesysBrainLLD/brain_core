@@ -1,8 +1,9 @@
 // Who fills a type, held where a third stage writes its records (stageThree.ts; documentStages.ts, insertRecords; documentChanges.ts, typesNamed), on the
 // stages' world (testing/stageWorld.ts): a type an administrator leaves to typed writes alone, or whose version they close, takes no record of a text,
 // whenever they say so -- before the stage begins, after it chose its types, while its sections are read, at its commit, after its catalog moved, or as they
-// adopt a type a write created --, and what the text states beside it is written as ever, none of it asked again. And a typed write's stage goes on. A line of a
-// page that begins TICKET is a fact of the type an administrator declared, one that begins FACT an event. Every value is invented; needs a server.
+// adopt a type a write created --, and what the text states beside it is written as ever, none of it asked again. And a typed write's stage goes on. A type that a
+// deletion withdrew is none of these, whoever bears its name since: the text is read again whole, and no record goes under a type its text was not read under. A
+// line of a page that begins TICKET is a fact of the type an administrator declared, one that begins FACT an event. Every value is invented; needs a server.
 
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -58,15 +59,19 @@ function reading(at: (call: Call) => Promise<unknown> = async () => {}, create: 
         const offered = namesOf(call.schema!);
         const one = { kind, offered, nth: calls.filter((c) => c.kind === kind).length + 1 } as const;
         calls.push(one);
+        // The ids of the catalog's types, which the stage reads them by, are shown to no model.
+        assert.doesNotMatch(`${call.prompt} ${JSON.stringify(call.schema)}`, /typ_[0-9a-f]{24}/u);
         await at(one);
         if (kind === 'types') {
             return { use: [TICKET, 'event'].filter((name) => offered.includes(name)), create: create.map((name) => ({ name, standard: null, description: 'TEST A visit to a site.',
                 fields: [{ name: 'site', type: 'string', description: 'TEST The site.' }], succession: 'each', subject: [], unit_key: [], reference: null, personal_values: [], period: null })) };
         }
+        // A ticket's fields as the contract that the call shows asks for them: an area where it has one.
+        const area = JSON.stringify(call.schema).includes('"area"') ? { area: 'TEST north' } : {};
         const record = (type: string, fields: Record<string, unknown>, line: string, passage: number) => ({ type, fields, participants: [], statement: line, evidence: line, passage,
             event: { from: null, to: null, label: null }, mark: { asserts: 'states', fields: null }, attribution: [] });
         return { passages: [], records: passagesAsked(call.prompt).flatMap(({ ordinal, text }) => text.split('\n').flatMap((line) => (
-            line.startsWith('TICKET') && offered.includes(TICKET) ? [record(TICKET, { ticket: line.split(' ')[1], status: line.split(' ').slice(2).join(' ') }, line, ordinal)]
+            line.startsWith('TICKET') && offered.includes(TICKET) ? [record(TICKET, { ticket: line.split(' ')[1], status: line.split(' ').slice(2).join(' '), ...area }, line, ordinal)]
                 : line.startsWith('FACT') && offered.includes('event') ? [record('event', { name: line, date: null, end_date: null, location: null, participants: null, outcome: null }, line, ordinal)]
                     : line.startsWith('FACT') && offered.includes('site_visit') ? [record('site_visit', { site: line }, line, ordinal)] : []))) };
     } };
@@ -96,10 +101,10 @@ async function third(w: StageWorld, page: string, { doubles, model }: Pick<Retur
 const WHOLE = { unread: 0, refused: 0, typesRefused: {}, short: false };
 
 /** When an administrator speaks: `say` done at a point of the stage, its calls and its vectors told. */
-const POINTS: ReadonlyArray<readonly [string, (w: StageWorld, say: () => Promise<unknown>) => ReturnType<typeof third>, number]> = [
-    ['after the stage chose its types', (w, say) => third(w, PAGE, reading(async (call) => { if (call.kind === 'types') await say(); })), 2],
-    ['while its sections are read', (w, say) => third(w, PAGE, reading(async (call) => { if (call.kind === 'records' && call.nth === 2) await say(); })), 2],
-    ['once every section answered, before its commit', (w, say) => third(w, PAGE, reading(), async (nth) => { if (nth === 1) await say(); }), 2],
+const POINTS: ReadonlyArray<readonly [string, (w: StageWorld, say: () => Promise<unknown>) => ReturnType<typeof third>]> = [
+    ['after the stage chose its types', (w, say) => third(w, PAGE, reading(async (call) => { if (call.kind === 'types') await say(); }))],
+    ['while its sections are read', (w, say) => third(w, PAGE, reading(async (call) => { if (call.kind === 'records' && call.nth === 2) await say(); }))],
+    ['once every section answered, before its commit', (w, say) => third(w, PAGE, reading(), async (nth) => { if (nth === 1) await say(); })],
 ];
 
 // @lesson -- red at each point with the choice, or the state, left to the schema step alone (documentStages.ts, insertRecords): two records under a type that the
@@ -300,6 +305,53 @@ test('@lesson a type that a write created, withdrawn by a deletion as a text\'s 
         const [{ n }] = await s.sql<Array<{ n: number }>>`SELECT count(*)::int AS n FROM core.memories WHERE document_id = ${document.documentId} AND type_id IS NULL`;
         assert.deepEqual([(await written(document)).records, n, calls.map((call) => call.kind)], [['event 1: 2'], 0, ['types', 'records', 'records', 'types', 'records', 'records']]);
     }
+});
+
+/**
+ * The ticket's type withdrawn, as a deletion of its creator's document and of its last user withdraws it, and its name given at once to another type: of a contract that
+ * requires an area, which the one before does not know; or one an administrator leaves to typed writes alone.
+ */
+async function replaced(w: StageWorld, only = false): Promise<void> {
+    await s.sql`DELETE FROM core.record_types WHERE project_id = ${w.projectId} AND type_name = ${TICKET}`;
+    if (only) { await ticketType(w, { only }); return; }
+    await s.sql`INSERT INTO core.record_types ${s.sql({ project_id: w.projectId, type_name: TICKET, version: 1, origin: 'declared', description: 'TEST The tickets of an area.',
+        fields: s.sql.json([{ name: 'area', type: 'string', description: 'TEST The area.', required: true }, { name: 'ticket', type: 'identifier', description: 'TEST Its reference.', required: false }]),
+        unit_key: s.sql.json(['area']), succession: 'state', subject: s.sql.json([['area']]) } as never)}`;
+}
+
+// @lesson -- red with a record's type found by its name and its version alone where it is written (documentStages.ts, insertRecords, `readUnder`), or with the catalog's ids left out of what the
+// stage reads (readStageLaterSource): the tickets go under the type that took the name, none with the area that it requires.
+for (const [when, run] of POINTS) {
+    test(`@lesson a type that a deletion withdraws ${when}, its name given at once to a type of another contract, takes no record that was read under the one before: the text is read again whole, and what goes under the new one was read under it`, WAITS, async () => {
+        const w = await stageWorld(s);
+        await ticketType(w, { auto: true });
+        let withdrawn = false;
+        const { outcome, document, records, refused, short } = await run(w, async () => { if (!withdrawn) { withdrawn = true; await replaced(w); } });
+        const rows = await s.sql<Array<{ area: string | null; same: boolean }>>`SELECT m.extracted_fields ->> 'area' AS area, m.type_id = t.type_id AS same FROM core.memories m
+            JOIN core.record_types t ON t.project_id = m.project_id AND t.type_name = m.memory_type WHERE m.document_id = ${document.documentId} AND m.memory_type = ${TICKET}`;
+        assert.deepEqual([outcome, records, refused, short, rows.map((r) => [r.area, r.same])], [{ kind: 'committed', written: 4 }, ['event 1: 2', `${TICKET} 1: 2`], 0, false, [['TEST north', true], ['TEST north', true]]]);
+    });
+}
+
+// @lesson -- red with what a stage kept held to its types' names as it starts again (stageThree.ts, standsUnder): the tickets, read under a type withdrawn since, are left out as those of the
+// type that took the name are, which typed writes alone fill, and what the page states of them is recorded nowhere, with no loss told.
+test('@lesson a type withdrawn while a stage starts again for another that moved has the text read again whole, though its name is by then a type\'s that typed writes alone fill: nothing that was read under the one before is left out as the new one\'s', WAITS, async () => {
+    const w = await stageWorld(s);
+    await ticketType(w, { auto: true });
+    const model = reading(undefined, ['site_visit']);
+    const ticketsAlone = { ...model, model: { completeJson: async (call: Parameters<typeof model.model.completeJson>[0]) => {
+        const answer = await model.model.completeJson(call) as { use?: string[] };
+        return call.caller.startsWith(SCHEMA_CALLER) && model.calls.length === 1 ? { ...answer, use: [TICKET] } : answer;
+    } } };
+    const { outcome, records } = await third(w, PAGE, ticketsAlone, async (nth) => {
+        if (nth !== 1) return;
+        await s.sql`INSERT INTO core.record_types ${s.sql({ project_id: w.projectId, type_name: 'site_visit', version: 1, origin: 'auto', description: 'TEST Another visit.',
+            fields: s.sql.json([{ name: 'site', type: 'string', description: 'TEST The site.', required: false }]), unit_key: s.sql.json([]), succession: 'each', subject: s.sql.json([]), created_by_kind: 'subject',
+            created_by: w.member, created_by_document: `doc_${'8'.repeat(32)}`, created_by_class: 'person' } as never)}`;
+        await replaced(w, true);
+    });
+    assert.deepEqual([outcome, records], [{ kind: 'committed', written: 2 }, ['event 1: 2']]);
+    assert.deepEqual(model.calls.map((call) => [call.kind, call.offered.includes(TICKET)]), [['types', true], ['records', true], ['records', true], ['types', false], ['records', false], ['records', false]]);
 });
 
 test('a typed write of a type left to typed writes alone, or closed since its door admitted it, goes on through its stages: its records written, and asked of no model', WAITS, async () => {

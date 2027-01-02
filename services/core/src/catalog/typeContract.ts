@@ -94,9 +94,11 @@ export const TYPES_A_WRITER_CREATES = 20;
 
 /**
  * A type as a stage reads the catalog: its contract, and where a write created it, that write's namespace and the class it showed
- * (search/written.ts, creatorClassOf); none of them for a base type or a declared one. The namespace's id is never shown.
+ * (search/written.ts, creatorClassOf); none of them for a base type or a declared one. The namespace's id is never shown, nor the type's.
  */
 export type CatalogType = TypeContract & {
+    /** Its id, which every version and every rename of it keeps: what tells the type that was read from another made since under its name. None of a base type the catalog does not hold yet. */
+    readonly typeId?: string;
     /** The newest version's state: a closed one takes no record, the extraction's either (takesFromTexts); open where none is read. */
     readonly state?: 'open' | 'closed';
     /** Whether typed writes alone fill the type, as the administrator who declared it chose: no text gives a record of it. Not where none is read. */

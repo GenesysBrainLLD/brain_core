@@ -459,7 +459,7 @@ export async function readStageLaterSource(db: Executor, job: Pick<StageJob, 'pr
     }).from(vocabularyUnits).where(and(eq(vocabularyUnits.projectId, job.projectId), eq(vocabularyUnits.documentId, job.documentId)));
     // At stage 3, the catalog, which the statement reads for a version of prose alone (below): a typed write's records are of their own version.
     const catalog = job.stage === 3 ? sql`(SELECT pg_catalog.json_agg(${contractObject('t', [['createdByKind', 'created_by_kind'],
-            ['createdBy', 'created_by'], ['createdByClass', 'created_by_class'], ['state', 'state'], ['typedWritesOnly', 'typed_writes_only']], 'json')} ORDER BY t.type_name)
+            ['createdBy', 'created_by'], ['createdByClass', 'created_by_class'], ['state', 'state'], ['typedWritesOnly', 'typed_writes_only'], ['typeId', 'type_id']], 'json')} ORDER BY t.type_name)
         FROM (SELECT DISTINCT ON (r.type_name) r.* FROM core.record_types AS r WHERE r.project_id = ${job.projectId} ORDER BY r.type_name, r.version DESC) AS t)` : sql`NULL`;
     // A typed write's version, at stage 3: the one its records in flight name, by its id and number, whatever its state since it was admitted.
     const typed = (inFlight: AnyColumn): SQL => (job.stage === 3 ? sql`CASE WHEN ${inFlight} IS NOT NULL THEN (SELECT ${contractObject('t', [], 'json')}
@@ -605,8 +605,8 @@ export type TypeNamed = { readonly typeName: string; readonly version: number };
  * A contract some of a third stage's records were extracted under, no longer one the catalog takes them under: a type it creates whose name
  * another stage took since it read the catalog, or a base type it seeds, its records of it, whose name a type of another origin took; or a
  * version that takes no record of a text any more, closed or its type left to typed writes alone, `stopped`. The stage reads the catalog
- * again, and generates again, or leaves out, those records alone. But a version that is there no more, `withdrawn` by a deletion, leaves it
- * none to keep: what bears its name by then is another type, and the stage chooses its types again (stageThree.ts).
+ * again, and generates again, or leaves out, those records alone. But a type that is there no more, `withdrawn` by a deletion, leaves it
+ * none to keep: what bears its name by then, if anything does, is another type, and the stage chooses its types again (stageThree.ts).
  */
 export class CatalogMoved extends Error {
     readonly stopped: readonly TypeNamed[];
@@ -1206,17 +1206,18 @@ SELECT t.job_id, t.state, t.vetoed, t.weaker, t.replaces_document, t.replaces_ve
      * The version's records, then their participants, each a row of core.memories and its own rows of core.record_participants, and each record's vector
      * in its Space's partition of core.record_vectors, after its row, which its key names; a lot of RECORD_BATCH a statement, the first writing the change
      * row once, from the row the transition moved, its types read once from the catalog, a relation it shares with its records' insert. Where a text gave
-     * the records (`texts`), not a typed write, a type of theirs that takes none of a text, or that is not there, refuses them all, CatalogMoved: what was
-     * chosen minutes before is held here, where the records are written, and until their commit (typesNamed). The keys of the records to their types are
-     * checked at the commit alone, where a type made again under the name of one gone would pass for it.
+     * the records, not a typed write, `readUnder` holds the id of each type the stage read of the catalog, by its name: a type of theirs that takes none of a
+     * text, or that is not there under the id it was read by, refuses them all, CatalogMoved; one the stage read no row of is its own, or a base type. What was
+     * chosen minutes before is held here, where the records are written, and until their commit (typesNamed): their keys to their types are checked at the
+     * commit alone, where a type made again under the name of one gone, its contract perhaps another, would pass for it.
      */
     async insertRecords(records: ReadonlyArray<typeof memories.$inferInsert & VectorWrite>,
-        participants: readonly (typeof recordParticipants.$inferInsert)[], texts: boolean): Promise<void> {
+        participants: readonly (typeof recordParticipants.$inferInsert)[], readUnder: ReadonlyMap<string, string> | null): Promise<void> {
         const job = this.#job;
         const lots = [...batches(records, RECORD_BATCH)];
         const [first, ...rest] = lots;
         if (first === undefined) return;
-        const types = typesNamed(this.#tx, job.projectId, records, texts);
+        const types = typesNamed(this.#tx, job.projectId, records, readUnder !== null);
         const row = movedRowOf(this.#tx, this.#moved!);
         // A lot's records, each under the type id `typeIdOf` gives it: the first lot's read from the types its statement reads, the others' as it handed them back.
         const lotOf = (lot: typeof first, typeIdOf: (record: { readonly memoryType?: string | null; readonly typeVersion?: number | null }) => SQL<string> | string | undefined) =>
@@ -1226,7 +1227,10 @@ SELECT t.job_id, t.state, t.vetoed, t.weaker, t.replaces_document, t.replaces_ve
         const resolved = await this.#tx.with(types, row, changeWritten(this.#tx, row, 'stage', idListOf(sql`ARRAY(SELECT y.type_id FROM ${types} AS y)`), this.#changeOwner), inserted)
             .select({ typeName: types.typeName, version: types.version, typeId: types.typeId, taking: types.taking }).from(types);
         const typeIdOf = new Map(resolved.map((t) => [`${t.typeName}\u0000${t.version}`, t.typeId]));
-        if (texts && records.some((record) => !typeIdOf.has(`${record.memoryType}\u0000${record.typeVersion}`))) throw new CatalogMoved({ withdrawn: true });
+        if (readUnder !== null && records.some((record) => {
+            const typeId = typeIdOf.get(`${record.memoryType}\u0000${record.typeVersion}`);
+            return typeId === undefined || typeId !== (readUnder.get(record.memoryType!) ?? typeId);
+        })) throw new CatalogMoved({ withdrawn: true });
         const stopped = resolved.filter((t) => !t.taking).map(({ typeName, version }) => ({ typeName, version }));
         if (stopped.length > 0) throw new CatalogMoved({ stopped });
         for (const lot of rest) await lotOf(lot, (record) => typeIdOf.get(`${record.memoryType}\u0000${record.typeVersion}`));

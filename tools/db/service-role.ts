@@ -2497,7 +2497,7 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
             const more = Array.from({ length: RECORD_BATCH }, (_, k) => recordMemoryId(documentId, 2, k + 1)).map((memoryId) => ({ ...record, memoryId,
                 content: 'TEST A lease of the flat.', extractedFields: { party: 'TEST the tenant' }, entityAnchors: [], spacePublication: published(memoryId), tags: [] }));
             await stage.insertRecords([record, ...more],
-                [{ projectId: PROJECT, clusterId: SPACE, memoryId: recordId, ordinal: 1, participant: `[PERSON_${RECORD_PERSON}]`, role: 'tenant' }], true);
+                [{ projectId: PROJECT, clusterId: SPACE, memoryId: recordId, ordinal: 1, participant: `[PERSON_${RECORD_PERSON}]`, role: 'tenant' }], new Map());
             await stage.recordsVocabulary([{ memoryId: recordId, entries: [RECORD_ENTRY], uncounted: [], tags: [`[PERSON_${RECORD_PERSON}]`] }],
                 inserted.map((type) => ({ typeName: type.typeName, version: type.version, entries: [TYPE_ENTRY], uncounted: [`2${'U'.repeat(20)}`] })));
             await stage.attributePassages(new Map([[table!.ordinal, { [`[AMOUNT_${masked(0x603).namespace}_1]`]: [personOf(0x603)] }]]));

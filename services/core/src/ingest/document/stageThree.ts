@@ -143,7 +143,13 @@ type Extracted = {
     readonly refusedSince: number;
     /** The versions that took none of a text's records at the last attempt's commit (CatalogMoved). */
     readonly stopped: readonly TypeNamed[];
+    /** The id of each type of the catalog the attempt read, by its name: what its records were read under, whatever bears that name since. */
+    readonly readUnder: ReadonlyMap<string, string>;
 };
+
+/** Whether each type of the catalog that an attempt's records were read under is there still, its name not another's: where one is not, the text is read again whole, its facts chosen for anew. */
+const standsUnder = ({ pieces, readUnder }: Pick<Extracted, 'pieces' | 'readUnder'>, ids: ReadonlyMap<string, string>): boolean =>
+    pieces.every((piece) => piece.read.records.every(({ memoryType }) => !readUnder.has(memoryType) || readUnder.get(memoryType) === ids.get(memoryType)));
 
 /** The residue of the readings a stage kept, summed: its beyondBound, refused, tooLong and dropped are its recordsDropped, by why. */
 function residueOf(sections: number, unread: number, inPart: number, pieces: readonly Piece[], typesRefused: SchemaCounts['refused'], refusedSince: number, atBound: boolean): RecordsResidue {
@@ -262,6 +268,7 @@ export async function runStageThree(ports: StageThreePorts, job: StageJob, optio
         const briefPersonal = source.brief?.personalTags ?? [];
         const briefSubjects = source.brief?.valueSubjects ?? null;
         const { catalog, seeded } = catalogOf(source.catalog);
+        const ids = new Map(source.catalog.flatMap((type) => (type.typeId === undefined ? [] : [[type.typeName, type.typeId] as const])));
         // The writer of what the stage creates, its class read of its version's speaker and host; its own types, which its bound counts.
         const writer: TypeWriter = {
             kind: job.owner.kind, id: job.owner.id, document: job.documentId,
@@ -329,8 +336,8 @@ export async function runStageThree(ports: StageThreePorts, job: StageJob, optio
             const vectors = records.length === 0 ? [] : await ports.embedRecords(records.map((record) => record.vectorText));
             return { ...read, pieces, cut: new Set([...read.cut, ...cut]), vectors: new Map([...held, ...records.map((record, index) => [record, vectors[index]!] as const)]) };
         };
-        // Kept under the mark and the source it read, while the records' switch is on; else read again whole.
-        const kept = moved !== null && moved.mark === mark && moved.fingerprint === fingerprint && source.recordExtraction ? moved : null;
+        // Kept under the mark and the source it read, while the records' switch is on and each of their types stands (standsUnder); else read again whole.
+        const kept = moved !== null && moved.mark === mark && moved.fingerprint === fingerprint && source.recordExtraction && standsUnder(moved, ids) ? moved : null;
         moved = null;
         let extracted: Extracted;
         const typedRecords = document.typedRecords;
@@ -344,7 +351,7 @@ export async function runStageThree(ports: StageThreePorts, job: StageJob, optio
             extracted = await vectored({
                 mark, fingerprint, generation: source.material.registryGeneration, created: [], vocabularyOfCreated: new Map(), typesRefused: {},
                 atBound: false, pieces, unread: new Set(), inPart: new Set(), cut: new Set(), failure: null, refusedSince: read === null ? typedRecords.records.length : 0,
-                stopped: [],
+                stopped: [], readUnder: ids,
             });
         } else if (kept === null) {
             // The schema step on the catalog read, then the sections read with the types it chose.
@@ -391,7 +398,7 @@ export async function runStageThree(ports: StageThreePorts, job: StageJob, optio
             }
             extracted = await vectored({
                 mark, fingerprint, generation: source.material.registryGeneration, created, vocabularyOfCreated, typesRefused, atBound, pieces, unread: new Set(unread),
-                inPart: new Set(inPart), cut: new Set(), failure, refusedSince: 0, stopped: [],
+                inPart: new Set(inPart), cut: new Set(), failure, refusedSince: 0, stopped: [], readUnder: ids,
             });
         } else {
             // Only the catalog moved since the attempt kept: its records of a contract the catalog still holds, and takes a text's records under, are
@@ -434,6 +441,7 @@ export async function runStageThree(ports: StageThreePorts, job: StageJob, optio
                 // What the first reading gave of a section holds of its other types: one whose names were not read again is read in part.
                 inPart: new Set([...kept.inPart, ...reading?.unread ?? [], ...reading?.inPart ?? []]), failure: reading?.failure ?? kept.failure,
                 pieces: [...keptPieces, ...regenerated], refusedSince: kept.refusedSince + records.filter((record) => refused.has(record.memoryType)).length, stopped: [],
+                readUnder: ids,
             }, kept.vectors);
         }
         const publication = document.spacePublication as { readonly sourceDigest?: string } | null;
@@ -475,8 +483,8 @@ export async function runStageThree(ports: StageThreePorts, job: StageJob, optio
                 // stage reads again: a type corrected since the stage read the registry's (above, A RECORD IS COMPOSED AS IT IS STORED).
                 for (const write of writes) if (!heldAsRead(write, await stage.saveDerivedWrite(write))) throw new TypesCorrected();
                 const rows = records.map((record, index) => recordRow(job, index, record, extracted.vectors.get(record)!, mark, fingerprint, publication));
-                // A text's records, where each of their types still takes them, held to the commit; a typed write's as its door admitted them.
-                await stage.insertRecords(rows.map((row) => ({ ...row.memory, source: document.source })), rows.flatMap((row) => row.participants), typedRecords === null);
+                // A text's records, where each of their types is the one they were read under and still takes them, held to the commit; a typed write's as its door admitted them.
+                await stage.insertRecords(rows.map((row) => ({ ...row.memory, source: document.source })), rows.flatMap((row) => row.participants), typedRecords === null ? extracted.readUnder : null);
                 // Each kept record's vocabulary and each created type's this stage inserted: the base vocabulary was masked by no call, and has none.
                 const ofCreated = new Set(extracted.created.map((type) => `${type.typeName}:${type.version}`));
                 await stage.recordsVocabulary(rows.map((row, index) => ({ memoryId: row.memory.memoryId, ...records[index]!.vocabulary, tags: row.memory.tags })),
