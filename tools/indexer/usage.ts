@@ -263,13 +263,15 @@ export const CHECKS: Check[] = [
     {
         id: 'memories-written-by-the-erasure-or-the-stages',
         statement: 'Outside the suites, core.memories is written through its table symbol by four modules only: the erasure of the '
-            + 'stores of the ingest by document, services/core/src/repositories/storeErasure.ts, in six statements, which delete a record of '
-            + 'which an erased person is the only subject; write the record\'s contract, its evidence, its labels, its unit key, its '
+            + 'stores of the ingest by document, services/core/src/repositories/storeErasure.ts, in seven statements, which delete a record of '
+            + 'which an erased person is the only subject; delete the records of a document deleted before the passages they rest on; '
+            + 'write the record\'s contract, its evidence, its labels, its unit key, its '
             + 'attribution, its handles, its statement and its fields rewritten, and its anchors; clear the span of an evidence on a '
             + 'passage rewritten; rename a record of a type of the catalog an erasure renamed, and its fields with it; and rename a value of an erased '
             + 'person\'s in the records that keep it beside her, given again under a new tag of its write (givenAgain); and write [REDACTED] for a '
             + 'copy in the records of its write where the value it copies went (copiesTaken); and the '
-            + 'stages\' writer of the ingest by document, services/core/src/repositories/documentStages.ts, in two statements: '
+            + 'stages\' writer of the ingest by document, services/core/src/repositories/documentStages.ts, in three statements: '
+            + 'replaceVersion, which deletes the records of the version that a first stage replaces before the passages they rest on; '
             + 'insertRecords, which writes the records of a version whole at its third stage, in the transaction of the transition that '
             + 'moved its document to that stage, each under the erasure mark and the source fingerprint that transition named '
             + '(memories_source_fk, the net; core.written_in_a_transition); and withholdingParts, the mark a change of the masking profile '
@@ -280,7 +282,7 @@ export const CHECKS: Check[] = [
             + 'Space\'s partition of core.record_vectors, made of its statement and its fields: the stage writes it beside the record, '
             + 'and the erasure clears it wherever it changes either -- '
             + 'document-stores-read-by-their-reads-and-written-by-the-erasure counts those writes. Another module that writes the table, '
-            + 'or a seventh write in the erasure, or a third in the stages\' writer, or a second in the deletions or in a writer\'s rows, makes this red. A write named '
+            + 'or an eighth write in the erasure, or a fourth in the stages\' writer, or a second in the deletions or in a writer\'s rows, makes this red. A write named '
             + 'only in SQL text gives this index no row (tools/indexer/tables.ts says which forms it cannot see); '
             + 'services/core/src/repositories/coreMemoriesInSqlText.test.ts holds that half, failing on SQL text that names '
             + 'core.memories in a module that ships, within the limits it lists above its first test, and on a module it cannot read. The writes no '
@@ -288,9 +290,9 @@ export const CHECKS: Check[] = [
             + 'change neither a statement nor fields',
         sql: `SELECT (COUNT(*) = 0
                       AND (SELECT COUNT(*) FROM table_access WHERE "table" = 'memories' AND mode IN ('write', 'unknown')
-                             AND module = 'services/core/src/repositories/storeErasure.ts') = 6
+                             AND module = 'services/core/src/repositories/storeErasure.ts') = 7
                       AND (SELECT COUNT(*) FROM table_access WHERE "table" = 'memories' AND mode IN ('write', 'unknown')
-                             AND module = 'services/core/src/repositories/documentStages.ts') = 2
+                             AND module = 'services/core/src/repositories/documentStages.ts') = 3
                       AND (SELECT COUNT(*) FROM table_access WHERE "table" = 'memories' AND mode IN ('write', 'unknown')
                              AND module = 'services/core/src/repositories/deletions.ts') = 1
                       AND (SELECT COUNT(*) FROM table_access WHERE "table" = 'memories' AND mode IN ('write', 'unknown')
@@ -334,8 +336,8 @@ export const CHECKS: Check[] = [
             + 'erasures call (documentStages.ts, retireUnnamed, E.7) --, which hand none of them to a reader; '
             + 'services/core/src/repositories/documentChanges.ts, in one, the types of the records of each document an erasure rewrote, read in the '
             + 'statement that moves their change rows (changesRewritten), which reads no record\'s texts and hands no reader their rows; and '
-            + 'services/core/src/repositories/documentStages.ts, the stages\' writer of the ingest by document, in three, the namespaces of '
-            + 'the records of the version a first stage replaces, whether a record names a namespace the stage or an erasure would '
+            + 'services/core/src/repositories/documentStages.ts, the stages\' writer of the ingest by document, in two, whether a '
+            + 'record names a namespace the stage or an erasure would '
             + 'retire, and the read facts of a record its vocabulary\'s unit copies -- its Space, its writer, and whether the read rule\'s '
             + 'own clause reads it published -- in the statement that writes the unit (core.vocabulary_units); and '
             + 'services/core/src/repositories/createdTypes.ts, in two, the types the records of the documents a deletion takes name and '
@@ -364,7 +366,7 @@ export const CHECKS: Check[] = [
                       AND (SELECT COUNT(*) FROM table_access WHERE "table" = 'memories' AND mode = 'read'
                              AND module = 'services/core/src/repositories/erasureReading.ts') = 1
                       AND (SELECT COUNT(*) FROM table_access WHERE "table" = 'memories' AND mode = 'read'
-                             AND module = 'services/core/src/repositories/documentStages.ts') = 3
+                             AND module = 'services/core/src/repositories/documentStages.ts') = 2
                       AND (SELECT COUNT(*) FROM table_access WHERE "table" = 'memories' AND mode = 'read'
                              AND module = 'services/core/src/repositories/createdTypes.ts') = 2
                       AND (SELECT COUNT(*) FROM table_access WHERE "table" = 'memories' AND mode = 'read'

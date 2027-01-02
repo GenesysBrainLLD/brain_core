@@ -1478,7 +1478,7 @@ function namingHer(erasure: PersonErasure, job: { readonly typeMap: AnyColumn; r
 export type DocumentErasureReport = { readonly erased: boolean; readonly caller?: AdministrationCaller };
 
 /**
- * What a document's deletion writes, the upkeep's roots: its row, whose delete takes every row of it by the keys' cascades; its held pages
+ * What a document's deletion writes, the upkeep's roots: its row, whose delete reaches every table of its rows by the keys' cascades; its held pages
  * ended; the writes it retired; the vocabulary's counts and parts its units' trigger counts down; its project's row, its step and batch; its fence.
  */
 export const DOCUMENT_ROOTS: readonly string[] = ['documents', 'ingest_jobs', 'tier3_namespaces', 'vocabulary_counts', 'vocabulary_parts', 'identity_steps', 'document_fences', 'document_changes'];
