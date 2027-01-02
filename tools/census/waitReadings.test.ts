@@ -71,6 +71,7 @@ const DECLARED: Readonly<Record<string, string>> = {
     'services/core/src/repositories/indexRebuild.ts': 'no lesson: whatever holds the table of an index to rebuild, or a snapshot, which its rebuild would wait for',
     'services/core/src/repositories/spaceReservation.ts': 'no lesson: whoever waits for the table that the one backend it names vacuums',
     'services/core/src/repositories/spaceReservation.test.ts': 'the locks its own transaction holds, by its own backend; and a sleep\'s wait, no lock\'s, of the one it names, by its pid',
+    'tools/db/service-role.ts': 'no lesson: whether the one backend it names, which takes the upkeep\'s turn, waits behind a Space\'s making, by its pid',
     'tools/watch/database.ts': 'no lesson: the watch\'s check of the statements its database holds waiting on a lock, any backend\'s, as it tells them',
 };
 
