@@ -154,7 +154,7 @@ test('a type left to typed writes alone, or closed, before the stage begins is o
 });
 
 // @lesson -- red with a use of such a type, or a proposal by its name, counted as no refusal where the answer has no other type for the text (schemaStep.ts, chooseTypes, `leftOut`): nothing is
-// read of the page, its fact is in no record, and no set of records says so, as of a closed type's proposal it does. A model that finds nothing to record is told of by none.
+// read of the page, its fact is in no record, and no set of records says so, as it does of a closed type's proposal. Where the model chooses no type at all, none says so, as ever.
 test('@lesson a text for which the model has no type but one left to typed writes alone, used all the same or proposed by its name, is told of as one not read whole, as where a proposal is refused; one for which it chooses none is not', WAITS, async () => {
     const page = 'TICKET TEST-1 is waiting.';
     const proposal = { name: TICKET, standard: null, description: 'TEST A ticket.', fields: TICKET_FIELDS.map(({ name, type, description }) => ({ name, type, description })), succession: 'state', subject: [['ticket']],
