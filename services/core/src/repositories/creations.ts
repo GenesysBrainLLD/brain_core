@@ -112,7 +112,7 @@ const IN_LINE = 2;
 
 /** The places in line that are taken, and those who wait for one, in the order they came. */
 let taken = 0;
-const behind = new Set<() => void>();
+const behind: Array<() => void> = [];
 
 /** A place in line, waited for `waitMs` at most, past which this refuses as a lock does; what it returns gives the place up, once, to the one who came first. */
 async function placeInLine(waitMs: number): Promise<() => void> {
@@ -120,20 +120,17 @@ async function placeInLine(waitMs: number): Promise<() => void> {
     else {
         await new Promise<void>((resolve, reject) => {
             const given = (): void => { clearTimeout(timer); resolve(); };
-            const timer = setTimeout(() => { behind.delete(given); reject(new CreationFailure(LOCK_REFUSED)); }, waitMs);
-            behind.add(given);
+            const timer = setTimeout(() => { behind.splice(behind.indexOf(given), 1); reject(new CreationFailure(LOCK_REFUSED)); }, waitMs);
+            behind.push(given);
         });
     }
     let mine = true;
     return () => {
         if (!mine) return;
         mine = false;
-        const [next] = behind;
+        const next = behind.shift();
         if (next === undefined) taken -= 1;
-        else {
-            behind.delete(next);
-            next();
-        }
+        else next();
     };
 }
 
