@@ -5,10 +5,12 @@
 // stderr BY WHAT THE JOB SAYS AND NO MORE: a write whose job has succeeded may have been deleted, withheld or overtaken since, and whether it is
 // found nobody asked. The stdout holds the job, once in JSON, at each state it is seen in in NDJSON. How the last stage ended is the exit status
 // of `--wait-all`; `--wait` exits 0 whatever the job's end, which the job says. A core of 1.0.x refuses the list that names the later stages:
-// `--wait-all` says so, and waits as `--wait`.
+// `--wait-all` says so, and waits as `--wait`. A document sent whole whose every page ended otherwise than written, one of them refused, was
+// REFUSED WHOLE: said once, with its reasons and the line that sends the file again, not once a page; a core of 1.0.x writes the others.
+// WHATEVER ENDS THE READING OF A DOCUMENT'S PAGES BEFORE ITS LAST, what was read of them is said before it, in one place (sayKnown).
 
 import { JOB_FIELDS } from '../../../../packages/masker-wire/src/index.ts';
-import { GenesysBrainError, refusedHere, type GenesysBrain, type Job } from '../../../../packages/sdk/src/index.ts';
+import { GenesysBrainError, refusedHere, type CallOptions, type GenesysBrain, type Job } from '../../../../packages/sdk/src/index.ts';
 import type { Context } from '../context.ts';
 import { EXIT, TO_ITS_RELEASE, jsonText, printDiagnostic, whole } from '../output.ts';
 
@@ -23,14 +25,22 @@ const LATER_WAIT_MOST_MS = 15_000;
 
 type LaterStage = NonNullable<Job['laterStages']>[number];
 
+/** What ends the wait on a job that the run's signal stops, while the job is read or between two reads: the job runs on, and its id follows it again. */
+const interrupted = (jobId: string): GenesysBrainError => refusedHere('interrupted', 'none', 'The wait was interrupted', jobId);
+
 /** The wait of `ms` before a job is read again, which the run's signal ends as an interruption. */
 const paused = (ctx: Context, jobId: string, ms: number): Promise<void> => new Promise((resolve, reject) => {
     const { signal } = ctx.io;
-    const stop = () => { clearTimeout(timer); reject(refusedHere('interrupted', 'none', 'The wait was interrupted', jobId)); };
+    const stop = () => { clearTimeout(timer); reject(interrupted(jobId)); };
     const timer = setTimeout(() => { signal.removeEventListener('abort', stop); resolve(); }, ms);
     if (signal.aborted) stop();
     else signal.addEventListener('abort', stop, { once: true });
 });
+
+/** A job read once, by `fields` where its line or `--wait-all` names them; a read that the run's signal cuts short is the wait's interruption, and no failure of the CLI's. */
+const readJob = (ctx: Context, client: GenesysBrain, projectId: string, jobId: string, fields: string | undefined, options: Pick<CallOptions, 'answered'> = {}): Promise<Job> =>
+    client.getJob({ projectId, jobId, ...(fields === undefined ? {} : { fields }) }, { ...options, signal: ctx.io.signal })
+        .catch((error: unknown) => { throw ctx.io.signal.aborted ? interrupted(jobId) : error; });
 
 /**
  * A job followed to its end: each state it is seen in, one a line in NDJSON; the job at its end. A state this release does not know, a later
@@ -41,8 +51,7 @@ export async function followJob(ctx: Context, client: GenesysBrain, projectId: s
     for (;;) {
         let wait = DEFAULT_WAIT_MS;
         let asked = false;
-        const job = await client.getJob({ projectId, jobId, ...(fields === undefined ? {} : { fields }) }, {
-            signal: ctx.io.signal,
+        const job = await readJob(ctx, client, projectId, jobId, fields, {
             answered: (_status, headers) => {
                 asked = headers.has('retry-after');
                 const after = Number(headers.get('retry-after'));
@@ -90,7 +99,7 @@ function readerOfAll(ctx: Context, client: GenesysBrain, projectId: string, fiel
             asked = named === undefined ? undefined : once([...named, 'outcome']);
             return follow(jobId);
         }),
-        read: (jobId) => client.getJob({ projectId, jobId, ...(asked === undefined ? {} : { fields: asked }) }, { signal: ctx.io.signal }),
+        read: (jobId) => readJob(ctx, client, projectId, jobId, asked),
     };
 }
 
@@ -138,12 +147,35 @@ const WRITE_AGAIN = 'send the write again, under a new --idempotency-key where y
 /** The same of a document, whose next run is another document unless its file names the one it was: whole, where it was sent so. */
 const documentAgain = ({ sourceDoc, version }: Sent): string => `send the document again${version === null ? ', with' : ' with --whole, and'} "sourceDoc": "${sourceDoc}" in its file, or its pages are a new document's`;
 
-/** What whoever wrote does where a write, or a stage of its version, ended otherwise than written. */
-const sayAgain = (ctx: Context, again: string): void => printDiagnostic(ctx.io.streams)`gb: next step: put right what its outcome names, then ${whole(again)}.`;
+/** What whoever wrote does where a write, or a stage of its version, ended otherwise than written; `first`, what is to be seen before. */
+const sayAgain = (ctx: Context, again: string, first = ''): void => printDiagnostic(ctx.io.streams)`gb: next step: ${first}put right what its outcome names, then ${whole(again)}.`;
 
-/** That the job of `whose` write ended otherwise than written: nothing of a state this release does not know, which whoever followed the job said. */
-function sayEnded(ctx: Context, { jobId, state, outcome }: Job, whose: string): void {
-    if (FINISHED.has(state)) printDiagnostic(ctx.io.streams)`gb: ${whose}'s job ${jobId} ended ${state}${reasonOf(outcome)}: nothing of it is written, and no later stage follows it`;
+/** The refusals that a page sent again is past by itself: the masking it then goes through is after the erasure, the veto or the profile that refused it. */
+const PAST_BY_SENDING = new Set(['masked_before_an_erasure', 'masked_before_a_veto', 'masked_under_a_weaker_profile']);
+
+/**
+ * That a document sent whole was refused whole, by the jobs of its pages, `ends`: the reasons, each once, in the pages' order; that what a reader has of
+ * it is as it was; and the line that sends the file again, this one where `sameLine`, which makes it send the same document, could.
+ */
+function sayRefusedWhole(ctx: Context, sent: Sent, ends: readonly Job[], sameLine: () => boolean): void {
+    const say = printDiagnostic(ctx.io.streams);
+    const refusals = ends.filter((job) => job.state === 'refused');
+    const reasons = [...new Set(refusals.map((job) => String((job.outcome as { readonly reason?: unknown } | undefined)?.reason ?? 'refused')))];
+    const inBody = sent.pages.filter((_, i) => ((ends[i]!.outcome as { readonly paths?: readonly unknown[] } | undefined)?.paths?.length ?? 0) > 0).map(({ number }) => number);
+    say`gb: the document was refused whole (${reasons.join(', ')}${inBody.length === 0 ? '' : `: page ${inBody.join(', ')}`}): none of its ${sent.pages.length} pages is written, and a reader has of it what was there before`;
+    const first = reasons.every((reason) => PAST_BY_SENDING.has(reason)) ? '' : 'put right what its outcome names, then ';
+    say`gb: next step: ${whole(`${first}${sameLine() ? 'run this line again: it sends the whole file as a newer version of the document' : documentAgain(sent)}`)}.`;
+}
+
+/** Whether a job ended otherwise than written: never one in a state this release does not know, which whoever followed the job said. */
+const endedOtherwise = ({ state }: Job): boolean => FINISHED.has(state) && state !== 'succeeded';
+
+/** That the job of `whose` write ended with nothing of it written, and why: otherwise than written, or with nothing changed. */
+function sayEnded(ctx: Context, job: Job, whose: string): void {
+    const say = printDiagnostic(ctx.io.streams);
+    const unchanged = unchangedBy(job.outcome);
+    if (endedOtherwise(job)) say`gb: ${whose}'s job ${job.jobId} ended ${job.state}${reasonOf(job.outcome)}: nothing of it is written, and no later stage follows it`;
+    else if (unchanged !== null) say`gb: ${whose}'s job ${job.jobId} changed nothing (${unchanged}): no later stage follows it`;
 }
 
 /** What `--wait-all` ends with: the job as it was last read, and the exit status its version's last stage gives. */
@@ -211,7 +243,7 @@ export async function followVersion(ctx: Context, client: GenesysBrain, projectI
     const ended = await reader.follow(jobId);
     if (ended.state === 'succeeded') return followLaterStages(ctx, reader, ended, WRITE_AGAIN);
     sayEnded(ctx, ended, 'the write');
-    if (FINISHED.has(ended.state)) sayAgain(ctx, WRITE_AGAIN);
+    if (endedOtherwise(ended)) sayAgain(ctx, WRITE_AGAIN);
     return { job: ended, status: statusOf(ended.state) };
 }
 
@@ -219,13 +251,44 @@ export async function followVersion(ctx: Context, client: GenesysBrain, projectI
 type Sent = { readonly sourceDoc: string; readonly version: unknown; readonly pages: ReadonlyArray<{ readonly number: number; readonly jobId: string }> };
 
 /**
- * What ends the wait on the job of page `number`: where the core does not show that job, what was sent is said with it. A job is shown to who made
- * it -- a key or its heir, or a person --, and for a day after its end: a run that sent the pages left after a stop, under another key of their
- * app or days later, has sent the whole document, and whoever sent it again would make a second one.
+ * What the jobs of a document's pages say of it, read as far as `ends`: to the last page, or, where a read failed, whatever ended it, to the page
+ * before. Each page that is not written is said by its number, unless it was said as it was read, one that changed nothing only where others are
+ * not known; then which are not, with the line that follows the first; and what to do where one ended otherwise than written. Where some are not
+ * known, nothing says that the version was refused whole: a core of 1.0.x writes the pages that stand, and one of 1.1 ends them with nothing
+ * changed (`older_version`) where a newer edition came first. This file, sent again, would take that edition's place: so, where one may have
+ * come, the file is to be sent again only if it is still the one to be read.
  */
-function notFollowed(error: unknown, { sourceDoc, pages }: Sent, number: number, jobId: string): unknown {
+function sayKnown(ctx: Context, sent: Sent, ends: readonly Job[]): void {
+    const left = sent.pages.slice(ends.length);
+    for (const [at, job] of ends.entries()) {
+        if (job.state === 'succeeded' ? left.length > 0 : sent.version !== null) sayEnded(ctx, job, `page ${sent.pages[at]!.number}`);
+    }
+    const wrong = ends.some(endedOtherwise);
+    if (left.length > 0) {
+        const { number, jobId } = left[0]!;
+        const what = wrong ? 'is not written as it was sent' : 'was sent';
+        const which = left.length === 1 ? `page ${number}` : `pages ${number}-${left.at(-1)!.number}`;
+        const follow = `gb jobs get ${jobId} --wait follows page ${number}'s job, for whoever sent the page, until a day after its end`;
+        printDiagnostic(ctx.io.streams)`gb: the document ${what}, and what became of its ${which} is not known: ${follow}, and the ingest's answer holds the jobId of each`;
+    }
+    if (!wrong) return;
+    const unchanged = ends.map(({ outcome }) => unchangedBy(outcome)).find((why) => why !== null);
+    const still = 'where this file is still the edition to be read';
+    const first = left.length > 0 ? `see what became of every page; ${still}, ` : unchanged === undefined ? '' : `${still} (a page of it changed nothing: ${unchanged}), `;
+    sayAgain(ctx, documentAgain(sent), first);
+}
+
+/**
+ * What ends the wait on the job of the page after `ends`: where the core does not show that job, what was sent is said with it. A job is shown to
+ * who made it -- a key or its heir, or a person --, and for a day after its end: a run that sent the pages left after a stop, under another key of
+ * their app or days later, has sent the whole document, and whoever sent it again would make a second one. Where a page of it ended otherwise than
+ * written it may be to send again, and what became of the others says whether.
+ */
+function notFollowed(error: unknown, { sourceDoc, pages }: Sent, ends: readonly Job[]): unknown {
     if (!(error instanceof GenesysBrainError) || error.code !== 'job_not_found') return error;
-    return new GenesysBrainError({ ...error, nextStep: `The document was sent, all ${pages.length} pages of it, as ${sourceDoc}: do not send it again. A page's job is shown to who sent the page, `
+    const { number, jobId } = pages[ends.length]!;
+    const again = ends.some(endedOtherwise) ? 'see what became of every page before you send it again' : 'do not send it again';
+    return new GenesysBrainError({ ...error, nextStep: `The document was sent, all ${pages.length} pages of it, as ${sourceDoc}: ${again}. A page's job is shown to who sent the page, `
         + `the same key, its heir or the same person, until a day after its end: with the key that sent page ${number}, gb jobs get ${jobId} --wait follows it.` });
 }
 
@@ -233,22 +296,34 @@ function notFollowed(error: unknown, { sourceDoc, pages }: Sent, number: number,
  * A document's pages followed: each page's job to its end, one that ended otherwise said by its number; then, by the last page that was taken,
  * whose version holds every page taken before it, that the document's later stages may go on, or, where `all`, those stages to their end. A
  * version before it ends as the next one takes its place, and a page that changed nothing is in none; of pages sent whole any one is of the
- * version of them all. The exit status is 0, or, where `all`, the last stage's, and where that is 0 the first page's that ended otherwise.
+ * version of them all, and a version refused whole is said once (sayRefusedWhole), `sameLine` asked then alone. A page that is not followed ends
+ * the wait, after what the pages before it say (sayKnown). The exit status is 0, or, where `all`, the last stage's, and where that is 0 the first
+ * page's that ended otherwise.
  */
-export async function followPages(ctx: Context, client: GenesysBrain, projectId: string, sent: Sent, all: boolean): Promise<number> {
+export async function followPages(ctx: Context, client: GenesysBrain, projectId: string, sent: Sent, all: boolean, sameLine: () => boolean = () => false): Promise<number> {
     const reader = readerOfAll(ctx, client, projectId, undefined);
     let taken: Job | null = null;
     let status: number = EXIT.ok;
+    const ends: Job[] = [];
     for (const { number, jobId } of sent.pages) {
-        const job = await (all ? reader.follow(jobId) : followJob(ctx, client, projectId, jobId, undefined)).catch((error: unknown) => { throw notFollowed(error, sent, number, jobId); });
+        const job = await (all ? reader.follow(jobId) : followJob(ctx, client, projectId, jobId, undefined)).catch((error: unknown) => {
+            sayKnown(ctx, sent, ends);
+            throw notFollowed(error, sent, ends);
+        });
+        ends.push(job);
+        // A page of a document sent whole says nothing by itself while the others are not known.
+        if (sent.version === null && job.state !== 'succeeded') sayEnded(ctx, job, `page ${number}`);
         if (job.state === 'succeeded') {
             if (taken === null || unchangedBy(job.outcome) === null) taken = job;
-            continue;
+        } else if (status === EXIT.ok) {
+            status = statusOf(job.state);
         }
-        sayEnded(ctx, job, `page ${number}`);
-        if (status === EXIT.ok) status = statusOf(job.state);
     }
-    if (status !== EXIT.ok) sayAgain(ctx, documentAgain(sent));
+    if (sent.version !== null && taken === null && ends.some((job) => job.state === 'refused')) {
+        sayRefusedWhole(ctx, sent, ends, sameLine);
+        return all ? status : EXIT.ok;
+    }
+    sayKnown(ctx, sent, ends);
     if (!all) {
         if (taken !== null) sayLaterStagesGoOn(ctx, taken);
         return EXIT.ok;

@@ -87,7 +87,7 @@ export const purgeChecks = (table: string) => check(`${table}_purge_chk`, sql.ra
 
 /** A person's account, keyed by the subject the identity provider gives: what an owner, an administrator and a member is. */
 export const users = core.table("users", {
-    subject: holds('person', text("subject")).notNull().primaryKey(), // PK: the OIDC subject, text and not uuid because the issuer decides its format.
+    subject: holds('account', text("subject")).notNull().primaryKey(), // PK: the OIDC subject, text and not uuid because the issuer decides its format.
     createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).notNull().default(sql`now()`), // When the account's row was written.
 });
 
@@ -105,7 +105,7 @@ export const MASKING_SWITCHABLE: readonly string[] = SWITCHABLE_CATEGORIES;
 export const projects = core.table("projects", {
     projectId: holds('id', text("project_id")).notNull().primaryKey(), // PK. text, not uuid: a minted id (prj_<hex>) carried in API keys and paths.
     incarnationId: uuid("incarnation_id").notNull().default(sql`gen_random_uuid()`), // A random UUID per creation attempt, IMMUTABLE. NOT NULL: every creation mints one, and every fence that names a project's incarnation compares against it.
-    ownerId: holds('person', text("owner_id")).notNull(), // OIDC subject of the Owner role. Queried == -> btree.
+    ownerId: holds('account', text("owner_id")).notNull(), // OIDC subject of the Owner role. Queried == -> btree.
     projectName: holds('written', text("project_name")).notNull(), // Display name, of 3 UTF-16 units at least (projects_project_name_min).
     status: holds('closed', text("status")).notNull().default("active"), // 'active', 'inactive' or 'suspended' (projects_status_enum).
     state: holds('closed', text("state")).notNull().default("active"), // 'active'|'frozen'. Frozen: writes rejected 423, reads open. Nothing in the product sets it.
@@ -114,7 +114,7 @@ export const projects = core.table("projects", {
     maskingVersion: integer("masking_version").notNull().default(0), // The masking profile's version, which every masking stamps: 0 where no administrator set one, then one more at each change of masking_off.
     createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).notNull().default(sql`now()`), // When the project was created.
     deletedAt: timestamp("deleted_at", { withTimezone: true, mode: 'date' }), // The tombstone, kept for its readers: each read of a live project holds deleted_at IS NULL -- the read and write facts, an administrator's and a key's, discovery, the edge's admission, the worker's claim and commit fence (spaceReadFacts.ts, spaceWriteFacts.ts, administration.ts, apiKeys.ts, discovery.ts, edgeAdmission.ts, ingestJobs.ts) --, and a creation asked again reads it as gone, 422 (creations.ts, readProjectCreation). Its owner's deletion writes it, final at once, no restore clearing it (deletions.ts, deleteProject); the worker deletes its rows DELETION_KEPT_MS after, in steps, its Spaces' then its own and the row last, the creation's key kept in the receipt its creation wrote (creations.ts, keptAt), so that the same key answers 422 as the contract says (packages/surface/src/operations/projects.ts).
-    createdBy: holds('person', text("created_by")), // The subject whose creation wrote the row (POST /v1/projects), the actor of its operation: never moved, where the owner may be. No FK, as granted_by has none: provenance outlives the creator. NULL for a row no creation wrote.
+    createdBy: holds('account', text("created_by")), // The subject whose creation wrote the row (POST /v1/projects), the actor of its operation: never moved, where the owner may be. No FK, as granted_by has none: provenance outlives the creator. NULL for a row no creation wrote.
     creationKeyDigest: holds('digest', text("creation_key_digest")), // The SHA-256 of the creation's Idempotency-Key, 64 lowercase hex: the operation of created_by, held in the row it made.
     creationFingerprint: holds('digest', text("creation_fingerprint")), // The SHA-256 of the creation's request, 64 lowercase hex: the same operation asked again with another request is refused, 422 idempotency_key_reused.
     purgeAttempts: integer("purge_attempts").notNull().default(0), // The worker's steps of the project's deletion put off in a row, each counted once it failed; 0 again at a step that commits (deletions.ts).
@@ -156,7 +156,7 @@ export const clusters = core.table("clusters", {
     currentEpoch: integer("current_epoch").notNull().default(0), // Key epoch for new blobs; bumped on BOTH complete-rekey and abort-rekey so a burned epoch is skipped.
     createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).notNull().default(sql`now()`), // When the Space was created.
     deletedAt: timestamp("deleted_at", { withTimezone: true, mode: 'date' }), // The tombstone: the read and write facts, and a copied tag's holders, read a Space that carries it as no Space (spaceReadFacts.ts, spaceWriteFacts.ts, copiedMaterial.ts). A Space's deletion writes it, final at once, no restore clearing it, and the worker deletes the row DELETION_KEPT_MS after (deletions.ts, deleteSpace, purgeDeletedSpace); a project's deletion does not stamp it, the worker deleting its Spaces with it.
-    createdBy: holds('person', text("created_by")), // The subject whose creation wrote the row (POST /v1/projects/{projectId}/spaces), the actor of its operation. No FK, as granted_by has none. NULL for a row no creation wrote.
+    createdBy: holds('account', text("created_by")), // The subject whose creation wrote the row (POST /v1/projects/{projectId}/spaces), the actor of its operation. No FK, as granted_by has none. NULL for a row no creation wrote.
     creationKeyDigest: holds('digest', text("creation_key_digest")), // The SHA-256 of the creation's Idempotency-Key, 64 lowercase hex: the operation of created_by, held in the row it made.
     creationFingerprint: holds('digest', text("creation_fingerprint")), // The SHA-256 of the creation's request, its project among it, 64 lowercase hex.
     purgeAttempts: integer("purge_attempts").notNull().default(0), // The worker's steps of the Space's deletion put off in a row, each counted once it failed; 0 again at a step that commits (deletions.ts). A project's deletion counts its own on the project's row.
@@ -188,7 +188,7 @@ export const clusters = core.table("clusters", {
  */
 export const creationReceipts = core.table("creation_receipts", {
     made: holds('closed', text("made")).notNull(), // What the key made: 'project' or 'space', each creation's operation its own.
-    createdBy: holds('person', text("created_by")).notNull(), // The subject whose creation made the row, as the row holds it. No FK, as the row's own column has none.
+    createdBy: holds('account', text("created_by")).notNull(), // The subject whose creation made the row, as the row holds it. No FK, as the row's own column has none.
     creationKeyDigest: holds('digest', text("creation_key_digest")).notNull(), // The SHA-256 of the creation's Idempotency-Key, 64 lowercase hex, as the row holds it.
 }, (t) => [
     primaryKey({ name: "creation_receipts_pk", columns: [t.made, t.createdBy, t.creationKeyDigest] }), // One receipt an operation, as the row's unique index holds one row.
@@ -226,7 +226,7 @@ export const recordTypes = core.table("record_types", {
     commonOrder: boolean("common_order").notNull().default(false), // Whether any writer's dated change of the type's facts holds; elsewhere another writer's stands beside it as a challenge.
     state: holds('closed', text("state")).notNull().default("open"), // 'open' or 'closed': a closed version takes no new record, a typed write's or a stage's; its records stand (types.ts, closeType).
     createdByKind: holds('closed', text("created_by_kind")), // The kind of the namespace whose write created the type (OWNER_KINDS): with the document and the class below for a type of origin 'auto', and only then.
-    createdBy: holds('person', text("created_by")), // That namespace's id, by which its bound counts its types: a subject's, or an end user's, is personal data, cleared by her account's erasure or her deletion, the class kept (repositories/writerRows.ts). NULL with no creator, or one so cleared.
+    createdBy: holds('owner', text("created_by")), // That namespace's id, by which its bound counts its types: a subject's, or an end user's, is personal data, cleared by her account's erasure or her deletion, the class kept (repositories/writerRows.ts). NULL with no creator, or one so cleared.
     createdByDocument: holds('id', text("created_by_document")), // The document of that write, whose speaker and host its class was read from.
     createdByClass: holds('closed', text("created_by_class")), // The class that write showed (search/written.ts, creatorClassOf): an app's id, 'person', 'person_agent', or 'host_' and six hex digits; never a subject's id.
     createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).notNull().default(sql`now()`), // When the version was written.
@@ -424,7 +424,7 @@ export const documents = core.table("documents", {
     clusterId: holds('id', text("cluster_id")).notNull(), // The Space the document is in, and every row of it.
     documentId: holds('id', text("document_id")).notNull(), // The core's id of the document, minted at its first receipt: 'doc_' and 32 lowercase hex, unique in the project.
     ownerKind: holds('closed', text("owner_kind")).notNull(), // The writer's namespace, its kind, as memories.owner_kind: the read rule's.
-    ownerId: holds('person', text("owner_id")).notNull(), // The namespace's id, as memories.owner_id.
+    ownerId: holds('owner', text("owner_id")).notNull(), // The namespace's id, as memories.owner_id.
     sourceDoc: holds('id', text("source_doc")).notNull(), // The client's id of the document: one row a writer's document in a Space.
     receivedVersion: integer("received_version").notNull(), // The versions received, counted from 1 at the first receipt: the number the newest receipt took.
     receivedTicket: bigint("received_ticket", { mode: 'number' }).notNull().default(sql`pg_catalog.nextval('core.receipt_tickets'::pg_catalog.regclass)`), // The ticket of the newest received version's first admitted page (core.receipt_tickets): a page of no version received whose ticket is below it is overtaken. A row no route wrote takes the next one.
@@ -452,7 +452,7 @@ export const documents = core.table("documents", {
     recordsMark: bigint("records_mark", { mode: 'number' }), // The mark the version's stage 3 named, its records' (memories.erasure_mark): with the version and the fingerprint, the target of memories_source_fk, so that a record commits only with its version's stage 3 and that stage's mark. NULL before stage 3.
     coverage: holds('count', jsonb("coverage")), // What the version's stage 3 wrote of each table's lines, by the table's number: its lines, those the stage numbered, and those it recorded (the ingest writes the rows' coverage). With stage 3 and only then.
     recordsResidue: holds('count', jsonb("records_residue")), // What the version's stage 3 left of its records: its sections, those it read nothing of and those it read in part (saturated), and the records past a bound, refused, too long for the masker, or of no record's shape; the type proposals refused, by why, its schema step's and those its commit left past the writer's bound or whose contract the catalog's refused; and whether its schema step read its writer's types at their bound. With stage 3 and only then.
-    spacePublication: holds('person', jsonb("space_publication")), // The document's publication to its Space, the read rule's, as memories.space_publication, naming the document's own id.
+    spacePublication: holds('owner', jsonb("space_publication")), // The document's publication to its Space, the read rule's, as memories.space_publication, naming the document's own id.
     maskedOff: holds('closed', text("masked_off").array()).notNull().default(sql`'{}'::text[]`), // The categories the masking of the version a reader sees left in clear, each once: its pages' writes' profiles', which its first stage reads off their stamps (MASKING_SWITCHABLE). What a change of the project's profile that masks one of them again withholds the version for (projects.ts).
     withheldAt: timestamp("withheld_at", { withTimezone: true, mode: 'date' }), // When a change of the project's masking profile withheld the version a reader sees, its masking having left in clear a category the change masks: the read rule reads it as a tombstone (storeReads.ts, DOCUMENT_READ_COLUMNS) and no stage sends it to a model, until a version masked under the profile then replaces it. NULL for a version no change withheld.
     brief: holds('written', jsonb("brief")), // The document's brief once its stage 2 has committed: masked as its source was, an object of title, kind, summary, parties, defined_terms and sections.
@@ -577,8 +577,8 @@ export const documentChanges = core.table("document_changes", {
     clusterId: holds('id', text("cluster_id")).notNull(), // The document's Space: its erasure, and its project's, takes the row, and the read's window walks it.
     documentId: holds('id', text("document_id")).notNull(), // The core's id of the document, as core.documents keys it: no FK, so that its deletion leaves the row.
     ownerKind: holds('closed', text("owner_kind")).notNull(), // The read rule's facts, as each writer holds the document's: its namespace's kind,
-    ownerId: holds('person', text("owner_id")).notNull(), // its id, a person's subject derived under the core's owner key (changeOwners.ts),
-    spacePublication: holds('person', jsonb("space_publication")), // and its publication to its Space, naming the document's id and that owner.
+    ownerId: holds('owner', text("owner_id")).notNull(), // its id, a person's subject derived under the core's owner key (changeOwners.ts),
+    spacePublication: holds('owner', jsonb("space_publication")), // and its publication to its Space, naming the document's id and that owner.
     version: integer("version").notNull(), // The version a reader sees, as the row's last change left it.
     stage: integer("stage").notNull(), // How far that version has committed, 1 to 3.
     change: holds('closed', text("change")).notNull(), // What its last change was (DOCUMENT_CHANGES).
@@ -775,8 +775,8 @@ export const passageLexicon = core.table("passage_lexicon", {
     documentId: holds('id', text("document_id")).notNull(), // The passage's document, whose own id its publication names.
     ordinal: integer("ordinal").notNull(), // The passage, by its place in the document.
     ownerKind: holds('closed', text("owner_kind")).notNull(), // The document's writer's namespace, its kind, as documents.owner_kind.
-    ownerId: holds('person', text("owner_id")).notNull(), // The namespace's id, as documents.owner_id.
-    spacePublication: holds('person', jsonb("space_publication")), // The document's publication to its Space, as documents.space_publication.
+    ownerId: holds('owner', text("owner_id")).notNull(), // The namespace's id, as documents.owner_id.
+    spacePublication: holds('owner', jsonb("space_publication")), // The document's publication to its Space, as documents.space_publication.
     lexicon: holds('written', text("lexicon")).notNull(), // The passage's masked text with each tag one word (lexicalText).
     embeddingModel: holds('closed', text("embedding_model")), // The vector's space, 'provider:model:dimensions', as record_vectors.embedding_model.
     embedding: holds('vector', vector("embedding", { dimensions: EMBEDDING_DIMENSIONS })), // The passage's vector, at the provider's precision; NULL until computed, and again when an erasure rewrites the text.
@@ -829,7 +829,7 @@ export const memoryIds = core.table("memory_ids", {
     clusterId: holds('id', text("cluster_id")).notNull(), // The Space: a memory id names a row of core.memories in one Space, as memories_pk keys it.
     memoryId: holds('id', text("memory_id")).notNull(), // The client's memory id, 32 lowercase hex, as core.memories.memory_id.
     ownerKind: holds('closed', text("owner_kind")).notNull(), // The writer of the first write admitted under it, its namespace's kind, as memories.owner_kind.
-    ownerId: holds('person', text("owner_id")).notNull(), // The namespace's id, as memories.owner_id: another writer's write under the id is refused.
+    ownerId: holds('owner', text("owner_id")).notNull(), // The namespace's id, as memories.owner_id: another writer's write under the id is refused.
     slotKind: holds('closed', text("slot_kind")).notNull(), // What that write named: 'memory', no source; 'page'; 'item', a connector item. The route's.
     admittedOrder: integer("admitted_order").notNull(), // The writes the route admitted under the id, counted from 1: of a memory, its writes' order of admission; of a page's or an item's, 1. The route's.
     requestDigest: holds('digest', text("request_digest")), // The request that bound the id: the SHA-256, in hex, of who sent it, its key's digest and its fingerprint, as its job's row holds them (maskedIngest.ts). The route's; none on a row no route wrote.
@@ -837,7 +837,7 @@ export const memoryIds = core.table("memory_ids", {
     turnMessage: holds('id', text("turn_message")), // A fact's: the turn that remembered it, its own id in its conversation; with conversation_id, or neither.
     publishedFrom: holds('id', text("published_from")), // A fact written again, published, by its asker's gesture: the private fact it publishes, of this Space; none for any other.
     publishedByKind: holds('closed', text("published_by_kind")), // And the credential that published it: 'subject' or 'api_key', with published_by_id, as a turn's actor is named.
-    publishedById: holds('person', text("published_by_id")), // The subject, or the key's lineage, whose gesture published it.
+    publishedById: holds('account', text("published_by_id")), // The subject, or the key's lineage, whose gesture published it.
 }, (t) => [
     primaryKey({ name: "memory_ids_pk", columns: [t.projectId, t.clusterId, t.memoryId] }), // One row a memory id in a Space; leads memory_ids_cluster_fk.
     foreignKey({
@@ -865,17 +865,17 @@ export const memories = core.table("memories", {
     clusterId: holds('id', text("cluster_id")).notNull(), // PK part + FK. Read over a multi-Space scope as cluster_id = ANY($2).
     memoryId: holds('id', text("memory_id")).notNull(), // PK part. text with CHECK hex32, NOT uuid: the 32 chars bind verbatim into the crypto AAD extension; unique only within a cluster.
     ownerKind: holds('closed', text("owner_kind")).notNull(), // The namespace's kind: 'subject' for a session's writer, 'app' or 'app_end_user' for an API key's (packages/kernel-authorization/src/memoryRead.ts). The read rule compares it with owner_id, so an app's row is never a subject's of the same text.
-    ownerId: holds('person', text("owner_id")).notNull(), // The namespace's id: a subject, an app's id, or an app's id and its end user's; deliberately NO FK to users. Queried ==.
+    ownerId: holds('owner', text("owner_id")).notNull(), // The namespace's id: a subject, an app's id, or an app's id and its end user's; deliberately NO FK to users. Queried ==.
     memoryType: holds('written', text("memory_type")), // Nullable ONLY for a claim tombstone's row; every readable row has it, per the live-row check.
     content: holds('written', text("content")), // Masked body text.
     entityAnchors: holds('person', text("entity_anchors").array()), // Graph/relational anchors: the request's, each once (services/core/src/ingest/contract.ts, normalise).
-    spacePublication: holds('person', jsonb("space_publication")), // The row's publication to its Space, naming the row's own id, as the read rule parses it, strict, of 7 fields (packages/kernel-authorization/src/memoryRead.ts); a read of the published rows asks that it parse and name the row (readRule.ts, publishedInItsSpace).
+    spacePublication: holds('owner', jsonb("space_publication")), // The row's publication to its Space, naming the row's own id, as the read rule parses it, strict, of 7 fields (packages/kernel-authorization/src/memoryRead.ts); a read of the published rows asks that it parse and name the row (readRule.ts, publishedInItsSpace).
     source: holds('closed', text("source")), // What its document's version is, as documents.source, copied by its stage 3: what a read's `source` narrows to. NULL with no document.
     tier3Ns: holds('id', text("tier3_ns")).notNull(), // The namespace of the write that produced the row, every row of it, one with no Tier 3 tag too: its forms to show are in that write's dictionary, which lives while a row names it; a row of no write would hold forms no dictionary shows and no erasure reseals. FK to tier3_namespaces.
     extractedFields: holds('written', jsonb("extracted_fields")).notNull().default(sql`'{}'::jsonb`), // The record's fields, LLM-extracted, keyed by its type's field names.
     createdAt: timestamp("created_at", { withTimezone: true, mode: 'date' }).notNull().default(sql`now()`), // When the row was written.
     deletedAt: timestamp("deleted_at", { withTimezone: true, mode: 'date' }), // The tombstone, the canonical validity marker: a vector hit whose row is tombstoned must be dropped.
-    deletedBy: holds('person', text("deleted_by")), // Actor who soft-deleted.
+    deletedBy: holds('account', text("deleted_by")), // Actor who soft-deleted.
     expireAt: timestamp("expire_at", { withTimezone: true, mode: 'date' }), // The window's purge deadline for a tombstoned row: every writer of ours leaves it NULL (documentStages.ts, a record's row), and no read decides on it, no window being left for it to end.
     deletionClaim: holds('id', text("deletion_claim")), // The single-winner claim id of the two-phase delete.
     withheldAt: timestamp("withheld_at", { withTimezone: true, mode: 'date' }), // Its document's version withheld, as documents.withheld_at, copied by the change of the profile that withholds it: a record of it read by no reader (storeReads.ts, MEMORY_READ_COLUMNS). NULL for a record of none.

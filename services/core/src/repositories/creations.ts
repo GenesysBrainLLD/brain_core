@@ -11,16 +11,17 @@
 
 
 import { and, eq, exists, isNull, notExists, sql, type SQL } from 'drizzle-orm';
-import type { Executor, Transaction } from '../../../../packages/db/src/index.ts';
+import type { Database, Executor, Transaction } from '../../../../packages/db/src/index.ts';
 import { clusters, enclaveWraps, projects } from '../schema/index.ts';
 import type { AdministrationCaller, Session, SessionProof, SessionRefusal } from '../session/ports.ts';
 import { administrationCallerOf, administrationCallerParts, administratorOf } from './administration.ts';
 import { liveSession, liveSessionOfUse, underAnotherKey } from './authenticationSessions.ts';
 import { grantsShown } from './discovery.ts';
 import { insertEpochWrap, insertRootWrap } from './enclaveWraps.ts';
-import { errorChain } from './postgresError.ts';
+import { errorChain, failureCode, triedAgain } from './postgresError.ts';
 import { type MaskingProfile } from '../../../../packages/masker-wire/src/index.ts';
 import { profileOf } from './maskingProfile.ts';
+import { heldForSpace, lockedForPartitions, othersGone } from './spaceReservation.ts';
 
 /** A creation's statement failed, reduced to a code: the first a cause under the failure carries, else none. */
 export class CreationFailure extends Error {
@@ -86,15 +87,83 @@ SELECT EXISTS (SELECT 1 FROM admin) AS admitted, (SELECT made.project_id FROM ma
     return written;
 }
 
+/** What a Space is made with: who makes it, where, its name and its operation, and its first epoch key. */
+export type SpaceMade = {
+    readonly proof: SessionProof; readonly projectId: string; readonly spaceId: string; readonly name: string; readonly description: string | null;
+    readonly operation: CreationOperation; readonly epochKey: MintedWrap;
+};
+
+/** The SQLSTATE of a lock refused: past the wait for it. */
+const LOCK_REFUSED = '55P03';
+
+/**
+ * How long a Space's making, its Space written, waits in line for a transaction that holds a table it is to lock, everyone who comes after waiting behind it: longer than a search or a stage holds
+ * one. While one that has gone on for as long is there, a long search or a backup, it is not in line at all, but waits in nobody's way (othersGone): so none is waited for there twice.
+ */
+const LOCK_WAIT_MS = 2_000;
+
+/**
+ * How many makings of this process wait in the upkeep's line at once, each on a connection of the pool: the first, and the one that is there already as the first is let in, so that the next
+ * takes its place while that one is made and the line is never left empty. The others wait on none: however many Spaces are asked for, they hold three of the pool's at the most.
+ */
+const IN_LINE = 2;
+
+/** The places in line that are taken, and those who wait for one, in the order they came. */
+let taken = 0;
+const behind: Array<() => void> = [];
+
+/** A place in line, waited for `waitMs` at most, past which this refuses as a lock does; what it returns gives the place up, once, to the one who came first. */
+async function placeInLine(waitMs: number): Promise<() => void> {
+    if (taken < IN_LINE) taken += 1;
+    else {
+        await new Promise<void>((resolve, reject) => {
+            const given = (): void => { clearTimeout(timer); resolve(); };
+            const timer = setTimeout(() => { behind.splice(behind.indexOf(given), 1); reject(new CreationFailure(LOCK_REFUSED)); }, waitMs);
+            behind.push(given);
+        });
+    }
+    let mine = true;
+    return () => {
+        if (!mine) return;
+        mine = false;
+        const next = behind.shift();
+        if (next === undefined) taken -= 1;
+        else next();
+    };
+}
+
+/**
+ * The Space of writeSpace in a transaction of its own, which first holds the tables that its commit locks (spaceReservation.ts), and so waits for what the upkeep is doing there for the
+ * milliseconds that `timeLeft` says its request still has, nobody behind it; an operation that `subject`, who asks it, asks again, its receipt kept, has nothing to write and waits for
+ * nothing. Tried again while that time lasts where somebody at those tables had it refused one, and as any transaction is (triedAgain): at once, so that it is back in line before the upkeep
+ * looks (afterSpaces), and there it waits for whoever had it refused.
+ */
+export async function makeSpace(db: Database, made: SpaceMade, subject: string, timeLeft: () => number): Promise<Written> {
+    const [asked] = await orFailure(db.execute<{ readonly again: boolean }>(sql`SELECT ${receipted('space', subject, made.operation.keyDigest)} AS "again"`));
+    if (asked?.again === true) return { kind: 'operation_taken' };
+    for (;;) {
+        const letIn = await placeInLine(timeLeft());
+        try {
+            return await db.transaction(async (tx) => {
+                await heldForSpace(tx, timeLeft);
+                letIn();
+                if (!await othersGone(tx, timeLeft, LOCK_WAIT_MS)) throw new CreationFailure(LOCK_REFUSED);
+                return writeSpace(tx, made, Math.min(LOCK_WAIT_MS, timeLeft()));
+            });
+        } catch (error) {
+            if (!(failureCode(error) === LOCK_REFUSED || triedAgain(error)) || timeLeft() <= 0) throw error;
+        } finally {
+            letIn();
+        }
+    }
+}
+
 /**
  * The Space `spaceId` of the project `projectId`, made by the administrator of the live project the session `proof` names, with its
  * first epoch key `epochKey`, epoch 0 -- in the transaction `tx`, which the caller opens and commits. The key's wrap is written only
- * once the Space is.
+ * once the Space is, and last it locks the tables that its commit is to. A lock that it or its commit waits for past `waitMs` refuses it.
  */
-export async function writeSpace(tx: Transaction, input: {
-    readonly proof: SessionProof; readonly projectId: string; readonly spaceId: string; readonly name: string; readonly description: string | null;
-    readonly operation: CreationOperation; readonly epochKey: MintedWrap;
-}): Promise<Written> {
+export async function writeSpace(tx: Transaction, input: SpaceMade, waitMs: number): Promise<Written> {
     const admin = administratorOf(tx, input.proof, input.projectId);
     const [row] = await orFailure(tx.execute<WriteRow>(sql`WITH admin AS ${admin},
 made AS (
@@ -105,10 +174,12 @@ made AS (
     RETURNING cluster_id, created_at
 ),
 ${keptAt('space', input.operation.keyDigest)}
-SELECT EXISTS (SELECT 1 FROM admin) AS admitted, (SELECT made.cluster_id FROM made) AS made, (SELECT made.created_at FROM made) AS created_at`));
+SELECT EXISTS (SELECT 1 FROM admin) AS admitted, (SELECT made.cluster_id FROM made) AS made, (SELECT made.created_at FROM made) AS created_at,
+    pg_catalog.set_config('lock_timeout', ${String(Math.max(1, Math.floor(waitMs)))}, true) AS waits`));
     const written = writtenOf(row);
     if (written.kind === 'created') {
         await insertEpochWrap(tx, { projectId: input.projectId, clusterId: input.spaceId, epoch: 0, keyId: input.epochKey.keyId, ciphertext: input.epochKey.ciphertext });
+        await lockedForPartitions(tx);
     }
     return written;
 }

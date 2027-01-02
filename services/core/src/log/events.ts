@@ -158,10 +158,10 @@ export const LINE_IDS = Object.freeze({
 
 /**
  * The worker's queued work a piece of which may be put off for its pause: an end user's, a Space's or a project's deletion, the check of the names a
- * project keeps past their Spaces, a project's day's batch of the identities a deletion left, the upkeep of a root, a table or a Space.
+ * project keeps past their Spaces, a project's day's batch of the identities a deletion left, the upkeep of a root, a table, an index or a Space.
  */
 export const PUT_OFF_WORK = Object.freeze(['end_user_deletion', 'space_deletion', 'project_deletion', 'kept_names', 'retiring_identities', 'upkeep_root', 'upkeep_table',
-    'upkeep_space'] as const);
+    'upkeep_index', 'upkeep_space'] as const);
 
 /** The runners of the worker's queued work, each on the one schedule (services/core/src/worker/schedule.ts). */
 export const SCHEDULED_WORK = Object.freeze(['deletions', 'upkeep', 'erasures'] as const);

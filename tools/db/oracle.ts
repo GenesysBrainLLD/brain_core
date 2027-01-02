@@ -88,6 +88,7 @@ export const FUNCTION_INPUTS = [
     { signature: 'core.space_lexicon_made()', schema: 'core', name: 'space_lexicon_made', args: '', file: 'services/core/db/space_lexicon.sql' },
     { signature: 'core.space_lexicon_gone()', schema: 'core', name: 'space_lexicon_gone', args: '', file: 'services/core/db/space_lexicon.sql' },
     { signature: 'core.space_lexicon_tidied(text)', schema: 'core', name: 'space_lexicon_tidied', args: 'text', file: 'services/core/db/space_lexicon.sql' },
+    { signature: 'core.index_leftover_dropped(text)', schema: 'core', name: 'index_leftover_dropped', args: 'text', file: 'services/core/db/index_leftover.sql' },
     { signature: 'core.lexical_query(text)', schema: 'core', name: 'lexical_query', args: 'text', file: 'services/core/db/lexical_query.sql' },
     { signature: 'core.vocabulary_counted()', schema: 'core', name: 'vocabulary_counted', args: '', file: 'services/core/db/vocabulary_counted.sql' },
     { signature: 'core.change_ticketed()', schema: 'core', name: 'change_ticketed', args: '', file: 'services/core/db/change_ticketed.sql' },

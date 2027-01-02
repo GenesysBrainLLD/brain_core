@@ -400,6 +400,29 @@ const MAC_A = 'A'.repeat(43);
 const MAC_B = 'B'.repeat(43);
 const MAC_C = 'C'.repeat(43);
 
+// @lesson -- red with the subjects of a typed write's records in flight told by their tags' text alone (storeErasure.ts, subjectsAsPlaces): a record of
+// hers and of a company's that its write names as a place went between its stages, the company's part with it.
+test('@lesson a typed record of hers and of a company that it writes as a place stays at whatever stage her erasure meets it; one beside a place goes', async () => {
+    const id = 'd1'.repeat(8);
+    const [company, place] = [`[LOCATION_${id}]`, `[LOCATION_${'d4'.repeat(8)}]`];
+    const records = [{ berth: 'Quay', status: 'open', finding: `TEST ${HER} and ${company} found it dredged.` }, { berth: 'Annex', status: 'open', finding: `TEST ${HER} found it near ${place}.` }];
+    const rendered = renderRecords('survey_item', records, FIELDS);
+    for (const met of [1, 3] as const) {
+        const w = await surveyWorld();
+        const written = await receive(s, w, { content: rendered.text, source: 'said', inPart: [id], typed: { type: { id: TYPE_ID, version: 1 }, records, at: rendered.starts } });
+        for (const n of [1, 2, 3] as const) {
+            assert.equal((await stage(w, written, n)).kind, 'committed');
+            if (n !== met) continue;
+            // As a later write that names it a company makes it, its name read whole (registryWrite.ts, promotion).
+            await s.sql`UPDATE core.entity_identity SET entity_type = 'ORGANIZATION', type_version = 2, parts_only = false WHERE project_id = ${w.projectId} AND entity_id = ${id}`;
+            assert.equal((await erase(w)).deleted.records, 1, `met after stage ${met}: the one beside a place alone`);
+        }
+        const left = await s.sql<Array<{ finding: string }>>`SELECT extracted_fields ->> 'finding' AS finding FROM core.memories WHERE document_id = ${written.documentId}`;
+        assert.deepEqual(left.map((r) => r.finding), [`TEST ${REDACTED} and ${company} found it dredged.`], `met after stage ${met}`);
+        assert.deepEqual(await holdingHer(written), []);
+    }
+});
+
 // @lesson -- red with a record in flight of her alone kept (storeErasure.ts, inFlightValues' `alone`, leftInPlace): its third stage wrote it
 // [REDACTED], its key and its state standing, where a written one goes; and red with the records left at their indices, their digests' places lost.
 test('@lesson a typed record of her alone goes with her erasure at whatever stage it meets it, as a written one does: the records left at their places, citing their passages, each its digest where its lines stand, reported deleted; a write left with none ends its third stage unchanged, erased', async () => {

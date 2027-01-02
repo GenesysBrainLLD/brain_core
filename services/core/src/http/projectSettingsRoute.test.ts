@@ -266,7 +266,7 @@ test('@lesson a change of the masking profile withholds its own project\'s versi
     assert.deepEqual(Object.fromEntries(withheld.map((row) => [row.document_id, row.withheld])), { [documents[0]!]: true, [documents[1]!]: false });
 });
 
-// @lesson -- red with a profile's change given up at its first deadlock (projects.ts, updateProjectSettings, TRIED_AGAIN): the change and a
+// @lesson -- red with a profile's change given up at its first deadlock (projects.ts, updateProjectSettings, triedAgain): the change and a
 // stage's commit that waited on each other, the change answered as failed where Postgres asks for its transaction tried again.
 test('@lesson a profile\'s change is tried again whole where Postgres ends its transaction for a deadlock or a serialization failure, and given up at once on another code', async () => {
     const { bearer } = await h.signIn(OWNER, { use: 'admin' });

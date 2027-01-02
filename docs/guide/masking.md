@@ -95,8 +95,8 @@ take identities out of a class. Past 2,048 vetoes in a project, a masking carrie
 name then takes no full name's identity.
 A veto holds for the maskings after it: a partial name a page's masking joined to a full name before it keeps the tag it took. A page
 masked before a veto that names one of its identities, whose first stage has not run, ends refused, `masked_before_a_veto`, since the core
-holds no clear text to mask it again: its client sends it again, and its masking then honors the veto. The clients do not send it again
-by themselves.
+holds no clear text to mask it again: its client sends it again, and its masking then honors the veto. Of a document sent whole the
+edition is refused with it, and the whole file is sent again. The clients do not send it again by themselves.
 An administrator lists the project's identities a page at a time, up to 100 a page, each with its type, its class at the current
 generation and how many documents, passages and writings name it; asked in clear, each also shows its forms. A list asked in clear may
 also hold up to 100 pairs of names the judge is unsure of: pairs whose score is above the threshold minus 0.1 and at most the threshold
@@ -123,10 +123,10 @@ Each masking reads the profile at its request and stamps the profile's version o
 A change of the profile that masks again a category a version left in clear withholds that version, whether a reader of the masker reads
 that category or not: no reader reads it and no model is sent it, until a version masked under the new profile replaces it. The change
 answers how many versions it withheld, not which. A page masked under the weaker profile that the first stage has not built yet ends
-refused, `masked_under_a_weaker_profile`, to be sent again. Every answer that rested on a version it withholds, or on an earlier one of the
-same document, is retired, with the later answers of its thread, a note in the place of each saying that a source it rested on is withheld
-by the project's masking profile, while the turns of a conversation stay as they were masked.
-Each change of the profile writes its audit line, kept as long as the project.
+refused, `masked_under_a_weaker_profile`, to be sent again, and of a document sent whole every page with it. Every answer that rested on a
+version it withholds, or on an earlier one of the same document, is retired, with the later answers of its thread, a note in the place of
+each saying that a source it rested on is withheld by the project's masking profile, while the turns of a conversation stay as they were
+masked. Each change of the profile writes its audit line, kept as long as the project.
 
 ## Who may see what in clear
 

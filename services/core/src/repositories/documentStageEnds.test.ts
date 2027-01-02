@@ -60,7 +60,7 @@ test('a version replaced at its first stage takes its brief\'s derived write wit
     assert.deepEqual([after!.version, after!.brief_ns], [2, null], 'the row at the new version, no brief yet');
 });
 
-test('a held page its contract refuses as the first stage reads it -- an anchor past its bound, as one held before the bound -- is refused alone, by its rejection; the version commits with its other page', WAITS, async () => {
+test('a held page its contract refuses as the first stage reads it -- an anchor past its bound, as one held before the bound -- refuses its version whole: that page by its rejection, the other by the same reason and no place in its body', WAITS, async () => {
     const w = await stageWorld(s);
     const sourceDoc = `pdf_${hex(8)}`;
     const version = hex(16);
@@ -72,15 +72,14 @@ test('a held page its contract refuses as the first stage reads it -- an anchor 
     await s.sql`UPDATE core.ingest_jobs SET request = pg_catalog.jsonb_set(request, '{source,entityAnchors}',
         COALESCE(request -> 'source' -> 'entityAnchors', '[]'::pg_catalog.jsonb) || pg_catalog.to_jsonb(${long}::pg_catalog.text)) WHERE job_id = ${two.jobId}`;
     const [stage] = await claimed(s, [stageJob(two, 1)]);
-    assert.deepEqual(await runStageOne(firstPorts(w, s.db, embedder()), stage!), { kind: 'committed', written: 1, pagesRefused: 1 }, 'the version committed with its first page, the other refused');
-    const pages = await s.sql<{ page: number }[]>`SELECT page FROM core.passages WHERE project_id = ${w.projectId} AND document_id = ${one.documentId} ORDER BY ordinal`;
-    assert.deepEqual(pages.map((p) => p.page), [1], 'page one\'s passage, and none of page two');
+    const rejection = { reason: 'invalid_request', paths: ['/source/entityAnchors/0'] };
+    assert.deepEqual(await runStageOne(firstPorts(w, s.db, embedder()), stage!), { kind: 'refused', outcome: rejection }, 'the version refused by its second page\'s rejection');
+    assert.deepEqual([...await s.sql`SELECT page FROM core.passages WHERE project_id = ${w.projectId} AND document_id = ${one.documentId}`], [], 'no passage of either page');
     const ends = await s.sql<{ job_id: string; state: string; outcome: unknown }[]>`SELECT job_id, state, outcome FROM core.ingest_jobs
         WHERE job_id IN (${one.jobId}, ${two.jobId})`;
     const endOf = (jobId: string) => ends.find((e) => e.job_id === jobId);
-    assert.deepEqual([endOf(one.jobId)?.state, endOf(one.jobId)?.outcome], ['succeeded', { written: 1 }]);
-    assert.deepEqual([endOf(two.jobId)?.state, endOf(two.jobId)?.outcome], ['refused', { reason: 'invalid_request', paths: ['/source/entityAnchors/0'] }],
-        'page two refused alone, its job ended by its rejection, its issue\'s path');
+    assert.deepEqual([endOf(one.jobId)?.state, endOf(one.jobId)?.outcome], ['refused', { reason: 'invalid_request', paths: [] }], 'page one refused with it, by a path that is none of its body\'s');
+    assert.deepEqual([endOf(two.jobId)?.state, endOf(two.jobId)?.outcome], ['refused', rejection], 'page two refused by its rejection, its issue\'s path');
 });
 
 test('a records section none of whose records is kept saves no derived write: each record refused after its masking, the section\'s write is reserved nowhere, no row naming it', WAITS, async () => {

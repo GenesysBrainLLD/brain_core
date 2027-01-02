@@ -22,7 +22,7 @@ import { boundOf, deleteDocuments, documentsWalked, heldWithBinders } from './st
 import { NOTHING_TAKEN, caughtUp, retireDerived, walkCounting, walkOf, type Behind } from './derivedAnswers.ts';
 import { tagEntity } from './clearMaterial.ts';
 import { instant } from './administration.ts';
-import { upkeepAsk } from './upkeep.ts';
+import { NO_END_USER_TAKEN, upkeepAsk } from './upkeep.ts';
 import { mintedOwner } from './changeOwners.ts';
 import { readWriterLeft, WRITER_PARTS, WRITER_ROOTS } from './writerRows.ts';
 
@@ -271,21 +271,14 @@ export const SPACE_ROWS: { readonly [table: string]: Rows<SpaceKey> } = {
 
 /**
  * The rows of a project its Spaces' deletions leave, deleted once its Spaces are gone, each table before every table it names, so that no step's cascade
- * reaches another table's rows: its keys and its apps, its audit, its identities, its closing grants of a type, the names kept past their Spaces and the
- * archives, its catalog and its vocabulary, its namespaces of no Space. projectDeletion.test.ts holds the list to the catalog's keys from core.projects.
+ * reaches another table's rows: its keys, its audit, its identities, its closing grants of a type, the names kept past their Spaces and the archives,
+ * its catalog and its vocabulary, its namespaces of no Space, its apps and their end users. projectDeletion.test.ts holds the list to the catalog's keys
+ * from core.projects.
  */
 export const PROJECT_ROWS: { readonly [table: string]: Rows<string> } = {
     api_keys: {
         left: sql`EXISTS (SELECT 1 FROM core.api_keys o WHERE o.project_id = p.project_id)`,
         purged: (id, n) => sql`DELETE FROM core.api_keys x WHERE x.ctid = ANY (ARRAY(SELECT o.ctid FROM core.api_keys o WHERE o.project_id = ${id} LIMIT ${n}))`,
-    },
-    end_users: {
-        left: sql`EXISTS (SELECT 1 FROM core.end_users o WHERE o.project_id = p.project_id)`,
-        purged: (id, n) => sql`DELETE FROM core.end_users x WHERE x.ctid = ANY (ARRAY(SELECT o.ctid FROM core.end_users o WHERE o.project_id = ${id} LIMIT ${n}))`,
-    },
-    apps: {
-        left: sql`EXISTS (SELECT 1 FROM core.apps o WHERE o.project_id = p.project_id)`,
-        purged: (id, n) => sql`DELETE FROM core.apps x WHERE x.ctid = ANY (ARRAY(SELECT o.ctid FROM core.apps o WHERE o.project_id = ${id} LIMIT ${n}))`,
     },
     audit_logs: {
         left: sql`EXISTS (SELECT 1 FROM core.audit_logs o WHERE o.project_id = p.project_id)`,
@@ -406,6 +399,15 @@ export const PROJECT_ROWS: { readonly [table: string]: Rows<string> } = {
     vocabulary_parts: {
         left: sql`EXISTS (SELECT 1 FROM core.vocabulary_parts o WHERE o.project_id = p.project_id)`,
         purged: (id, n) => sql`DELETE FROM core.vocabulary_parts x WHERE x.ctid = ANY (ARRAY(SELECT o.ctid FROM core.vocabulary_parts o WHERE o.project_id = ${id} LIMIT ${n}))`,
+    },
+    // Once no row of the project names one: the round of the indexes that keep them, which the last step asks, finds none of those rows (writerIndexes.ts).
+    end_users: {
+        left: sql`EXISTS (SELECT 1 FROM core.end_users o WHERE o.project_id = p.project_id)`,
+        purged: (id, n) => sql`DELETE FROM core.end_users x WHERE x.ctid = ANY (ARRAY(SELECT o.ctid FROM core.end_users o WHERE o.project_id = ${id} LIMIT ${n}))`,
+    },
+    apps: {
+        left: sql`EXISTS (SELECT 1 FROM core.apps o WHERE o.project_id = p.project_id)`,
+        purged: (id, n) => sql`DELETE FROM core.apps x WHERE x.ctid = ANY (ARRAY(SELECT o.ctid FROM core.apps o WHERE o.project_id = ${id} LIMIT ${n}))`,
     },
 };
 
@@ -611,8 +613,8 @@ SELECT (SELECT pg_catalog.count(*) FROM gone)::pg_catalog.int4 AS "purged", ${up
 }
 
 /**
- * What a project's deletion writes, the upkeep's roots, asked at its last step: its row, whose delete reaches every table its steps and its
- * Spaces' emptied; and the vocabulary's counts and parts, which its units' trigger counts down at each step's commit.
+ * What a project's deletion writes, the upkeep's roots, asked at its last step, or where one is put off: its row, whose delete reaches every table its
+ * steps and its Spaces' emptied; and the vocabulary's counts and parts, which its units' trigger counts down at each step's commit.
  */
 const PROJECT_ROOTS = ['projects', 'vocabulary_counts', 'vocabulary_parts'];
 
@@ -693,8 +695,9 @@ export async function purgeDeletedProject(db: Database, at: number, rows: number
 export async function putOffPurge(db: Executor, failed: PurgeStepFailure, availableAt: number): Promise<void> {
     const { projectId, spaceId, endUserId } = failed.mark;
     const due = sql`${iso(availableAt)}::pg_catalog.timestamptz`;
-    // Where nothing is owed, no root is asked, and the row's debt is kept as it is: a step another runner committed since the claim sets it.
-    const upkeep = upkeepAsk({ roots: failed.owed ? (endUserId !== null ? END_USER_ROOTS : spaceId === null ? PROJECT_ROOTS : SPACE_ROOTS) : [], spaces: [] });
+    // Where nothing is owed, no root is asked, and the row's debt is kept as it is: a step another runner committed since the claim sets it. An end user who is there still, and those of a
+    // project that is, are counted at the last step, not here.
+    const upkeep = upkeepAsk({ roots: failed.owed ? (spaceId !== null ? SPACE_ROOTS : [...(endUserId !== null ? END_USER_ROOTS : PROJECT_ROOTS), NO_END_USER_TAKEN]) : [], spaces: [] });
     const asked = sql`${failed.owed}::pg_catalog.bool`;
     await rowsOf(db, sql`WITH space AS (
     UPDATE core.clusters c SET purge_attempts = c.purge_attempts + 1, purge_failure = ${failed.failure}, purge_available_at = ${due},

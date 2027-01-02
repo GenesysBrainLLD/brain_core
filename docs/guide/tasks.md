@@ -103,7 +103,8 @@ The CLI keeps the document's plan, each page's ids, until it is whole. After a r
 again under their first ids, and skips those its stop says were admitted. With `--whole` it so completes the version that the first run
 left open. Until it has, a page of the document sent without `--whole` is refused, `version_open`, and the refusal says which line to run.
 Where a newer edition has come meanwhile, or a week has passed with no new page, that version is over: the run stops and says so, and the
-same line, run once more, sends the whole file as the newest edition.
+same line, run once more, sends the whole file as the newest edition. So does the same line where `--wait` or `--wait-all` says that the
+document was refused whole, as where a person was erased while it was sent: nothing of it is written, and the edition before stays.
 
 The deletion takes the document's content and every row built of it in one transaction, gone for every reader at its commit, and retires
 every answer that rested on it with the answers after it in its thread; what stays of the document, none of its text, is

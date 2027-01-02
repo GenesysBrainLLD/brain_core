@@ -227,6 +227,37 @@
    "valid": true
   },
   {
+   "name": "a job refused, the worker's branch refused-with-its-version, whole",
+   "schema": {
+    "$ref": "#/components/schemas/Job"
+   },
+   "instance": {
+    "jobId": "job_0123456789abcdef0123456789abcdef",
+    "kind": "ingest",
+    "state": "refused",
+    "attempts": 1,
+    "enqueuedAt": "2027-01-15T08:00:00.000Z",
+    "finishedAt": "2027-01-15T08:00:05.000Z",
+    "outcome": {
+     "reason": "invalid_request",
+     "paths": []
+    }
+   },
+   "valid": true,
+   "taken": true
+  },
+  {
+   "name": "the worker's branch refused-with-its-version, against the refused outcome",
+   "schema": {
+    "$ref": "#/components/schemas/RefusedOutcome"
+   },
+   "instance": {
+    "reason": "invalid_request",
+    "paths": []
+   },
+   "valid": true
+  },
+  {
    "name": "a job refused, the worker's branch refused-operation-not-permitted, whole",
    "schema": {
     "$ref": "#/components/schemas/Job"

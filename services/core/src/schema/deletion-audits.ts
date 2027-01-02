@@ -19,7 +19,7 @@ export const deletionAudits = core.table("deletion_audits", {
     projectRef: holds('id', text("project_ref")).notNull(), // The project's id, by reference: no key, so that its deletion leaves the line to its term.
     projectIncarnationId: uuid("project_incarnation_id").notNull(), // The project's incarnation the line was written under: a project made anew under the same id has none of its lines.
     actorKind: holds('closed', text("actor_kind")).notNull(), // Who asked it, by kind: 'subject', an administrator's session; 'api_key', the key of an end user's app.
-    actorId: holds('person', text("actor_id")).notNull(), // The administrator's subject, or the key's lineage.
+    actorId: holds('account', text("actor_id")).notNull(), // The administrator's subject, or the key's lineage.
     kind: holds('closed', text("kind")).notNull(), // What it took, of DELETION_KINDS: never which one, nor anything of it.
     occurredAt: timestamp("occurred_at", { withTimezone: true, mode: 'date' }).notNull().default(sql`now()`), // When, on the database's clock: the deletion's statement's.
     expiresAt: timestamp("expires_at", { withTimezone: true, mode: 'date' }).notNull().default(sql`now() + interval '365 days'`), // Its term, the audit's year (audit_logs).

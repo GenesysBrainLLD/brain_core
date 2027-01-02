@@ -1,8 +1,8 @@
 // The worker's outcomes the gate holds the job's schema to (tools/surface/rules.ts, checkJob and checkOutcome): the code's closed
 // sets, read from the code, and an outcome of each branch the worker and the stages' writer write, made by the functions they write
 // it with -- `failureOf`, `deadlineExceeded`, `waitPastHorizon`, LEASE_EXPIRED, `abandonedAtClaim`, `abandonedAtCommit`, STAGE_ENDS
-// (services/core/src/repositories/documentStages.ts), `rejectionOutcome` (services/core/src/ingest/contract.ts), a StageRefused's
-// reason --, so that the gate validates what the worker writes and not a copy of it; each negative case, an outcome no branch writes,
+// (services/core/src/repositories/documentStages.ts), `rejectionOutcome` (services/core/src/ingest/contract.ts), `besideIt`
+// (services/core/src/ingest/document/stageOne.ts), a StageRefused's reason --, so that the gate validates what the worker writes and not a copy of it; each negative case, an outcome no branch writes,
 // is held refused. The closed sets are the queue's (services/core/src/schema/ingest-queue.ts); REJECTION_STATUS, which the type makes
 // total, with the stages' writer's own refusals (STAGE_ENDS); and the surface's ABANDON_REASONS, which is the worker's type, so that
 // the compiler holds the worker to the declaration. Every row of the job's table is written through the queue's repository, which
@@ -11,6 +11,7 @@
 
 import { ABANDON_REASONS } from '../../packages/surface/src/index.ts';
 import { REJECTION_STATUS, rejectionOutcome } from '../../services/core/src/ingest/contract.ts';
+import { besideIt } from '../../services/core/src/ingest/document/stageOne.ts';
 import { STAGE_ENDS, StageRefused, VERSION_INCOMPLETE } from '../../services/core/src/repositories/documentStages.ts';
 import { LEASE_EXPIRED } from '../../services/core/src/repositories/ingestJobs.ts';
 import { INGEST_JOB_ATTEMPTS, INGEST_JOB_FINISHED_STATES, INGEST_JOB_PENDING_STATES } from '../../services/core/src/schema/ingest-queue.ts';
@@ -66,13 +67,15 @@ export const WORKER_OUTCOMES: WorkerOutcomes = {
         abandonment('abandoned-project-replaced-at-claim', `${WORKER}, abandonedAtClaim`,
             abandonedAtClaim({ project: { incarnationId: ANOTHER_INCARNATION }, projectIncarnationId: INCARNATION })),
         abandonment('abandoned-project-replaced-at-commit', `${WORKER}, abandonedAtCommit`, abandonedAtCommit()),
-        // A page its contract refuses as the first stage reads it -- a bound tightened since its receipt --, refused alone, by its
-        // rejection (services/core/src/ingest/contract.ts, rejectionOutcome); and the stage, where no page of it was taken.
+        // A page its contract refuses as the first stage reads it -- a bound tightened since its receipt --, by its rejection
+        // (services/core/src/ingest/contract.ts, rejectionOutcome); the other pages of a version sent whole, refused with it, by no place in
+        // a body that is not theirs; and the stage, where no page of it was taken.
         { id: 'refused-invalid-request', state: 'refused', site: `${STAGE_ONE}, compose and rejectionOutcome`, outcome: rejectionOutcome({ reason: 'invalid_request', issues: [
             { path: '/source/content', code: 'too_small', message: 'String must contain at least 1 character(s)' },
             { path: '/source/memoryId', code: 'invalid_string', message: 'a memory id is 32 lowercase hex' },
         ] }) as Json },
         { id: 'refused-unsupported-field', state: 'refused', site: `${STAGE_ONE}, compose and rejectionOutcome`, outcome: rejectionOutcome({ reason: 'unsupported_field', field: 'source.hints' }) as Json },
+        { id: 'refused-with-its-version', state: 'refused', site: `${STAGE_ONE}, compose and besideIt`, outcome: besideIt({ reason: 'unsupported_field', field: 'source.hints' }) as Json },
         // The write gate at a stage's commit.
         stageRefusal('refused-operation-not-permitted', 'operation_not_permitted'),
         stageRefusal('refused-project-not-found', 'project_not_found'),
@@ -120,7 +123,8 @@ export const WORKER_OUTCOMES: WorkerOutcomes = {
         { id: 'refused-stage-masked-before-a-veto', state: 'refused', site: `${WORKER}, attempt`, outcome: { reason: STAGE_ENDS.vetoed.reason } },
         { id: 'refused-page-masked-under-a-weaker-profile', state: 'refused', site: `${STAGE_ONE}, compose`, outcome: STAGE_ENDS.weaker },
         { id: 'refused-stage-masked-under-a-weaker-profile', state: 'refused', site: `${WORKER}, attempt`, outcome: { reason: STAGE_ENDS.weaker.reason } },
-        // A version that asks another publication than its document's committed one, or two (stageOne.ts): each page it would take, and its stage.
+        // A version that asks another publication than its document's committed one, or two (stageOne.ts): each page it would take, and its stage;
+        // and a page's write under a refused one, asking another than the version (compose).
         { id: 'refused-page-publication-changed', state: 'refused', site: `${STAGES}, finishStagePages`, outcome: STAGE_ENDS.publicationChanged },
         { id: 'refused-stage-publication-changed', state: 'refused', site: `${WORKER}, attempt`, outcome: { reason: STAGE_ENDS.publicationChanged.reason } },
         // A stage's failure, the worker's: what it read kept moving under it past its restarts, or its database refused it.

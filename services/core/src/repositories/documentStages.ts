@@ -33,7 +33,7 @@ import { NO_TYPES, changeWritten, idListOf, movedRowOf, typesNamed, type Changed
 import { instantOf } from './instants.ts';
 import { jsonbAsStored } from './jsonbAsStored.ts';
 import { anyOf } from './listParameter.ts';
-import { ATTEMPTS, postgresError, TRIED_AGAIN } from './postgresError.ts';
+import { ATTEMPTS, inTransaction, postgresError, triedAgain } from './postgresError.ts';
 import { publishedInItsSpace, type ReadFactColumns } from './readRule.ts';
 import { askedStepOf, keyed, requestKeyed, STEPS_TOLD, textsCounted } from './stepAsks.ts';
 import { claimIdentities, registryCtes, type Claimed, type ProposedIdentity } from './registryWrite.ts';
@@ -260,6 +260,12 @@ function vectorOfWidth(vector: readonly number[]): readonly number[] {
 /** A page's write a first stage committed, or the version that retired the page: what no older write of the page replaces. */
 export type CommittedWrite = { readonly version: number; readonly ticket: number };
 
+/**
+ * A version sent whole past the one a reader sees: its number, its list, and whether it has had a first stage of its own, as one received to its last
+ * page has. One a page sent alone closed has none: what it had is written with that page.
+ */
+export type Edition = { readonly version: number; readonly pages: string; readonly staged: boolean };
+
 /** What a first stage reads, on one snapshot: the document, the version's receipt, the pages held for it and before it, and the version a reader sees. */
 export type StageOneSource = {
     readonly document: StageDocument;
@@ -267,6 +273,8 @@ export type StageOneSource = {
     readonly receipt: {
         readonly pages: string; readonly complete: boolean; readonly speaker: string; readonly source: string; readonly host: string | null; readonly zone: number | null;
     } | null;
+    /** The versions sent whole past the one a reader sees, up to this one and with it, the oldest first: one over short of its last page has no page to take (HeldPage, `over`). */
+    readonly editions: readonly Edition[];
     /** Every page held for this version or a version before it, the newest write of a page last. */
     readonly held: readonly HeldPage[];
     /** The passages of the version a reader sees, with their lines and vectors, in their order. */
@@ -311,6 +319,12 @@ export async function readStageOneSource(db: Executor, job: Pick<StageJob, 'proj
     const receipt = sql`(SELECT pg_catalog.json_build_object('pages', r.pages, 'complete', r.complete, 'speaker', r.speaker, 'source', r.source, 'host', r.host, 'zone', r.zone)
         FROM core.document_receipts AS r
         WHERE r.project_id = ${job.projectId} AND r.document_id = ${job.documentId} AND r.version = ${job.version}::pg_catalog.int4)`;
+    const editions = sql`(SELECT pg_catalog.json_agg(pg_catalog.json_build_object('version', e.version, 'pages', e.pages, 'staged', EXISTS (
+            SELECT 1 FROM core.ingest_jobs AS s WHERE s.project_id = e.project_id AND s.document_id = e.document_id AND s.document_version = e.version
+                AND s.kind = 'stage' AND s.stage = 1)) ORDER BY e.version)
+        FROM core.document_receipts AS e
+        WHERE e.project_id = ${job.projectId} AND e.document_id = ${job.documentId} AND e.version <= ${job.version}::pg_catalog.int4 AND e.version_id IS NOT NULL
+          AND e.version > documents.version)`;
     const committed = sql`(SELECT pg_catalog.json_agg(pg_catalog.json_build_array(rp.page_number, rp.write_version, rp.write_ticket)) FROM core.received_pages AS rp
         WHERE rp.project_id = ${job.projectId} AND rp.document_id = ${job.documentId} AND rp.write_version IS NOT NULL)`;
     const held = sql`(SELECT pg_catalog.json_agg(pg_catalog.json_build_object('jobId', j.job_id, 'memoryId', j.memory_id,
@@ -339,6 +353,7 @@ export async function readStageOneSource(db: Executor, job: Pick<StageJob, 'proj
     const [row] = await db.select({
         ...documentColumns(job.projectId),
         receipt: sql<StageOneSource['receipt']>`${receipt}`.as('receipt'),
+        editions: sql<Edition[] | null>`${editions}`.as('editions'),
         held: sql<HeldPage[] | null>`${held}`.as('held'),
         current: sql<Array<Omit<StoredPassage, 'embedding' | 'embeddingModel' | 'lines'> & {
             vector: { embedding: string | null; embeddingModel: string | null } | null; lines: Array<[number, number, string[]]> | null;
@@ -349,6 +364,7 @@ export async function readStageOneSource(db: Executor, job: Pick<StageJob, 'proj
     return {
         document: documentOf(row),
         receipt: row.receipt,
+        editions: row.editions ?? [],
         held: (row.held ?? []).map((page) => ({ ...page, erasureMark: Number(page.erasureMark) })),
         current: (row.current ?? []).map(({ vector: stored, ...p }) => ({
             ...p,
@@ -665,7 +681,9 @@ export const STAGE_ENDS = {
     taken: { written: 0, unchanged: 'erased' }, // A typed write whose every record in flight an erasure took, each of one person alone: its stage 3 writes none.
     vetoed: { reason: 'masked_before_a_veto' }, // A page masked before a veto that names one of its identities: refused at its first stage (stageOne.ts).
     weaker: { reason: 'masked_under_a_weaker_profile' }, // A page whose masking left in clear a category the project's profile masks now: refused at its first stage (stageOne.ts).
-    publicationChanged: { reason: 'publication_changed' }, // A version asking another publication than its document's committed one, or two: refused whole at its first stage (stageOne.ts).
+    // A version asking another publication than its document's committed one, or two: refused whole at its first stage (stageOne.ts). Or a write under a page's refused one, asking another
+    // than the version.
+    publicationChanged: { reason: 'publication_changed' },
 } as const;
 
 /** What a page a first stage ends refused ends with: its contract's rejection or its writer's (contract.ts, rejectionOutcome), or its version's publication. */
@@ -919,14 +937,16 @@ SELECT t.job_id, t.state, t.vetoed, t.weaker, t.replaces_document, t.replaces_ve
     }
 
     /**
-     * The version before replaced whole, after the first stage's transition: its forms and its passages deleted, their keys taking their lines and the records resting
-     * on them, and the namespaces they named returned with `briefNs` for retireNamespaces once the version's own rows are in, and whether a passage it took held a key.
-     * Every derived write a later stage saves is named by a row this takes, so that none is left that no row names.
+     * The version before replaced whole, after the first stage's transition: its records, its forms and its passages deleted, the passages' key taking their lines, and
+     * the namespaces they named returned with `briefNs` for retireNamespaces once the version's own rows are in, and whether a passage it took held a key. The records
+     * rest on the passages and go first, in the order that every writer of both takes them (spaceReservation.ts, lockedForPartitions). Every derived write a later
+     * stage saves is named by a row this takes, so that none is left that no row names.
      */
     async replaceVersion(briefNs: string | null): Promise<{ readonly namespaces: string[]; readonly keyed: boolean }> {
         const job = this.#job;
-        const recordWrites = await this.#tx.selectDistinct({ ns: memories.tier3Ns }).from(memories)
-            .where(and(eq(memories.projectId, job.projectId), eq(memories.documentId, job.documentId)));
+        const records = this.#tx.$with('records').as(this.#tx.delete(memories).where(and(eq(memories.projectId, job.projectId), eq(memories.documentId, job.documentId)))
+            .returning({ ns: memories.tier3Ns }));
+        const recordWrites = await this.#tx.with(records).selectDistinct({ ns: records.ns }).from(records);
         await this.#tx.delete(writtenAsOne).where(and(eq(writtenAsOne.projectId, job.projectId), eq(writtenAsOne.documentId, job.documentId)));
         const passageWrites = await this.#tx.delete(passages).where(and(eq(passages.projectId, job.projectId), eq(passages.documentId, job.documentId)))
             .returning({ ns: passages.tier3Ns, keyed: sql<boolean>`${keyed(passages.erasureKeys, passages.pieceKeys)}` });
@@ -1068,9 +1088,17 @@ SELECT t.job_id, t.state, t.vetoed, t.weaker, t.replaces_document, t.replaces_ve
             refused += (await this.#tx.update(ingestJobs).set({ ...clear, state: 'refused', outcome: STAGE_ENDS.erased })
                 .where(and(anyOf(ingestJobs.jobId, pages.erased), eq(ingestJobs.state, 'held'))).returning({ jobId: ingestJobs.jobId })).length;
         }
+        // A statement an outcome: an edition refused whole ends all its pages by few.
+        const byOutcome = new Map<string, { readonly outcome: PageRefusal; readonly jobIds: string[] }>();
         for (const { jobId, outcome } of pages.refused) {
+            const key = JSON.stringify(outcome);
+            const ends = byOutcome.get(key) ?? { outcome, jobIds: [] };
+            ends.jobIds.push(jobId);
+            byOutcome.set(key, ends);
+        }
+        for (const { outcome, jobIds } of byOutcome.values()) {
             refused += (await this.#tx.update(ingestJobs).set({ ...clear, state: 'refused', outcome })
-                .where(and(eq(ingestJobs.jobId, jobId), eq(ingestJobs.state, 'held'))).returning({ jobId: ingestJobs.jobId })).length;
+                .where(and(anyOf(ingestJobs.jobId, jobIds), eq(ingestJobs.state, 'held'))).returning({ jobId: ingestJobs.jobId })).length;
         }
         return refused;
     }
@@ -1431,8 +1459,8 @@ export async function endStageUnwritten(db: Database, job: StageJob, now: () => 
 }
 
 /**
- * One transaction of a stage's, tried again whole on a deadlock or a serialization failure; `again(kind)` rolls it back as `kind`, for
- * the stage to read again.
+ * One transaction of a stage's, tried again whole on a deadlock, a serialization failure or an index's rebuild (triedAgain); `again(kind)` rolls it
+ * back as `kind`, for the stage to read again.
  */
 async function inStageTransaction<T>(db: Database, work: (tx: Transaction, again: (kind: 'marked' | 'moved') => never) => Promise<StageCommit<T>>): Promise<StageCommit<T>> {
     for (let attempt = 1; ; attempt++) {
@@ -1446,7 +1474,7 @@ async function inStageTransaction<T>(db: Database, work: (tx: Transaction, again
             if (isRollback(error) && rolledBack !== null) return { kind: rolledBack };
             const pg = postgresError(error);
             if (pg === null) throw error;
-            if (TRIED_AGAIN.has(pg.code) && attempt < ATTEMPTS) continue;
+            if (triedAgain(error) && attempt < ATTEMPTS) continue;
             throw new StageStoreFailure(pg.code, pg.constraint);
         }
     }
@@ -1574,7 +1602,7 @@ const firstStage = (job: ClaimedStageJob) => ({ jobId: job.jobId, projectId: job
  * writes retired, counted there where one held a key. False when the lease no longer holds the job, and nothing written. The worker's end of a first stage's attempt (ingestWorker.ts, finish).
  */
 export async function finishFirstStage(db: Database, job: ClaimedStageJob, end: IngestJobFinishUnhonoured, at: Date): Promise<boolean> {
-    return inTransactionTried(db, async (tx) => {
+    return inTransaction(db, async (tx) => {
         if (!(await finishIngestJob(tx, job, end, at))) return false;
         await pagesRetired(tx, [await endPagesLeft(tx, firstStage(job), end, at)], at.getTime());
         return true;
@@ -1588,7 +1616,7 @@ export async function finishFirstStage(db: Database, job: ClaimedStageJob, end: 
  */
 export async function waitFirstStage(db: Database, job: ClaimedStageJob, wait: IngestJobWait,
     put: (db: Executor, lease: IngestJobLease, wait: IngestJobWait) => Promise<IngestJobWaited>): Promise<IngestJobWaited> {
-    return inTransactionTried(db, async (tx) => {
+    return inTransaction(db, async (tx) => {
         const wrote = await put(tx, job, wait);
         if (wrote === 'failed') await pagesRetired(tx, [await endPagesLeft(tx, firstStage(job), { state: 'failed', outcome: wait.pastHorizon }, wait.at)], wait.at.getTime());
         return wrote;
@@ -1601,7 +1629,7 @@ export async function waitFirstStage(db: Database, job: ClaimedStageJob, wait: I
  * order --; then, once every document's are, their writes retired, the projects whose pages held a key counted in the last retirement (pagesRetired).
  */
 export async function recoverStages(db: Database, at: Date, limit: number): Promise<Recovered> {
-    return inTransactionTried(db, async (tx) => {
+    return inTransaction(db, async (tx) => {
         const recovered = await recoverIngestJobStages(tx, at, limit);
         const newest = new Map<string, (typeof recovered.firstStagesFailed)[number]>();
         for (const stage of recovered.firstStagesFailed) newest.set(`${stage.projectId}\u0000${stage.documentId}`, stage);
@@ -1632,7 +1660,7 @@ export async function endHeldPastHorizon(db: Database, at: Date, horizonMs: numb
         .groupBy(ingestJobs.projectId, ingestJobs.documentId)
         .having(sql`pg_catalog.max(${ingestJobs.availableAt}) < ${before}`)
         .orderBy(asc(ingestJobs.projectId), asc(ingestJobs.documentId)).limit(limit);
-    for (const { projectId, documentId } of quiet) await inTransactionTried(db, (tx) => endHeldOf(tx, { projectId, documentId: documentId! }, at, before));
+    for (const { projectId, documentId } of quiet) await inTransaction(db, (tx) => endHeldOf(tx, { projectId, documentId: documentId! }, at, before));
     const last = quiet.at(-1);
     return { found: quiet.length, next: quiet.length < limit || last === undefined ? null : { projectId: last.projectId, documentId: last.documentId! } };
 }
@@ -1670,19 +1698,6 @@ async function endHeldOf(tx: Transaction, document: { readonly projectId: string
             .where(and(theDocument(document), sql`NOT EXISTS (SELECT 1 FROM core.ingest_jobs AS h WHERE ${waits})`));
     }
     await pagesRetired(tx, [pagesEnded(document.projectId, ended)], at.getTime());
-}
-
-/** A transaction of `work`'s, tried again whole on a deadlock or a serialization failure, ATTEMPTS times at most; any other failure as it came. */
-async function inTransactionTried<T>(db: Database, work: (tx: Transaction) => Promise<T>): Promise<T> {
-    for (let attempt = 1; ; attempt++) {
-        try {
-            return await db.transaction(work);
-        } catch (error) {
-            const pg = postgresError(error);
-            if (pg !== null && TRIED_AGAIN.has(pg.code) && attempt < ATTEMPTS) continue;
-            throw error;
-        }
-    }
 }
 
 /**

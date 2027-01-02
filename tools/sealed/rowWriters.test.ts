@@ -205,20 +205,20 @@ test('@lesson a version mixes no declarations at its first stage either: closing
 });
 
 // @lesson -- red with a version's writing taken from anything but its receipt's declaration (services/core/src/ingest/document/stageOne.ts,
-// compose): a first version whose other page its stage could not take held the page her agent said alone, read otherwise.
-test('@lesson a version reads its receipt\'s declaration: a first version whose other page an erasure\'s mark kept out reads what its pages declared', WAITS, async (t) => {
+// compose): a version whose other page its stage could not take held the page her agent said alone, read otherwise.
+test('@lesson a version reads its receipt\'s declaration: one whose other page, sent alone as its own, an erasure\'s mark kept out reads what its pages declared', WAITS, async (t) => {
     const world = await sealedWorld(t, { ner: ner() });
     const member = await world.signIn();
     const DOC = `pdf_${'8e'.repeat(8)}`;
-    const page = (n: number) => ({ provenance: { sourceDoc: DOC, pageNumber: String(n), docType: 'pdf', version: 'f'.repeat(32), pages: '1-2' }, speaker: 'agent', source: 'said' });
-    // Page two masked under the project's mark, the mark moved, page one masked under the new one: the stage takes page one alone.
+    const page = (n: number) => ({ provenance: { sourceDoc: DOC, pageNumber: String(n), docType: 'pdf' }, speaker: 'agent', source: 'said' });
+    // Page two masked under the project's mark, the mark moved, page one masked under the new one, each sent alone: the stage takes page one alone.
     assert.equal((await world.ingest(member, `${PERSON} opened the Tamsby lock MARKOUT at dawn.`, page(2))).status, 202);
     await world.h.scratch.sql`UPDATE core.erasure_marks SET mark = mark + 1 WHERE project_id = ${PROJECT}`;
     assert.equal((await world.ingest(member, `${PERSON} opened the Tamsby lock MARKIN at dawn.`, page(1))).status, 202);
     const worker = await world.worker(t);
     await worker.settled();
     const passages = await world.h.scratch.sql<Array<{ text: string }>>`SELECT text FROM core.passages ORDER BY page`;
-    assert.deepEqual(passages.map((p) => /MARK[A-Z]+/u.exec(p.text)?.[0]), ['MARKIN'], 'the version holds page one alone');
+    assert.deepEqual(passages.map((p) => /MARK[A-Z]+/u.exec(p.text)?.[0]), ['MARKIN'], 'the document holds page one alone');
     assert.deepEqual(whoOf(await rowOf(world, member, 'MARKIN ')), ['agent', 'said', true, null, null]);
 });
 

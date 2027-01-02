@@ -26,6 +26,7 @@ import { SCHEMA_STEPS } from './schemaSteps.ts';
 import { NOTHING_TAKEN, RETIRED_NOTES, retireDerived } from '../repositories/derivedAnswers.ts';
 import { searchPassages } from '../repositories/passageSearch.ts';
 import { WALK_US_MOST, readUnitPage } from '../repositories/storeReads.ts';
+import { statisticsHolding } from '../repositories/testing/residue.ts';
 import { WAITS, claimed, embedder, firstPorts, receive, stageJob, stageWorld, threadOf, vectorOf, type StageWorld } from '../repositories/testing/stageWorld.ts';
 import { lexiconOfSpace, spaceKeyOf } from '../search/lexical.ts';
 import { historyLeftOut } from '../../../../tools/privateDatasets.ts';
@@ -374,6 +375,28 @@ async function paged(old: ScratchDatabase, w: StageWorld, content: string): Prom
     await claimed(old, [stageJob(one, 2)]);
     return one.documentId;
 }
+
+// @lesson -- red with what was sampled of the apps' end users left by the step (schemaSteps.ts): a table left with no row is sampled no more, and its statistics keep their ids for every reader;
+// and red with the step making their key's index again, or keeping their table from its writers for as long.
+test('@lesson the step that samples no end user\'s id takes what was sampled of them, their rows and their key\'s index as they were; an ANALYZE samples none since', WAITS, async (t) => {
+    const step = SCHEMA_STEPS.find(({ sql }) => sql.includes('"end_user_id" SET STATISTICS 0'))!;
+    if (historyLeftOut(t, [step.at])) return;
+    const old = await at(t, step.at);
+    await old.sql.begin(async (q) => {
+        await q`SET LOCAL session_replication_role = replica`;
+        await q`INSERT INTO core.end_users (end_user_id, project_id, app_id, idempotency_key_digest)
+            SELECT 'eu_beef' || pg_catalog.lpad(g::text, 20, '0'), 'prj_TEST', 'app_TEST', pg_catalog.encode(pg_catalog.sha256(g::text::bytea), 'hex') FROM pg_catalog.generate_series(1, 500) AS g`;
+    });
+    await old.sql`ANALYZE core.end_users`;
+    assert.deepEqual(await statisticsHolding(old, ['eu_beef']), ['end_users.end_user_id'], 'the control: sampled before the step');
+    const kept = async () => (await old.sql`SELECT pg_catalog.pg_relation_filenode('core.end_users'::pg_catalog.regclass)::text AS rows, pg_catalog.pg_relation_filenode('core.end_users_pk'::pg_catalog.regclass)::text AS key,
+        (SELECT pg_catalog.count(*)::int FROM core.end_users) AS n`).map((row) => ({ ...row }));
+    const before = await kept();
+    assert.equal((await ensureSchema(installerOf(t, old.name), null)).how, 'evolved');
+    assert.deepEqual([await kept(), await statisticsHolding(old, ['eu_beef'])], [before, []]);
+    await old.sql`ANALYZE core.end_users`;
+    assert.deepEqual(await statisticsHolding(old, ['eu_beef']), []);
+});
 
 /** The step that moves pg_textsearch beside pgvector and makes the words' indexes anew. */
 const WORDS = SCHEMA_STEPS.find(({ sql }) => sql.includes('CREATE EXTENSION pg_textsearch'))!;

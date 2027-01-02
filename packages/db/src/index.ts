@@ -7,7 +7,8 @@
 // it ended (`settled`) or the policy's bound passes, then closed and never handed on. One that carries its request's time (REQUEST_TIME_LEFT)
 // is waited for past that time: its own comparison on the server refuses it after that time, but for what its commit waits on
 // (maskedIngest.ts, `late`). A request that ends as it should adds no statement, round trip or connection (statementPolicy.test.ts counts
-// them); a statement a serialization failure or a deadlock refused is sent once more while its request lasts.
+// them); a statement a serialization failure or a deadlock refused is sent once more while its request lasts, and any client's that the
+// rebuild of an index refused (conflictOfARebuild).
 
 import postgres from 'postgres';
 import { drizzle, type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
@@ -105,7 +106,7 @@ export type DatabaseHandle = {
     readonly statements: StatementPolicy;
     /**
      * A client for one request, its statements ended with `signal` as the file's header says, each then rejecting with 57014, `settled`
-     * and the server's refusal its cause, and sent once more on a serialization failure or a deadlock while it holds; `timeLeft`, what
+     * and the server's refusal its cause, and sent once more on a serialization failure, a deadlock or an index's rebuild while it holds; `timeLeft`, what
      * REQUEST_TIME_LEFT reads. A transaction's own statements go through its connection, neither ended nor sent again.
      */
     forRequest(signal: AbortSignal, timeLeft?: () => number): Database;
@@ -887,8 +888,31 @@ class ConnectionPool {
     }
 }
 
-/** The SQLSTATEs a statement on its own is sent once more for: a serialization failure and a deadlock. */
+/** The SQLSTATEs a request's statement on its own is sent once more for: a serialization failure and a deadlock. */
 const SENT_AGAIN = new Set(['40001', '40P01']);
+
+/**
+ * How the name of an index that a concurrent rebuild makes beside another ends, and that of the one it has replaced, until it drops it: each takes the writes
+ * and refuses a key it holds, by its own name.
+ */
+const BESIDE_ANOTHER = /_cc(?:new|old)[0-9]*$/;
+
+/** A unique rule's name as the schema gives it, where the violation names the index a rebuild keeps beside the rule's own. */
+export const ruleNamed = (constraint: string): string => constraint.replace(BESIDE_ANOTHER, '');
+
+/**
+ * Whether a failure is a unique violation that the rebuild of an index may have made of a write no violation was due to. INSERT ... ON CONFLICT takes the key
+ * in the index it was planned with, and REINDEX CONCURRENTLY keeps another beside it that refuses the key too: of two writes of one key at once the second
+ * ends in 23505, which names the other index, or the rule itself once the two are swapped (Postgres's manual, INSERT). The first has committed by then, so that
+ * the same write sent again finds its row; nothing of it was written. A violation that was due is met again, and comes out as it is.
+ */
+export function conflictOfARebuild(failure: unknown): boolean {
+    for (let at: unknown = failure, depth = 0; at !== null && typeof at === 'object' && depth < 8; at = (at as { cause?: unknown }).cause, depth += 1) {
+        const { code, constraint_name: rule, query } = at as { code?: unknown; constraint_name?: unknown; query?: unknown };
+        if (code === '23505') return (typeof rule === 'string' && BESIDE_ANOTHER.test(rule)) || (typeof query === 'string' && /\bON\s+CONFLICT\b/i.test(query));
+    }
+    return false;
+}
 
 /**
  * A text that may open a transaction: one that holds the word BEGIN or START, in any case, the only two a transaction block opens with
@@ -935,7 +959,8 @@ function unsafeTransaction(): Error {
 /**
  * A statement of the product's, as Drizzle drives it: unsafe(query, params), then `.values()` or not, then awaited. Made when it is
  * awaited, on a connection the pool hands it, handed back once it has its answer -- a row or the server's refusal -- and let go on any
- * other failure. A request's ends with the request's signal; refused with 40001 or 40P01 while the signal holds, it is sent once more.
+ * other failure. A request's ends with the request's signal; refused with 40001 or 40P01 while the signal holds, it is sent once more, and so is any refused by
+ * an index's rebuild (conflictOfARebuild).
  */
 class PooledStatement implements PromiseLike<unknown> {
     readonly #pool: ConnectionPool;
@@ -982,11 +1007,11 @@ class PooledStatement implements PromiseLike<unknown> {
 
     async #attempts(): Promise<unknown> {
         const signal = this.#signal;
-        if (signal === null) return this.#once();
         try {
             return await this.#once();
         } catch (error) {
-            if (signal.aborted || !SENT_AGAIN.has((error as { code?: unknown } | null)?.code as string)) throw error;
+            const asked = signal !== null && SENT_AGAIN.has((error as { code?: unknown } | null)?.code as string);
+            if (signal?.aborted === true || !(asked || conflictOfARebuild(error))) throw error;
             return this.#once();
         }
     }
