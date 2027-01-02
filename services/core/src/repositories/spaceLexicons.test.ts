@@ -798,8 +798,8 @@ test('@lesson a Space\'s making that meets one who has come to a table of its to
 });
 
 // @lesson -- red with a Space's making that waits for its tables to be free of everybody, and not of those who were long there alone (spaceReservation.ts, othersGone): under searches one upon another
-// they never are, and it was refused; red with one that waits in line for less than a search may last (creations.ts, LOCK_WAIT_MS), which never saw them gone; and red with one that waits there past
-// its request's time.
+// they never are, and it was refused; red with one that waits in line for less than a search may last (creations.ts, LOCK_WAIT_MS), which never saw them gone; and red with one that waits past its
+// request's time, in line or out of it.
 test('@lesson a Space\'s making waits out of the line for those who were long there, and in line for who has come since: searches one upon another do not keep it from being made', WAITS, async (t: TestContext) => {
     const w = await stageWorld(s);
     const long = await held(t, s.sql, (q) => q`LOCK TABLE ONLY core.passage_lexicon IN ACCESS SHARE MODE`);
@@ -815,6 +815,9 @@ test('@lesson a Space\'s making waits out of the line for those who were long th
     const coming = setInterval(search, 300);
     try {
         await new Promise((resolve) => { setTimeout(resolve, 1_200); });
+        const short = await making(w, timeOf(500));
+        const past = new Promise((resolve) => { setTimeout(() => { resolve('waiting still'); }, 1_500); });
+        assert.deepEqual([await Promise.race([short.came, past]), short.refused], ['55P03', ['55P03']], 'out of the line no longer than that either');
         const made = await making(w, timeOf(8_000));
         await new Promise((resolve) => { setTimeout(resolve, 600); });
         await long();
