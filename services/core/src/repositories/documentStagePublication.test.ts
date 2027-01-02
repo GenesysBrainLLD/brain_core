@@ -201,6 +201,30 @@ test('@lesson a write under a refused one that asks another publication than the
     }
 });
 
+// Page 1 sent alone, then again and refused by the profile; page 2 sent alone, asking to publish, its stage first, and its version refused once what it takes is known: at its commit, its writer's
+// key ended; or, an edition still held under it whose page 1 asks not to, for the two that they ask. Page 1's older write asks not to and is refused by no version written: it stays held,
+// and its own version's stage commits it, with the edition's page 2 where there is one. @lesson -- red with a write under a refused one ended for a version's publication where the version
+// is not written (stageOne.ts, compose, `unlike`): the page is lost.
+test('@lesson a write under a refused one that asks another publication stays held where the version is refused at its commit, or for an edition\'s page, and its own stage commits it', WAITS, async () => {
+    for (const held of [false, true]) {
+        const w = await stageWorld(s), key = await stageKey(s, w), ends = await sameAppKey(w, key);
+        await profileOf(w, ['person']);
+        const [sourceDoc, whole] = [`pdf_${hex(8)}`, hex(16)], edition: Received[] = [];
+        for (const number of held ? [1, 2] : []) edition.push(await receive(s, w, { content: `TEST Page ${number} of the edition.`, page: { sourceDoc, number, version: whole, pages: '1-2' }, key }));
+        const older = await receive(s, w, { content: 'TEST Page one, the older write.', page: { sourceDoc, number: 1 }, key });
+        const again = await receive(s, w, { content: 'TEST Page one, sent again.', page: { sourceDoc, number: 1 }, key, maskedOff: ['person'] });
+        const last = await receive(s, w, { content: 'TEST Page two alone.', page: { sourceDoc, number: 2 }, key: held ? key : ends, publish: true });
+        await profileOf(w, []);
+        if (!held) await keyRevoked(s, ends);
+        const [mine, stage] = await claimed(s, [older, last, again, ...edition.slice(0, 1)].map((page) => stageJob(page, 1)));
+        const reason = held ? 'publication_changed' : 'credential_revoked';
+        assert.deepEqual(await first(w, stage), { kind: 'refused', outcome: { reason } });
+        assert.deepEqual([await Promise.all([older, last].map(endOf)), (await rowOf(last)).version], [['held', reason], 0], `over an edition: ${held}`);
+        assert.equal((await first(w, mine)).kind, 'committed');
+        assert.deepEqual([await endOf(older), await textsOf(older)], [1, ['1: TEST Page one, the older write.', ...(held ? ['2: TEST Page 2 of the edition.'] : [])]]);
+    }
+});
+
 // An edition asking no publication, still held; its page 1 sent alone and refused by the profile; page 2 sent alone, asking to publish, its stage first: the version asks two and is
 // refused, and the edition, which stands whole under it or not at all, is its own stage's. @lesson -- red with the edition's own page under a refused one refused for the publication it
 // asks, as a page sent alone is (stageOne.ts, compose, `ground`): page 2 is committed with nothing of the edition beside it.
