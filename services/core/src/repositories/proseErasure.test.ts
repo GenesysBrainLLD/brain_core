@@ -1,8 +1,7 @@
 // A prose write's records and the passages they cite, met by a person's erasure: a value a record of hers gives her goes from the passage the
 // record quotes, whatever that passage names, and stays where another's record keeps it, given again; a passage is a piece of no prose
-// record; and a value written as nobody's beside her name, which was read as a place's, goes with her where it stands with her alone. The stages
-// run for real on a database made from the delivered DDL (testing/stageWorld.ts), the model a double whose records the lessons write. Every
-// value is invented. Needs a server.
+// record. The stages run for real on a database made from the delivered DDL (testing/stageWorld.ts), the model a double whose records the
+// lessons write. Every value is invented. Needs a server.
 
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,7 +9,6 @@ import { REDACTED } from '../../../../packages/gbtag/src/index.ts';
 import { runStageOne } from '../ingest/document/stageOne.ts';
 import { runStageThree } from '../ingest/document/stageThree.ts';
 import { runStageTwo } from '../ingest/document/stageTwo.ts';
-import { BRIEF_CALLER } from '../ingest/document/brief.ts';
 import { RECORDS_CALLER } from '../ingest/document/records.ts';
 import { erasePersonRows, type ClearFormsRewrite, type GiveAgain } from './storeErasure.ts';
 import { createScratchDatabase, type ScratchDatabase } from './testing/scratchDatabase.ts';
@@ -29,12 +27,11 @@ const giveAgain: GiveAgain = async (_tx, namespace, tags) => {
     return tags.map((tag) => tag.replace(/_([0-9]+)\]$/u, (_all, n: string) => `_${Number(n) + 100}]`));
 };
 
-/** The model's double, its records' answer the probe's own, and its brief's where one is given. */
-function doubles(records: readonly unknown[], passages: readonly unknown[] = [], brief?: unknown): LaterDoubles {
+/** The model's double, its records' answer the probe's own. */
+function doubles(records: readonly unknown[], passages: readonly unknown[] = []): LaterDoubles {
     const base = generatingModel([HER, BO]);
     return {
-        model: { ...base, model: { completeJson: async (call) => (call.caller.startsWith(RECORDS_CALLER) ? { records, passages }
-            : brief !== undefined && call.caller.startsWith(BRIEF_CALLER) ? brief : base.model.completeJson(call)) } },
+        model: { ...base, model: { completeJson: async (call) => (call.caller.startsWith(RECORDS_CALLER) ? { records, passages } : base.model.completeJson(call)) } },
         masker: derivedMasker(), embed: embedder(),
     } as LaterDoubles;
 }
@@ -165,85 +162,4 @@ test('@lesson a passage naming her whose text his prose record\'s statement hold
     await erasePersonRows(s.db, { projectId: w.projectId, tags: [HER], erasureKeys: [], pieceKeys: [] }, noMasker, undefined, { giveAgain });
     const texts = (await s.sql<Array<{ text: string }>>`SELECT text FROM core.passages WHERE document_id = ${written.documentId} ORDER BY ordinal`).map((p) => p.text);
     assert.deepEqual(texts, [`TEST ${BO} paid.`, `TEST ${REDACTED} owes ${REDACTED}.`]);
-});
-
-/** Her name as a card's words had it read, a place's: the one id a name has whatever its type. And a company, which owns figures of its own. */
-const HER_AS_PLACE = HER.replace('PERSON', 'LOCATION');
-const COMPANY = `[ORGANIZATION_${'c1'.repeat(8)}]`;
-const MAIL = `[EMAIL_${'e1'.repeat(8)}]`;
-const ERASED = [HER, HER_AS_PLACE, HER.replace('PERSON', 'ORGANIZATION')];
-
-/** A document's passage, its brief's summary and its record's statement, null where it has none. */
-async function rowsOf(written: Received) {
-    const [row] = await s.sql<Array<{ passage: string; brief: string | null; record: string | null }>>`SELECT p.text AS passage, d.brief ->> 'summary' AS brief, m.content AS record
-        FROM core.documents d JOIN core.passages p USING (project_id, document_id) LEFT JOIN core.memories m USING (project_id, document_id) WHERE d.document_id = ${written.documentId}`;
-    return { ...row! };
-}
-
-/** `text` with each of `tags` written [REDACTED], and every other value under the tag it had: one given again under another is no longer the same text. */
-const without = (text: string, tags: readonly string[]): string => tags.reduce((left, tag) => left.replaceAll(tag, REDACTED), text);
-
-// @lesson -- red with the values written as nobody's left as they are (storeErasure.ts, standingWithHer): what she owes stays beside [REDACTED] in the passage, the brief and the
-// record, and in a passage no record cites; with every one of the row taken: what she passed on to him, the turnover that she told and the marquee's cost, which its line gives to nobody,
-// go too; with one taken where the row names a company, whose order it may be and she its contact, or a place, which may be one's name, and with an address read as such a name; with a
-// value taken where the row names her by a person's tag as well, which the model saw; and with one taken where the row holds another's name in clear, which its text shows to nobody.
-test('@lesson a value the model called nobody\'s, after her name read as a place\'s: her erasure takes it where it stands with her alone, in the passage, the brief and the record, and leaves his, a figure of nobody\'s, and every one where a company or a place is named', async () => {
-    for (const [say, hers, other, clear, recorded, goes] of [
-        ['her name a place\'s', HER_AS_PLACE, 'The day', false, true, true], ['no record of the passage', HER_AS_PLACE, 'The day', false, false, true],
-        ['a company in the same rows', HER_AS_PLACE, COMPANY, false, true, false], ['a place in the same rows', HER_AS_PLACE, COMPANY.replace('ORGANIZATION', 'LOCATION'), false, true, false],
-        ['her name a person\'s, which the model saw', HER, 'The day', false, true, false], ['another\'s name in clear in the same rows', HER_AS_PLACE, 'The day', true, true, false],
-    ] as const) {
-        const w = await stageWorld(s);
-        const namespace = 'e9'.repeat(8);
-        const values = Object.fromEntries(['due', 'his', 'lent', 'turnover', 'marquee'].map((name, i) => [name, `[AMOUNT_${namespace}_${i + 1}]`])) as Record<'due' | 'his' | 'lent' | 'turnover' | 'marquee', string>;
-        const text = `TEST CARD ${hers} ${MAIL} owes ${values.due} at the gate. ${BO} owes ${values.his}. ${hers} passed ${values.lent} on to ${BO}. ${other} brought ${values.turnover}, ${hers} said.\nThe marquee cost ${values.marquee}.`;
-        const attribution = Object.entries(values).map(([name, value]) => ({ value, subjects: [name === 'his' ? BO : 'nobody'] }));
-        const record = {
-            type: 'event', fields: { name: 'TEST dues', date: '2024-03-01', end_date: null, location: null, participants: null, outcome: null }, participants: [{ tag: BO, role: 'debtor' }],
-            statement: text, evidence: '', passage: 1, event: { from: null, to: null, label: null }, attribution,
-        };
-        const later = doubles(recorded ? [record] : [], [{ passage: 1, attribution }], { title: 'TEST Dues', kind: 'minutes', summary: text, parties: [], defined_terms: [], sections: [], period: null, attribution });
-        const written = await receive(s, w, { content: text, source: 'document', namespace, tier3Tags: Object.values(values).map((tag) => ({ tag, personal: false })) });
-        for (const n of [1, 2, 3] as const) assert.equal((await stage(w, written, n, later)).kind, 'committed', `stage ${n}`);
-        assert.deepEqual(await rowsOf(written), { passage: text, brief: text, record: recorded ? text : null }, `the control: every value stands in each row: ${say}`);
-        if (clear) for (const table of ['passages', 'documents', 'memories']) {
-            await s.sql`UPDATE core.${s.sql(table)} SET erasure_keys = ${[`ek1_${'5'.repeat(64)}`]} WHERE document_id = ${written.documentId}`;
-        }
-        const report = await erasePersonRows(s.db, { projectId: w.projectId, tags: ERASED, erasureKeys: [], pieceKeys: [] }, noMasker, undefined, { giveAgain });
-        const left = without(text, [hers, ...(goes ? [values.due] : [])]);
-        assert.deepEqual(await rowsOf(written), { passage: left, brief: left, record: recorded ? left : null }, say);
-        assert.deepEqual([report.valuesHers, report.valuesUnowned], [goes ? [values.due] : [], []], `reported hers, for the dictionary's reseal: ${say}`);
-    }
-});
-
-// @lesson -- red with the record that cites a passage read there by what it was written with (storeErasure.ts, citing's attribution): her record's own line loses what she owes,
-// and the passage it quotes, which names nobody, keeps it.
-test('@lesson a value the model called nobody\'s, in her record alone, her name read as a place\'s: her erasure takes it from the passage the record quotes too, which names nobody', async () => {
-    const w = await stageWorld(s);
-    const namespace = 'fa'.repeat(8), due = `[AMOUNT_${namespace}_1]`, quote = `TEST The tenant of North owes ${due}.`;
-    const record = { type: 'event', fields: { name: 'TEST debt', date: '2024-03-01', end_date: null, location: null, participants: null, outcome: null }, participants: [{ tag: BO, role: 'clerk' }],
-        statement: `TEST ${HER_AS_PLACE} owes ${due} for North. ${BO} wrote it down.`, evidence: quote, passage: 2, event: { from: null, to: null, label: null }, attribution: [{ value: due, subjects: ['nobody'] }] };
-    const written = await receive(s, w, { content: `TEST ${HER_AS_PLACE} signed the lease for North. ${BO} saw it.\n\n${quote}`, source: 'document', namespace, tier3Tags: [{ tag: due, personal: false }] });
-    for (const n of [1, 2, 3] as const) assert.equal((await stage(w, written, n, doubles([record]))).kind, 'committed', `stage ${n}`);
-    await erasePersonRows(s.db, { projectId: w.projectId, tags: ERASED, erasureKeys: [], pieceKeys: [] }, noMasker, undefined, { giveAgain });
-    const passages = await s.sql<Array<{ text: string }>>`SELECT text FROM core.passages WHERE document_id = ${written.documentId} ORDER BY ordinal`;
-    const [left] = await s.sql<Array<{ content: string }>>`SELECT content FROM core.memories WHERE document_id = ${written.documentId}`;
-    assert.deepEqual([...passages.map((p) => p.text), left?.content], [`TEST ${REDACTED} signed the lease for North. ${BO} saw it.`, `TEST The tenant of North owes ${REDACTED}.`,
-        `TEST ${REDACTED} owes ${REDACTED} for North. ${BO} wrote it down.`]);
-});
-
-// @lesson -- red with a value that no rule gave an owner left unowned where the text beside it names a place alone (subjects.ts, attribute): his date of birth goes from the brief and
-// from the record with the erasure of somebody else, whom the record names.
-test('@lesson the date of birth of a row\'s one person, told in a sentence that names their town alone: the erasure of a witness leaves it in the passage, the brief and the record', async () => {
-    const w = await stageWorld(s);
-    const namespace = 'ea'.repeat(8), born = `[DOB_${namespace}_1]`, town = `[LOCATION_${'d1'.repeat(8)}]`;
-    const text = `TEST ${BO} signed the lease. Born in ${town} on ${born}.`, statement = `TEST ${BO}, born on ${born}, signed the lease before ${HER}.`, attribution = [{ value: born, subjects: [BO] }];
-    const record = { type: 'event', fields: { name: 'TEST lease', date: '2024-03-01', end_date: null, location: null, participants: null, outcome: null },
-        participants: [{ tag: BO, role: 'tenant' }, { tag: HER, role: 'witness' }], statement, evidence: '', passage: 1, event: { from: null, to: null, label: null }, attribution };
-    const later = doubles([record], [], { title: 'TEST Lease', kind: 'lease', summary: text, parties: [], defined_terms: [], sections: [], period: null, attribution: [] });
-    const written = await receive(s, w, { content: text, source: 'document', namespace, tier3Tags: [{ tag: born, personal: true }] });
-    for (const n of [1, 2, 3] as const) assert.equal((await stage(w, written, n, later)).kind, 'committed', `stage ${n}`);
-    const report = await erasePersonRows(s.db, { projectId: w.projectId, tags: ERASED, erasureKeys: [], pieceKeys: [] }, noMasker, undefined, { giveAgain });
-    assert.deepEqual(await rowsOf(written), { passage: text, brief: text, record: without(statement, [HER]) });
-    assert.deepEqual([report.valuesHers, report.valuesUnowned], [[], []], 'and his dictionary keeps it');
 });

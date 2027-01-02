@@ -21,8 +21,7 @@ import {
 import { UNIT_MOST_ENTRIES } from '../schema/clear-vocabulary.ts';
 import { NAME_TYPES } from '../schema/columns.ts';
 import { cellsOf, placesOf } from '../ingest/document/cut.ts';
-import { handlesOf, isNameTag, isPersonTag } from '../ingest/document/derived.ts';
-import { namedByType, namesBeside, typedAttribution } from '../ingest/document/subjects.ts';
+import { typedAttribution } from '../ingest/document/subjects.ts';
 import { lexicalText, spaceKeyOf } from '../search/lexical.ts';
 import { VERSION_INCOMPLETE, idsOf, retireUnnamed } from './documentStages.ts';
 import { changesGone, changesRewritten, tombstonesOf, unlinkedChanges } from './documentChanges.ts';
@@ -339,26 +338,6 @@ async function subjectsAsPlaces(tx: Transaction, projectId: string, texts: reado
  * row is hers; or `alone`, nothing else saying so: the form goes, a word there perhaps, and nothing else -- no value of the row, and not the record.
  */
 type FoundByText = { readonly byText?: 'beside' | 'alone' };
-
-/**
- * A row's attribution as her erasure reads it: a value written as nobody's is hers where it stands with her alone. A write's model is asked for persons, so what belongs
- * to one whose name was read as a place's or an organization's is nobody's to it, as a company's figures are. Whom it stands with says the type, by its personal values
- * (`byType`, namedByType), or else the row's `texts` (namesBeside), but where they name another place or organization: a company's figure stands anywhere, beside its
- * contact's name too, and a company may be read as a place. Every other name is then a person's, whom the model could have named. Where a person's tag of hers is
- * beside it too, the model saw her, and its word stands; and of a row that holds another's name in clear nothing is told, since no tag shows where.
- */
-function standingWithHer(row: { readonly valueSubjects: unknown; readonly erasureKeys: readonly string[] }, texts: readonly string[], erasure: PersonErasure,
-    byType: ReadonlyMap<string, readonly string[]> = new Map()): unknown {
-    const entries = Object.entries(row.valueSubjects as Attribution | null ?? {});
-    const hers: readonly string[] = erasure.tags.filter((tag) => isNameTag(tag) && !isPersonTag(tag));
-    if (!entries.some(([, entry]) => entry === 'nobody') || !texts.some((text) => hers.some((tag) => text.includes(tag)))
-        || row.erasureKeys.some((key) => !erasure.erasureKeys.includes(key))) return row.valueSubjects;
-    const another = handlesOf(texts).tags.some((tag) => isNameTag(tag) && !isPersonTag(tag) && !hers.includes(tag));
-    return Object.fromEntries(entries.map(([value, entry]) => {
-        const names = entry === 'nobody' ? byType.get(value) ?? (another ? [] : namesBeside(value, texts)) : [];
-        return [value, names.length > 0 && names.every((name) => hers.includes(name)) ? names : entry];
-    }));
-}
 
 /**
  * A row's lists and attribution without her. Its values are read off its texts, `texts`, and off its attribution: a value whose entry names her
@@ -685,8 +664,7 @@ function inFlightValues(records: ReadonlyArray<{ readonly fields?: unknown; read
         const named = texts.some((text) => parseTags(text).some((tag) => tag.kind === 'tier12' && erasure.tags.includes(text.slice(tag.start, tag.end))));
         if (!named) return { passage, lines, holds, goes: new Set(), alone: false, nobody: [], named };
         const cited = passage === null ? undefined : marks.get(passage);
-        const attributed = { ...typedAttribution(fields, typedOf?.personalValues, cited?.personalTags ?? []), erasureKeys: cited?.erasureKeys ?? [] };
-        const valueSubjects = standingWithHer(attributed, texts, erasure, namedByType(typedOf?.personalValues, fields));
+        const { valueSubjects } = typedAttribution(fields, typedOf?.personalValues, cited?.personalTags ?? []);
         const after = reattributed({ tags: [], erasureKeys: [], valueSubjects }, texts, erasure);
         for (const v of after.hers) hers.add(v);
         for (const v of after.unowned) unowned.add(v);
@@ -2031,12 +2009,12 @@ async function herRows(tx: Transaction, erasure: PersonErasure, handles: readonl
     })
         .from(passages).innerJoin(documents, and(eq(documents.projectId, passages.projectId), eq(documents.documentId, passages.documentId), eq(documents.version, passages.version)))
         .where(and(eq(passages.projectId, erasure.projectId), anyOf(passages.documentId, inFlight)));
-    const docs = docsRead.map((d) => ({ ...d, valueSubjects: standingWithHer(d, stringsOf(d.brief, BELOW_ROOT), erasure), typedMarks: new Map<number, PassageMarks>(marked.filter((m) => m.documentId === d.documentId)
+    const docs = docsRead.map((d) => ({ ...d, typedMarks: new Map<number, PassageMarks>(marked.filter((m) => m.documentId === d.documentId)
         .map((m) => [m.ordinal, { personalTags: m.personalTags, erasureKeys: m.erasureKeys }])) }));
     // A typed write's document holding a record of hers, written or in flight, is read whole: a long record's lines are cut across passages
     // that name her not, each a piece of it (citedIn, piecesOf); of any other record of hers, the passage it cites.
     const typedHers = docs.filter((d) => d.typedRecords !== null && erasure.tags.some((tag) => JSON.stringify(d.typedRecords).includes(tag))).map((d) => d.documentId);
-    const passagesRead = await held(tx.select({
+    const found = await held(tx.select({
         documentId: passages.documentId, ordinal: passages.ordinal, page: passages.page, isTable: passages.isTable, tier3Ns: passages.tier3Ns, text: passages.text, tags: passages.tags, erasureKeys: passages.erasureKeys,
         pieceKeys: passages.pieceKeys, valueSubjects: jsonbAsStored(passages.valueSubjects), mentionLookup: jsonbAsStored(passages.mentionLookup),
         personalTags: passages.personalTags, copiedFrom: passages.copiedFrom, copiedAs: passages.copiedAs,
@@ -2046,7 +2024,6 @@ async function herRows(tx: Transaction, erasure: PersonErasure, handles: readonl
                 or(overlaps(memories.tags, erasure.tags), overlaps(memories.erasureKeys, erasure.erasureKeys)),
                 or(isNotNull(memories.recordMac), sql`${memories.passageOrdinal} = ${passages.ordinal}`)))))))
         .orderBy(passages.documentId, passages.ordinal));
-    const found = passagesRead.map((p) => ({ ...p, valueSubjects: standingWithHer(p, [p.text], erasure) }));
     const lines = await held(tx.select({
         documentId: tableLines.documentId, tableNo: tableLines.tableNo, lineNo: tableLines.lineNo, ordinal: tableLines.ordinal, cells: tableLines.cells,
     }).from(tableLines).where(and(eq(tableLines.projectId, erasure.projectId),
@@ -2054,12 +2031,9 @@ async function herRows(tx: Transaction, erasure: PersonErasure, handles: readonl
             ${sql.param(found.map((p) => p.ordinal))}::pg_catalog.int4[]))`))
         .orderBy(tableLines.documentId, tableLines.tableNo, tableLines.lineNo));
     // A record names her as a participant too, which its tags hold by its writer's contract; read apart, in case one does not.
-    const recordsRead = await held(tx.select({
+    const records = await held(tx.select({
         clusterId: memories.clusterId, memoryId: memories.memoryId, documentId: memories.documentId, tier3Ns: memories.tier3Ns, memoryType: memories.memoryType,
         typeVersion: memories.typeVersion, evidence: memories.evidence, eventPeriodLabel: memories.eventPeriodLabel, unitKey: jsonbAsStored(memories.unitKey),
-        // Its type's personal values, which say whom a value of a field belongs to whatever that one's tag (standingWithHer).
-        personalValues: sql<unknown>`(SELECT t.personal_values FROM core.record_types AS t WHERE t.project_id = ${erasure.projectId}::pg_catalog.text
-            AND t.type_name = ${memories.memoryType} AND t.version = ${memories.typeVersion})`.as('personal_values'),
         content: memories.content, extractedFields: jsonbAsStored(memories.extractedFields), markFields: jsonbAsStored(memories.markFields), entityAnchors: memories.entityAnchors,
         tags: memories.tags, erasureKeys: memories.erasureKeys,
         pieceKeys: memories.pieceKeys, valueSubjects: jsonbAsStored(memories.valueSubjects), recordMac: memories.recordMac,
@@ -2069,9 +2043,6 @@ async function herRows(tx: Transaction, erasure: PersonErasure, handles: readonl
                 .from(recordParticipants).where(and(eq(recordParticipants.projectId, erasure.projectId), anyOf(recordParticipants.participant, handles)))),
             ...(followed.length > 0 ? [ofFollowed(followed)] : []))))
         .orderBy(memories.clusterId, memories.memoryId));
-    const records = recordsRead.map(({ personalValues, ...record }) => ({
-        ...record, valueSubjects: standingWithHer(record, recordTexts(record), erasure, namedByType(personalValues, record.extractedFields as Readonly<Record<string, unknown>> | null)),
-    }));
     const participants = await held(tx.select({
         clusterId: recordParticipants.clusterId, memoryId: recordParticipants.memoryId, ordinal: recordParticipants.ordinal,
         participant: recordParticipants.participant, role: recordParticipants.role, rolePeriodLabel: recordParticipants.rolePeriodLabel,
@@ -2081,13 +2052,12 @@ async function herRows(tx: Transaction, erasure: PersonErasure, handles: readonl
         .orderBy(recordParticipants.clusterId, recordParticipants.memoryId, recordParticipants.ordinal));
     // The records written that cite those passages, hers or another's, where their evidence stands and how they attribute its values: what tells a
     // value's occurrences apart in a passage's rewrite (citedIn).
-    const attributions = new Map(records.map((record) => [recordKey(record), record.valueSubjects]));
-    const citing: CitingRecord[] = (found.length === 0 ? [] : await tx.select({
-        clusterId: memories.clusterId, memoryId: memories.memoryId, documentId: memories.documentId, passageOrdinal: memories.passageOrdinal, evidenceSpan: memories.evidenceSpan, evidence: memories.evidence,
+    const citing: CitingRecord[] = found.length === 0 ? [] : await tx.select({
+        documentId: memories.documentId, passageOrdinal: memories.passageOrdinal, evidenceSpan: memories.evidenceSpan, evidence: memories.evidence,
         content: memories.content, valueSubjects: jsonbAsStored(memories.valueSubjects), tags: memories.tags, erasureKeys: memories.erasureKeys,
         typed: sql<boolean>`(${memories.recordMac} IS NOT NULL)`,
     }).from(memories).where(and(eq(memories.projectId, erasure.projectId), pairIn(memories.documentId, memories.passageOrdinal, 'int4',
-        found.map((p): readonly [string, number] => [p.documentId, p.ordinal]))))).map((r) => ({ ...r, valueSubjects: attributions.get(recordKey(r)) ?? r.valueSubjects }));
+        found.map((p): readonly [string, number] => [p.documentId, p.ordinal]))));
     // Who else her records name, written or in flight, by the tag of a place (partition, inFlightValues).
     const asPlaces = await subjectsAsPlaces(tx, erasure.projectId, [...records.flatMap((r) => r.tags), ...participants.map((p) => p.participant), ...docs.flatMap(typedStringsOf)]);
     return { docs, found, lines, records, participants, citing, asPlaces };

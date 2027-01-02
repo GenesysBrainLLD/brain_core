@@ -4,12 +4,9 @@
 // Who decides, in its order -- the brief that minted a personal value (documentStagePersonalMarks.test.ts), a type's personal values,
 // the model's attribution, a row's one person -- and a row that names no person attributed nothing, which the erasure reads as every
 // value unowned, are the lessons of subjects.test.ts. The subjects are tags: a person left in clear has her erasure key alone.
-// Who may be a subject is a person by her tag, and a person whose name was read as a place's or an organization's is none: what is hers is
-// written nobody's, as a company's figures are. Whom such a value stands with its row still says, by the type's personal values (namedByType)
-// or by the names beside it (namesBeside), and her erasure takes what stands with her alone (storeErasure.ts, standingWithHer).
 
-import { parseTags, tagAt } from '../../../../../packages/gbtag/src/index.ts';
-import { byCodePoint, handlesOf, isNameTag, isPersonTag } from './derived.ts';
+import { parseTags } from '../../../../../packages/gbtag/src/index.ts';
+import { byCodePoint, handlesOf, isPersonTag } from './derived.ts';
 
 /** A value's subjects: the persons it belongs to, or no person's, or nobody attributed it. */
 export type Subjects = readonly string[] | 'nobody' | 'unowned';
@@ -44,69 +41,6 @@ export function byTypeOf(personalValues: ReadonlyArray<{ readonly field: string;
         }
     }
     return out;
-}
-
-/** The names of any type that the person fields of a record's personal values hold, by each Tier 3 tag of theirs: whose it is by the type, where byTypeOf says nobody's. */
-export function namedByType(personalValues: unknown, fields: Readonly<Record<string, unknown>> | null): Map<string, readonly string[]> {
-    const out = new Map<string, readonly string[]>();
-    if (fields !== null) for (const { field, person } of rulesOf(personalValues)) {
-        const named = handlesOf(stringsIn(fields[person])).tags.filter(isNameTag);
-        if (named.length > 0) for (const { tag } of handlesOf(stringsIn(fields[field])).tier3) out.set(tag, [...new Set([...out.get(tag) ?? [], ...named])]);
-    }
-    return out;
-}
-
-/** A type's personal values as its version holds them. */
-const rulesOf = (personalValues: unknown) => (Array.isArray(personalValues) ? personalValues as ReadonlyArray<{ readonly field: string; readonly person: string }> : []);
-
-const SENTENCES = new Intl.Segmenter('und', { granularity: 'sentence' });
-
-/** Whether the last letter, digit or tag's end of `text` is a digit. */
-function endsInNumber(text: string): boolean {
-    for (let i = text.length - 1; i >= 0; i -= 1) if (/[\p{L}\p{N}\]]/u.test(text[i]!)) return /\p{N}/u.test(text[i]!);
-    return false;
-}
-
-/**
- * Where each sentence of a line starts, and where the last ends. A point before a number or a value may be an abbreviation's ("no. 5"), and one after
- * a number and before a word an ordinal's ("3. Mai"): what it parts is read as one sentence, which names more and never less.
- */
-function sentencesOf(line: string): readonly number[] {
-    const starts = [0];
-    for (const { index } of [...SENTENCES.segment(line)].slice(1)) {
-        // With no space before it, a tag's bracket is read as the end of the sentence it follows.
-        const at = tagAt(line, index - 1) === null ? index : index - 1;
-        const tag = tagAt(line, at);
-        if (tag === null ? !/^[^\p{L}\p{N}]*\p{N}/u.test(line.slice(at)) && !endsInNumber(line.slice(starts.at(-1), at)) : tag.kind !== 'tier3') starts.push(at);
-    }
-    return [...starts, line.length];
-}
-
-/**
- * The clauses of `text` that hold `value`, one a place of it, each between two ends of a sentence or two semicolons of its line: the names before the
- * value there, and all of them.
- */
-function clausesWith(value: string, text: string): ReadonlyArray<{ readonly before: readonly string[]; readonly names: readonly string[] }> {
-    return text.split('\n').filter((line) => line.includes(value)).flatMap((line) => {
-        const ends = [...sentencesOf(line), ...[...line.matchAll(/[;\u061B\uFF1B]/gu)].map(({ index }) => index)].sort((a, b) => a - b);
-        const namesIn = (from: number, to: number) => handlesOf([line.slice(from, to)]).tags.filter(isNameTag);
-        const out = [];
-        for (let at = line.indexOf(value); at >= 0; at = line.indexOf(value, at + value.length)) {
-            const from = ends.findLast((end) => end <= at)!;
-            out.push({ before: namesIn(from, at), names: namesIn(from, ends.find((end) => end > at)!) });
-        }
-        return out;
-    });
-}
-
-/**
- * The names `value` stands with in `texts`, their tags: those of its clause, in each text where a clause of it names any; and none where in such a text
- * it also stands with no name before it. What is somebody's is written after their name, on a card's line, in a table's row and in most sentences; a
- * figure that comes first is something else's, and the name after it is whom to ask, or who says it.
- */
-export function namesBeside(value: string, texts: readonly string[]): readonly string[] {
-    const told = texts.map((text) => clausesWith(value, text)).filter((clauses) => clauses.some(({ names }) => names.length > 0)).flat();
-    return told.some(({ before }) => before.length === 0) ? [] : [...new Set(told.flatMap(({ names }) => names))];
 }
 
 /**
@@ -171,7 +105,8 @@ export function typedAttribution(fields: Readonly<Record<string, unknown>>, pers
     for (const text of Object.values(fields).flatMap(stringsIn)) {
         for (const tag of parseTags(text)) (tag.kind === 'tier3' ? values : persons).push(text.slice(tag.start, tag.end));
     }
-    return attribute({ values, persons, byType: byTypeOf(rulesOf(personalValues), fields), model: new Map(), personal: new Set(personal) });
+    const rules = Array.isArray(personalValues) ? personalValues as ReadonlyArray<{ readonly field: string; readonly person: string }> : [];
+    return attribute({ values, persons, byType: byTypeOf(rules, fields), model: new Map(), personal: new Set(personal) });
 }
 
 /**
