@@ -681,7 +681,9 @@ export const STAGE_ENDS = {
     taken: { written: 0, unchanged: 'erased' }, // A typed write whose every record in flight an erasure took, each of one person alone: its stage 3 writes none.
     vetoed: { reason: 'masked_before_a_veto' }, // A page masked before a veto that names one of its identities: refused at its first stage (stageOne.ts).
     weaker: { reason: 'masked_under_a_weaker_profile' }, // A page whose masking left in clear a category the project's profile masks now: refused at its first stage (stageOne.ts).
-    publicationChanged: { reason: 'publication_changed' }, // A version asking another publication than its document's committed one, or two: refused whole at its first stage (stageOne.ts).
+    // A version asking another publication than its document's committed one, or two: refused whole at its first stage (stageOne.ts). Or a write under a page's refused one, asking another
+    // than the version.
+    publicationChanged: { reason: 'publication_changed' },
 } as const;
 
 /** What a page a first stage ends refused ends with: its contract's rejection or its writer's (contract.ts, rejectionOutcome), or its version's publication. */

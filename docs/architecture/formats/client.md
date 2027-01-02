@@ -848,12 +848,12 @@ Space: another writer's page, or the same page in another Space, is a page of it
 page of an older one, whenever each was admitted; of two sends of one page of one version, under two keys, the later received; and a page
 sent alone is newer than the pages of every version received before it, and older than those of every version received after it. At the
 commit a write older than another on its page never writes over it, nor brings back what it retired, whichever commits first; its job
-succeeds with `written` 0 and `unchanged` `older_version`. A write that writes nothing takes nothing from the write before it: a page
-refused, a job failed for good, a version refused, a write the order set aside. An empty page, and a version's retirement of the pages
-outside its list, are writes of their pages: an older write that commits after them writes nothing there. What the core holds once the
-versions received have committed is the same in every order of the jobs, for no two writes of one page share a memory id: the core
-refuses the second (below, "A memory id"). A page's job says what was done of its write when the job ended; what the core holds now is
-read from the core.
+succeeds with `written` 0 and `unchanged` `older_version`. A write that writes nothing takes nothing from the write before it, which is
+then the page's: a page refused, a job failed for good, a version refused, a write the order set aside. An empty page, and a version's
+retirement of the pages outside its list, are writes of their pages: an older write that commits after them writes nothing there. What the
+core holds once the versions received have committed is the same in every order of the jobs, for no two writes of one page share a memory
+id: the core refuses the second (below, "A memory id"). A page's job says what was done of its write when the job ended; what the core
+holds now is read from the core.
 
 **A version open.** A version is open on its document from the admission of its first page until every page of its list has been admitted, a
 newer version of the document has been admitted, a page sent alone closes it, or a week has passed with no page held for the document. While
@@ -877,22 +877,24 @@ What the core holds of the document, once the first stages of the versions recei
 - **The moment of the change is the commit of the version's first stage**, not a page's 202, which admits the page alone, its job `queued`
   until a first stage reads it. The stage runs once the version is complete, every page of its list admitted -- a page sent alone is
   complete at once --, and commits the version as one: a version sent whole as its own pages, every one of its list and no other; a page
-  sent alone as that page and, of each other page of its list, the newest write admitted on it for an earlier version, declared as the
-  version is (below), and never older than the write of that page committed last, else the page as the version a reader sees holds it, and no
-  page outside the list. Until that commit a reader reads the version before whole, and from it the new version whole; its brief and its
-  records follow, each in a stage of its own, the brief of a page that others follow once they have come ([the
+  sent alone as that page and, of each other page of its list, the newest write that stands of those admitted on it for an earlier version,
+  declared as the version is (below), and never older than the write of that page committed last, else the page as the version a reader sees
+  holds it, and no page outside the list. Until that commit a reader reads the version before whole, and from it the new version whole; its
+  brief and its records follow, each in a stage of its own, the brief of a page that others follow once they have come ([the
   data](../data.md#the-stages)).
 - **A page refused at the stage** was held under a key that has ended, or masked before an erasure of a person in its project, before a veto
   of one of its identities or under a masking profile that left more in clear, or is one its contract refuses by then. Sent alone it is
-  refused alone, and the document keeps its page as it was. **Of a version sent whole it refuses them all**: the document stays as it was, and
-  each page's job ends `refused`, one that does not stand by its own reason, the others by that of the first of them, `invalid_request` with no
-  path where that one is a place in a body not theirs. The rule is the same where the stage that reads the version first is that of a page
-  sent alone after it: the version stands under that page whole, or not at all. Where it is that of a newer version sent whole, the pages
-  held end `older_version`, as above, and one that an erasure had refused before keeps its reason: so no one page's job tells how a version
-  sent whole ended, and a client follows them all. A version that a page sent alone closed short of its last page is no such version: what
-  it had is written with that page, each page refused by itself. So a version goes with one key, and one that another key goes on with is
-  sent again from its first page, as a newer one; a person's pages are the person's, whichever session sends them. A version refused, or a
-  stage failed for good, leaves the document as it was.
+  refused alone: the newest write before it that stands is the page's, and where none does the document keeps its page as it was. A write
+  under it that asks another publication than the version does not stand either, and is refused, `publication_changed`. **Of a version sent
+  whole it refuses them all**: the document stays as it was, and each page's job ends `refused`, one that does not stand by its own reason,
+  the others by that of the first of them, `invalid_request` with no path where that one is a place in a body not theirs. The rule is the
+  same where the stage that reads the version first is that of a page sent alone after it: the version stands under that page whole, or not
+  at all. Where it is that of a newer version sent whole, the pages held end `older_version`, as above, and one that an erasure had refused
+  before keeps its reason: so no one page's job tells how a version sent whole ended, and a client follows them all. A version that a page
+  sent alone closed short of its last page is no such version: what it had is written by that page's stage, each page refused by itself, the
+  one that closed it too. So a version goes with one key, and one that another key goes on with is sent again from its first page, as a
+  newer one; a person's pages are the person's, whichever session sends them. A version refused, or a stage failed for good, leaves the
+  document as it was.
 - **An empty page** stores nothing, and retires the earlier version's same page, its job succeeding with `written` 0. No model's
   extraction decides whether a page is written: the first stage writes its passages and their vectors, and the brief and the records a
   model extracts follow. A page's job that wrote nothing says why in `unchanged`, `older_version` or `another_list` (above); the third

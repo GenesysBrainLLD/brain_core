@@ -123,7 +123,8 @@ export const WORKER_OUTCOMES: WorkerOutcomes = {
         { id: 'refused-stage-masked-before-a-veto', state: 'refused', site: `${WORKER}, attempt`, outcome: { reason: STAGE_ENDS.vetoed.reason } },
         { id: 'refused-page-masked-under-a-weaker-profile', state: 'refused', site: `${STAGE_ONE}, compose`, outcome: STAGE_ENDS.weaker },
         { id: 'refused-stage-masked-under-a-weaker-profile', state: 'refused', site: `${WORKER}, attempt`, outcome: { reason: STAGE_ENDS.weaker.reason } },
-        // A version that asks another publication than its document's committed one, or two (stageOne.ts): each page it would take, and its stage.
+        // A version that asks another publication than its document's committed one, or two (stageOne.ts): each page it would take, and its stage;
+        // and a page's write under a refused one, asking another than the version (compose).
         { id: 'refused-page-publication-changed', state: 'refused', site: `${STAGES}, finishStagePages`, outcome: STAGE_ENDS.publicationChanged },
         { id: 'refused-stage-publication-changed', state: 'refused', site: `${WORKER}, attempt`, outcome: { reason: STAGE_ENDS.publicationChanged.reason } },
         // A stage's failure, the worker's: what it read kept moving under it past its restarts, or its database refused it.

@@ -191,6 +191,10 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   unit; the values of a fact and its history; paths among records; an identity's roles and forms; who takes part in a record; and equal
   passages in a search. Of the two tags a read gives the one by which its reader is shown the name in clear. Nothing stored changes, and
   nothing has to be done.
+- **A page sent again and refused takes nothing from the write before it.** Where a page was sent alone twice before the core had written
+  either, and the second was refused -- its key had ended, a veto had come, or the masking profile had begun to mask more --, the first was
+  lost if the job of another page of the document ran first: it ended `older_version`, with nothing written, and a reader kept the page from
+  before both. The first is now written, whichever job runs first.
 - **No index keeps for good whom a deletion took.** An index copies some of its keys where no clean-up of the database reaches, so the
   identifier of an erased account, or of a deleted end user, could stay there until somebody rebuilt that index by hand. The worker now
   rebuilds each index that may hold one, by itself, while everybody goes on writing: at once after the first such deletion, and then once a

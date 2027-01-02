@@ -275,6 +275,43 @@ test('a newer version\'s first stage that read a page held, which an older versi
     assert.deepEqual((await rowOf(two)).version, 2);
 });
 
+// Page 1 sent alone under one key, then again under a second, and page 2 under a third; page 2's first stage has read both writes of page 1 and is held at its vectors' call when the second
+// key is revoked, and, in the second case, the first too. The commit refuses each in its turn, and the stage composes again: page 1 is the older write's, its dictionary and its vocabulary
+// saved, the refused one's namespace retired; or neither's, and page 2 is committed alone. The stages of their own versions find the row past them. @lesson -- red with the write under a
+// page's refused newest one left unread (stageOne.ts, compose, the loop over a page's writes): page 1 is written by neither, its older write ended older_version, its namespace retired.
+test('a key revoked while another page\'s first stage runs: its page is the older write\'s, with its dictionary and its vocabulary; that key revoked too, no write\'s', WAITS, async (t) => {
+    for (const both of [false, true]) {
+        const w = await stageWorld(s);
+        const keys = [await stageKey(s, w)];
+        for (let n = 0; n < 2; n += 1) keys.push(await sameAppKey(w, keys[0]!));
+        const sourceDoc = `pdf_${hex(8)}`, entry = (sign: string) => `1${sign.repeat(20)}`;
+        const older = await receive(s, w, { content: `TEST ${HER} signed page one.`, page: { sourceDoc, number: 1 }, key: keys[0]!, vocabulary: [entry('o')] });
+        const newer = await receive(s, w, { content: `TEST ${HIM} signed page one.`, page: { sourceDoc, number: 1 }, key: keys[1]!, vocabulary: [entry('n')] });
+        const other = await receive(s, w, { content: 'TEST Page two of the lease.', page: { sourceDoc, number: 2 }, key: keys[2]!, vocabulary: [entry('t')] });
+        const namespaces = [await namespaceOf(older), await namespaceOf(newer), await namespaceOf(other)];
+        const [one, two, three] = await claimed(s, [stageJob(older, 1), stageJob(newer, 1), stageJob(other, 1)]);
+        const vectors = embedder(t);
+        const embedding = vectors.hold();
+        const attempt = runStageOne(firstPorts(w, s.db, vectors), three!);
+        await reachedBy(embedding.reached, attempt, 'its vectors\' call, after its read');
+        for (const key of both ? [keys[0]!, keys[1]!] : [keys[1]!]) await keyRevoked(s, key);
+        embedding.release();
+        assert.deepEqual(await attempt, { kind: 'committed', written: both ? 1 : 2, pagesRefused: both ? 2 : 1 });
+        assert.deepEqual(vectors.asked, [[`TEST ${HIM} signed page one.`, 'TEST Page two of the lease.'], [`TEST ${HER} signed page one.`]],
+            'the older write\'s vector asked once its page is its own, none again');
+        assert.deepEqual(await passagesOf(other), [...(both ? [] : [[3, `TEST ${HER} signed page one.`]]), [3, 'TEST Page two of the lease.']]);
+        const written = { state: 'succeeded', outcome: { written: 1 }, request: false }, refused = { state: 'refused', outcome: { reason: 'credential_revoked' }, request: false };
+        assert.deepEqual([await jobOf(older.jobId), await jobOf(newer.jobId), await jobOf(other.jobId)], [both ? refused : written, refused, written]);
+        const [kept, retired] = [{ rows: 1, pieces: 1 }, { rows: 0, pieces: 0 }];
+        assert.deepEqual(await Promise.all(namespaces.map(writeOf)), [both ? retired : kept, retired, kept], 'each write\'s namespace and its dictionary');
+        const units = await s.sql<Array<{ page: number; entries: string[] }>>`SELECT page, entries FROM core.vocabulary_units WHERE document_id = ${other.documentId} ORDER BY page`;
+        assert.deepEqual(units.map(({ page, entries }) => [page, entries]), [...(both ? [] : [[1, [entry('o')]]]), [2, [entry('t')]]]);
+        const ended = { kind: 'refused', outcome: { reason: 'credential_revoked' } };
+        assert.deepEqual([await runStageOne(firstPorts(w, s.db, embedder()), one!), await runStageOne(firstPorts(w, s.db, embedder()), two!)], [both ? ended : { kind: 'left' }, ended],
+            'the stage of the older write\'s own version left; each stage of a key that has ended refused by its gate');
+    }
+});
+
 // ------------------------------------------------------------------------------------------------ a version that brings nothing, under the gate
 
 /** The project's mark moved past every page received so far, as an erasure of a person no row names moves it: those pages masked before it. */

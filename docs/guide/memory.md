@@ -57,7 +57,8 @@ A document sent whole, and a page of it sent again alone, is the example of [The
 the CLI's lines are in [Everyday tasks](tasks.md#a-document-written-and-deleted).
 A page sent alone while a version sent whole is incomplete is refused, unless it closes that version with what it has; and a page that
 declares another speaker, source or host than its version's is refused.
-Of two versions the one received last wins, whichever job runs first.
+Of two versions the one received last wins, whichever job runs first. One refused takes nothing from the one before it: a page sent alone
+twice, and refused the second time, is as it was sent the first.
 A page that a newer version of its document overtakes, one received while the page was masked, is answered 202 and masked like any write,
 its `version` 0, and its job ends with nothing written, `unchanged` `older_version`. So is a page of a version that is over; and so ends
 the job of a held page that a newer write of the same page supersedes, at its version's first stage.

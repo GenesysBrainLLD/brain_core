@@ -661,15 +661,19 @@ server of 1.0.x left such a version open, with nothing held for it: each page of
 ends. So is read a version whose every page so far a person's erasure ended, once the rows of their jobs are gone, a day after: nothing
 tells the two apart.
 
-A first stage takes each page's newest write, never one older than the write of that page it has committed, compared by version, then by
-ticket (`olderThanCommitted` in `stageOne.ts`; `core.received_pages`). So neither how long a masking took nor the order in which jobs run or
-commit decides what a reader sees.
+A first stage takes each page's newest write that stands, never one older than the write of that page it has committed, compared by version,
+then by ticket (`olderThanCommitted` in `stageOne.ts`; `core.received_pages`). One refused takes nothing from the write before it: the stage
+goes on to that one, each refused by its own reason, and where the commit refuses one, its key ended, it reads and composes again. Under a
+refused one, a write asking another publication to the Space than the version is refused for it, since two would refuse the version whole. A
+version that is not written, for none of its pages' newest writes stands and it holds to no edition (below), or for the publication they
+ask, leaves the writes under the refused ones to the stages of their own versions, which give them their own days. So neither how long a
+masking took nor the order in which jobs run or commit decides what a reader sees.
 
 A version sent whole is an edition, taken whole or not at all (`compose` in `stageOne.ts`): a page of its list refused -- by its writer, an
 erasure since its masking, a veto, the project's profile or its contract --, or held no more since an erasure ended it, refuses every page
 of it, and the document stays as it was. The first stage of a page sent alone after it holds to the same rule, by the editions past the
 version a reader sees, which its read brings with the pages held (`StageOneSource.editions`). One whose first stage has no job was closed by
-a page sent alone, and is written with what it had.
+a page sent alone, and is written with what it had, by that page's stage or a later one's, also where that page is itself refused.
 
 A sealed ingest under an API key takes its number in its first statement, where the key holds and no job has the operation's key, before
 the key's client thumbprint is compared with the proof's in memory (`keyRefused` in `apiKeys.ts`), and before the route refuses an end user

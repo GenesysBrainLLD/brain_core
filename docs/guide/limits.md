@@ -712,7 +712,8 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   page's reason. Send the whole file again. Where a newer edition is written first, a page refused already keeps its reason and the others
   end with nothing written, `unchanged` `older_version`: so follow every page's job, and send that file again only where it is still the
   edition to be read. `gb`, with `--wait` or `--wait-all`, says so and gives the line; where another key goes on with a document it sends
-  every page again by itself, and the SDKs do not. A page sent alone is refused alone.
+  every page again by itself, and the SDKs do not. A page sent alone is refused alone, and takes nothing from what was sent of that page
+  before it.
 - **While the model provider's quota is spent, a write's job waits**: it goes back to the queue without counting the attempt, and comes
   back after the wait the provider names, a second at least; where the provider names none, it waits 5, 10, 20 and 40 minutes, then an
   hour at a time, and comes to the hour sooner where it had waited for the provider before. A job whose wait would end more than a week

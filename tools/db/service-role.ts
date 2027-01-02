@@ -2322,8 +2322,9 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
     };
     /**
      * A first stage's plan, by the stage's rules (stageOne.ts, compose): each page of the set its newest held write, taken where it was
-     * masked under the mark the stage read, else refused and carried from the version a reader sees; a write naming another list ended
-     * as such; every other held write it read superseded; its passages, tables, fingerprint and publication as the stage composes them.
+     * masked under the mark the stage read, else refused and carried from the version a reader sees, no page refused here having an older
+     * write held under it; a write naming another list ended as such; every other held write it read superseded; its passages, tables,
+     * fingerprint and publication as the stage composes them.
      */
     const planOf = (source: StageOneSource) => {
         const mark = source.document.mark;

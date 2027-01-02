@@ -1,15 +1,15 @@
 // A version's first stage: its pages, as received and masked, become its passages and their vectors, its tables' census and its forms
 // written as one, in one transaction that replaces the version before whole -- the first commit, which makes the version readable
-// before its brief and records. Each page of its receipt's set is its newest held write, or the page carried from the version a reader
-// sees; a held write it supersedes ends succeeded with nothing written (`older_version`), its namespace retired where no passage names
-// it. THE MARK: the transition names the least of the marks its held pages were masked under and its carried pages are read under, so
+// before its brief and records. Each page of its receipt's set is its newest held write that stands, or the page carried from the version a
+// reader sees; a held write it supersedes ends succeeded with nothing written (`older_version`), its namespace retired where no passage
+// names it. THE MARK: the transition names the least of the marks its held pages were masked under and its carried pages are read under, so
 // that an erasure committed since any of them refuses the commit; a held page masked before such an erasure is refused
 // (masked_before_an_erasure), since the core holds no clear text to mask it again. AN EDITION, a version sent whole, is taken with every page
 // of its list or not at all (compose): one page refused refuses them all, and the document stays as it was; a page sent alone is refused
-// alone (documentStageEditions.test.ts). A VERSION REFUSED by a refusal that lasts, the write gate's, is never written, its pages refused with
-// it; a first stage ending with no commit ends the pages no stage to come reads (documentStages.ts, THE PAGES A FIRST STAGE LEAVES). Its
-// restarts are bounded, a moved row read again past that bound (`moves`), none asking a vector it holds again (documentStageMarks.test.ts,
-// documentStageGate.test.ts, documentStages.test.ts 4., sealedJob.test.ts).
+// alone, and takes nothing from the write before it (documentStageEditions.test.ts). A VERSION REFUSED by a refusal that lasts, the write
+// gate's, is never written, its pages refused with it; a first stage ending with no commit ends the pages no stage to come reads
+// (documentStages.ts, THE PAGES A FIRST STAGE LEAVES). Its restarts are bounded, a moved row read again past that bound (`moves`), none
+// asking a vector it holds again (documentStageMarks.test.ts, documentStageGate.test.ts, documentStages.test.ts 4., sealedJob.test.ts).
 
 import type { ModelCallFailure } from '../../../../../packages/model-client/src/index.ts';
 import type { Database } from '../../../../../packages/db/src/index.ts';
@@ -191,7 +191,7 @@ function editionRefused(edition: Edition, own: readonly HeldPage[], refusalOf: (
 }
 
 /**
- * The version's composition, which mixes no declarations: each page of its set the newest held write of it declared as its receipt is,
+ * The version's composition, which mixes no declarations: each page of its set the newest held write of it that stands, declared as its receipt is,
  * unless older than the page's write committed last (olderThanCommitted), else the page carried from a version so declared, else retired.
  * AN EDITION, a version sent whole and received to its last page, is taken with every page of its list or not at all, by its own first stage
  * and by one of a page sent alone after it: nothing older stands beside the pages of one taken, and one refused leaves the document as it was.
@@ -209,7 +209,6 @@ function compose(source: StageOneSource, version: number, typeMaps: ReadonlyMap<
     const taken: HeldPage[] = [];
     const erased: string[] = [];
     const refused: Array<{ readonly jobId: string; readonly outcome: PageRefusal }> = [];
-    const asked = new Set<boolean>();
     const carriedPages: number[] = [];
     const dropped: number[] = [];
     const vocabulary = new Map<number, { readonly entries: readonly string[]; readonly uncounted: readonly string[] }>();
@@ -239,6 +238,15 @@ function compose(source: StageOneSource, version: number, typeMaps: ReadonlyMap<
     const refuse = (held: HeldPage, outcome: Refusal): void => {
         if (outcome.reason === STAGE_ENDS.erased.reason) erased.push(held.jobId);
         else refused.push({ jobId: held.jobId, outcome });
+    };
+    /** Whether a held write that stands asks its publication to its Space; and what several ask of it. */
+    const publishes = (held: HeldPage): boolean => {
+        const parsed = requestOf(held);
+        return parsed.ok && parsed.request.publishToSpace === true;
+    };
+    const asking = (held: readonly HeldPage[]): Plan['publication'] => {
+        const asked = new Set(held.map(publishes));
+        return asked.size === 0 ? { asks: 'none' } : asked.size === 1 ? { asks: 'one', published: asked.has(true) } : { asks: 'two' };
     };
     // A write that named another list than its version's is no page of any version; one declared otherwise, a page of an earlier version admitted under
     // its own, is superseded by this one; and so is one of a version over short of its last page, whose pages would stand among those of another edition.
@@ -275,6 +283,9 @@ function compose(source: StageOneSource, version: number, typeMaps: ReadonlyMap<
     // Each page's writes, the oldest first, as the read orders them.
     const written = new Map<number, HeldPage[]>();
     for (const page of writes) written.set(page.page, [...(written.get(page.page) ?? []), page]);
+    // An edition it holds to stands by its pages, one that a page sent alone since takes the place of among them: its writer refused refuses the edition, or, of one
+    // closed short, that page. One refused already is asked of no more, or the stage would read again without end.
+    const holding = writes.filter((page) => (page.version === ground || page.version === shape?.version) && refusalOf(page) === null);
     // The version's set: its receipt's list, which holds that list and each page sent alone since, one refused at its receipt among them; or, where an edition fell
     // after it, that list and each page held since; where there is none, its receipt's and each page a reader has, which an edition refused takes nothing from.
     const set = receiptRuns(shape !== null && fell ? shape.pages : listed);
@@ -294,7 +305,6 @@ function compose(source: StageOneSource, version: number, typeMaps: ReadonlyMap<
     };
     const take = (page: number, held: HeldPage, request: IngestionRequest): void => {
         taken.push(held);
-        asked.add(request.publishToSpace === true);
         const cut = cutPages([{ page, text: request.content, tier3Ns: held.tier3Ns }]);
         for (const p of cut.passages) passages.push(fromCut(p, `new:${page}`, request));
         vocabulary.set(page, { entries: request.vocabulary, uncounted: request.uncounted });
@@ -303,42 +313,47 @@ function compose(source: StageOneSource, version: number, typeMaps: ReadonlyMap<
     };
     const pages = whole !== null ? [] : [...new Set([...written.keys(), ...carriedByPage.keys()])].filter(within).sort((a, b) => a - b);
     const outside = [...new Set([...source.committed.keys(), ...carriedByPage.keys()])].filter((page) => !within(page));
+    /** A page's writes, the newest first. One older than its write committed last, empty or a retirement, never writes over it: the page is carried, the write superseded. */
+    const writesOf = (page: number): readonly HeldPage[] => (written.get(page) ?? []).filter((held) => !olderThanCommitted(held, source.committed.get(page))).toReversed();
+    // The publication the version is written with, by what it is written for whatever fell: each page's newest write, where it stands, or, where none does, the edition it holds to. Null
+    // where there is none of these, or they ask two, or another than the document's (publicationChanged): the version is not written then, and a write under a refused one stays held, for
+    // the stage of its own version, which gives it its own day.
+    const newest = pages.flatMap((page) => writesOf(page).slice(0, 1)).filter((held) => refusalOf(held) === null);
+    const wanted = asking(newest.length > 0 ? newest : holding);
+    const publishing = wanted.asks === 'one' && !publicationChanged(wanted, source.document) ? wanted.published : null;
     for (const page of pages) {
         let takes = false;
-        for (const held of (written.get(page) ?? []).toReversed()) {
-            // A write older than the page's write committed last, empty or a retirement, never writes over it: the page carried, the write superseded.
-            if (olderThanCommitted(held, source.committed.get(page))) break;
-            const refusal = refusalOf(held);
+        for (const held of writesOf(page)) {
+            // Under a refused one, a write that asks another publication than the version is refused for it: with two asked the version would be, whole. An edition taken whole keeps its
+            // page all the same.
+            const refusal = refusalOf(held) ?? (publishing !== null && publishes(held) !== publishing && held.version !== ground ? STAGE_ENDS.publicationChanged : null);
             const parsed = refusal === null ? requestOf(held) : null;
             if (parsed?.ok === true) {
                 take(page, held, parsed.request);
                 takes = true;
                 break;
             }
-            // A page sent alone is refused alone: over an edition it leaves that edition's own, else its page is carried, as one not sent again is.
+            // A page sent alone is refused alone, and takes nothing from the write before it, an edition's own among them: the newest that stands is the page's, and where
+            // none does the page is carried, as one not sent again is.
             refuse(held, refusal!);
-            if (ground === null) break;
+            if (publishing === null) break;
         }
         if (!takes) carry(page);
     }
-    // Superseded by the commit: every write the stage read that it neither takes nor ends otherwise -- an older write of a page, whether its
-    // newest write is taken or refused, and every write of a page outside its set --, which no first stage could take once the commit has
+    // Superseded by the commit: every write the stage read that it neither takes nor ends otherwise -- a write of a page older than the one it
+    // takes, or than the page's committed last, and every write of a page outside its set --, which no first stage could take once the commit has
     // moved the row past every version before this one (the guard: a version newer than the row's), its own version's stage ending left.
     // A version that brings nothing commits nothing and supersedes none (runStageOne): an older write stays held for its own version.
     const decided = new Set([...taken.map((page) => page.jobId), ...erased, ...anotherList, ...refused.map((page) => page.jobId)]);
     const superseded = source.held.filter((page) => !decided.has(page.jobId)).map((page) => page.jobId);
     const ending = new Set([...superseded, ...anotherList]);
     const writers = new Map<string, { readonly writer: PageWriter; readonly takes: boolean }>();
-    // An edition it holds to stands by its pages, one that a page sent alone since takes the place of among them: its writer refused refuses the edition, or, of one
-    // closed short, that page. One refused already is asked of no more, or the stage would read again without end.
-    const holding = writes.filter((page) => (page.version === ground || page.version === shape?.version) && refusalOf(page) === null);
     for (const held of [...taken, ...holding]) writers.set(writerKey(held.writer), { writer: held.writer, takes: true });
     for (const held of source.held) if (ending.has(held.jobId) && !writers.has(writerKey(held.writer))) writers.set(writerKey(held.writer), { writer: held.writer, takes: false });
-    const publication: Plan['publication'] = asked.size === 0 ? { asks: 'none' } : asked.size === 1 ? { asks: 'one', published: asked.has(true) } : { asks: 'two' };
     const retired = [...outside, ...dropped].sort((a, b) => a - b);
     const latest = taken.reduce<HeldPage | null>((one, page) => (one === null || page.receiptTicket > one.receiptTicket ? page : one), null);
     return {
-        passages, taken, retired, superseded, anotherList, erased, refused, whole, mark: now, publication, next: latest?.writer ?? null,
+        passages, taken, retired, superseded, anotherList, erased, refused, whole, mark: now, publication: asking(taken), next: latest?.writer ?? null,
         writing: { ...declared, zone }, replaces: latest?.replaces ?? null, writers: [...writers.values()],
         administered: taken.every((page) => page.administered) && (carriedPages.length === 0 || source.document.administered),
         writerKey: oneKey([...taken.map((page) => (page.writer.kind === 'api_key' ? page.writer.actorId : null)), ...(carriedPages.length === 0 ? [] : [source.document.writerKey])]),
