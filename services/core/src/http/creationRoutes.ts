@@ -303,7 +303,7 @@ export function createSpaceRoute(options: CreationRouteOptions): Handler {
             };
             let written: Written;
             try {
-                written = await makeSpace(db, { proof, projectId, spaceId, name: body.name, description, operation, epochKey }, (ms) => request.timeLeft() > ms);
+                written = await makeSpace(db, { proof, projectId, spaceId, name: body.name, description, operation, epochKey }, subject, () => request.timeLeft() - AFTER_THE_MINT_MS);
             } catch (error) {
                 if (isDefect(error)) return internal({ failure: (error as Error).name });
                 return answerUnknown(readAgain, error);

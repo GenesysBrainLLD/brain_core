@@ -616,28 +616,37 @@ test('@lesson a Space made has, at its commit, its partitions of the passages\' 
 });
 
 /**
- * A Space `w`'s owner makes by `operation`, while `lasts` says that its request has the time, `beforeCommit` run before each try's commit: what its making came to, its failure's
- * code, each failure a try of it ended by, by its name and its code, and its key.
+ * A Space `w`'s owner makes by `operation`, by `db` unless another is given, its request's time left as `timeLeft` says it, `beforeCommit` run before each try's commit: what its making came
+ * to, its failure's code; each failure a try of it ended by, by its code; and its key.
  */
-async function making(w: StageWorld, lasts: () => boolean, { operation = { keyDigest: hex(32), fingerprint: hex(32) }, beforeCommit }: {
-    readonly operation?: { readonly keyDigest: string; readonly fingerprint: string }; readonly beforeCommit?: (tx: Transaction) => Promise<unknown>;
-} = {}): Promise<{ readonly came: Promise<string>; readonly refused: ReadonlyArray<{ readonly by: string; readonly code: string | null }>; readonly key: string }> {
+async function making(w: StageWorld, timeLeft: () => number, { db = s.db, operation = { keyDigest: hex(32), fingerprint: hex(32) }, beforeCommit }: {
+    readonly db?: Database; readonly operation?: { readonly keyDigest: string; readonly fingerprint: string }; readonly beforeCommit?: (tx: Transaction) => Promise<unknown>;
+} = {}): Promise<{ readonly came: Promise<string>; readonly refused: ReadonlyArray<string | null>; readonly key: string }> {
     const proof = await sessionProof(s, w.owner, 'admin', Date.now());
     const spaceId = `space_${hex(12)}`;
-    const refused: Array<{ by: string; code: string | null }> = [];
-    const transaction = (work: (tx: Transaction) => Promise<unknown>) => s.db.transaction(async (tx) => {
+    const refused: Array<string | null> = [];
+    const transaction = (work: (tx: Transaction) => Promise<unknown>) => db.transaction(async (tx) => {
         const answer = await work(tx);
         await beforeCommit?.(tx);
         return answer;
     }).catch((error: unknown) => {
-        refused.push({ by: (error as Error).name, code: failureCode(error) });
+        refused.push(failureCode(error));
         throw error;
     });
-    const came = makeSpace({ transaction } as unknown as Database, {
+    const came = makeSpace({ transaction, execute: db.execute.bind(db) } as unknown as Database, {
         proof, projectId: w.projectId, spaceId, name: 'TEST Second', description: null, operation, epochKey: { keyId: 'A'.repeat(43), ciphertext: new Uint8Array(60) },
-    }, lasts).then((written) => written.kind, (error: unknown) => failureCode(error) ?? String(error));
+    }, w.owner, timeLeft).then((written) => written.kind, (error: unknown) => failureCode(error) ?? String(error));
     return { came, refused, key: spaceKeyOf(w.projectId, spaceId) };
 }
+
+/** A request's time, `ms` of it left now, and as much less at each look as has passed. */
+function timeOf(ms: number): () => number {
+    const over = performance.now() + ms;
+    return () => over - performance.now();
+}
+
+/** A request's time, all of it left at each look. */
+const ALL_ITS_TIME = () => 20_000;
 
 /** Resolves once `n` tries of a making have been refused. */
 async function refusedTimes(t: TestContext, refused: readonly unknown[], n: number): Promise<void> {
@@ -647,98 +656,95 @@ async function refusedTimes(t: TestContext, refused: readonly unknown[], n: numb
     }
 }
 
-// @lesson -- red with a Space's making that asks for its tables' locks whoever holds them (creations.ts, writeSpace, UPKEPT): waiting for the upkeep to end, a vacuum or an index's
-// rebuild, it held every write of the records behind it for as long.
+// @lesson -- red with a Space's making that asks at its commit alone for the tables its partitions refer to (creations.ts, makeSpace, heldForSpace): waiting for the upkeep to end, a vacuum
+// or an index's rebuild, it held every write of theirs behind it for as long.
 test('@lesson a Space made while the upkeep holds a table its partitions refer to waits for its end, no write of that table behind it; past its request\'s time it is refused, nothing of it made', WAITS, async (t: TestContext) => {
     const w = await stageWorld(s);
     for (const table of ['memories', 'passages']) {
         // The mode a vacuum and a concurrent rebuild hold their table in for as long as they run.
         const letGo = await held(t, s.sql, (q) => q`LOCK TABLE ${q('core')}.${q(table)} IN SHARE UPDATE EXCLUSIVE MODE`);
-        let time = true;
-        const late = await making(w, () => time);
-        await refusedTimes(t, late.refused, 2);
-        time = false;
-        assert.deepEqual([await late.came, await relations([lexiconOfSpace(late.key).partition])], ['55P03', []], 'its request\'s time past: refused, as a lock is');
-        const made = await making(w, () => true);
-        await refusedTimes(t, made.refused, 1);
+        const late = await making(w, timeOf(700));
+        await lockWaits(t, s, 1, 'the making, on the upkeep', late.came);
+        assert.equal(await soon(s.sql`UPDATE ${s.sql('core')}.${s.sql(table)} SET project_id = project_id WHERE false`.then(() => 'written')), 'written', 'a write of the table, the making waiting');
+        assert.deepEqual([await late.came, late.refused, await relations([lexiconOfSpace(late.key).partition])], ['55P03', ['55P03'], []], 'its request\'s time past: refused, as a lock is');
+        const made = await making(w, ALL_ITS_TIME);
+        await lockWaits(t, s, 1, 'the making, on the upkeep', made.came);
         await letGo();
-        assert.deepEqual([await made.came, (await relations([lexiconOfSpace(made.key).partition])).length], ['created', 1], `${table}: made once the upkeep has ended`);
-        // A lock its commit had waited for is refused by Postgres, under another name.
-        assert.deepEqual(new Set([...late.refused, ...made.refused].map(({ by }) => by)), new Set(['CreationFailure']), `${table}: refused before its locks were asked for, each time, nobody behind it`);
+        assert.deepEqual([await made.came, made.refused, (await relations([lexiconOfSpace(made.key).partition])).length], ['created', [], 1], `${table}: made once the upkeep has ended`);
     }
 });
 
-// @lesson -- red with a making that had nothing to write refused for the upkeep's sake (creations.ts, writeSpace): the same creation asked again waited for its end, or was refused, where
-// its Space was there.
+// @lesson -- red with a connection of the pool for each making that waits (creations.ts, makeSpace, inTurn): as many Spaces asked for at once as the pool has connections, and every other
+// request of the process waited for the upkeep with them; and red with a turn kept by one whose time is over.
+test('@lesson however many Spaces are asked for at once while the upkeep holds a table of theirs, they wait on one connection of the pool: every other request goes on, and each is made in its turn', WAITS, async (t: TestContext) => {
+    const w = await stageWorld(s);
+    const url = new URL(maintenanceUrl());
+    url.pathname = `/${s.name}`;
+    const pool = connectDatabase(url.toString(), { max: 2 });
+    t.after(() => pool.close());
+    const letGo = await held(t, s.sql, (q) => q`LOCK TABLE core.memories IN SHARE UPDATE EXCLUSIVE MODE`);
+    const first = await making(w, timeOf(1_000), { db: pool.db });
+    await lockWaits(t, s, 1, 'the first, on the upkeep', first.came);
+    const late = await making(w, timeOf(200), { db: pool.db });
+    const others = await Promise.all([1, 2, 3, 4].map(() => making(w, ALL_ITS_TIME, { db: pool.db })));
+    assert.deepEqual([await late.came, late.refused], ['55P03', []], 'its time over while it waited for its turn: refused, and no transaction of it');
+    assert.equal(await soon(pool.db.execute(sql`SELECT 1`).then(() => 'answered')), 'answered', 'another request, all of them waiting');
+    assert.equal(pool.connections().held, 1);
+    assert.equal(await first.came, '55P03');
+    await letGo();
+    assert.deepEqual(await Promise.all(others.map(({ came }) => came)), ['created', 'created', 'created', 'created']);
+});
+
+// @lesson -- red with a making that had nothing to write waiting for the upkeep (creations.ts, makeSpace, its receipt looked for first): the same creation asked again waited for its end, or
+// was refused, where its Space was there.
 test('@lesson a Space\'s creation asked again while the upkeep holds a table its partitions refer to is answered at once: its operation is taken', WAITS, async (t: TestContext) => {
     const w = await stageWorld(s);
     const operation = { keyDigest: hex(32), fingerprint: hex(32) };
-    assert.equal(await (await making(w, () => true, { operation })).came, 'created');
+    assert.equal(await (await making(w, ALL_ITS_TIME, { operation })).came, 'created');
     const letGo = await held(t, s.sql, (q) => q`LOCK TABLE core.memories IN SHARE UPDATE EXCLUSIVE MODE`);
-    const again = await making(w, () => false, { operation });
-    assert.deepEqual([await again.came, again.refused], ['operation_taken', []]);
+    const again = await making(w, ALL_ITS_TIME, { operation });
+    assert.deepEqual([await soon(again.came), again.refused], ['operation_taken', []]);
     await letGo();
 });
 
-// @lesson -- red with whatever holds a table in the upkeep's mode taken for the upkeep (creations.ts, UPKEPT): a vacuum the server began by itself, which gives the table up to whoever
-// waits for it and to nobody who looks; the upkeep of another database; and that of a table that the keys of a Space's partitions do not name.
-test('@lesson a Space\'s making waits for no other than the upkeep of its own tables: another role\'s hold it asks the lock of, another database\'s and another table\'s it passes', WAITS, async (t: TestContext) => {
+// @lesson -- red with a Space's making that waits for the upkeep of any table, or of any database (spaceReservation.ts, PARTITIONS_REFER_TO).
+test('@lesson a Space\'s making waits for no other than the upkeep of its own tables: another database\'s and another table\'s it passes', WAITS, async (t: TestContext) => {
     const w = await stageWorld(s);
-    const role = s.name;
-    await s.sql.unsafe(`CREATE ROLE "${role}" LOGIN SUPERUSER PASSWORD 'TEST'`);
-    const url = new URL(maintenanceUrl());
-    url.pathname = `/${s.name}`;
-    url.username = role;
-    url.password = 'TEST';
-    const another = postgres(url.toString(), { max: 1, onnotice: () => {} });
-    t.after(async () => {
-        await another.end({ timeout: 5 });
-        await s.sql.unsafe(`DROP ROLE IF EXISTS "${role}"`);
-    });
-    const byAnother = await held(t, another, (q) => q`LOCK TABLE core.memories IN SHARE UPDATE EXCLUSIVE MODE`);
-    const waits = await making(w, () => true);
-    await lockWaits(t, s, 1, 'the making\'s commit, on the other role\'s hold', waits.came);
-    await byAnother();
-    assert.deepEqual([await waits.came, waits.refused], ['created', []]);
     const others = await s.sql<Array<{ name: string }>>`SELECT r.relname AS name FROM pg_catalog.pg_class r WHERE r.relnamespace = 'core'::pg_catalog.regnamespace
         AND EXISTS (SELECT 1 FROM pg_catalog.pg_constraint c WHERE c.contype = 'f' AND c.confrelid = r.oid) AND NOT EXISTS (SELECT 1 FROM pg_catalog.pg_constraint c
             JOIN pg_catalog.pg_class p ON p.oid = c.conrelid WHERE c.contype = 'f' AND c.confrelid = r.oid AND (p.relkind = 'p' OR p.relispartition)) ORDER BY 1`;
     assert.ok(others.length > 5, 'the control: the tables that others refer to, and no partition');
     const ofOthers = await held(t, s.sql, (q) => q.unsafe(`LOCK TABLE ${others.map(({ name }) => `core."${name}"`).join(', ')} IN SHARE UPDATE EXCLUSIVE MODE`));
-    const beside = await making(w, () => false);
-    assert.deepEqual([await beside.came, beside.refused], ['created', []]);
+    assert.equal(await soon((await making(w, ALL_ITS_TIME)).came), 'created', 'the upkeep at work on every other table');
     await ofOthers();
     const twin = await twinOf(s);
     t.after(() => twin.drop());
     const there = await held(t, twin.sql, (q) => q`LOCK TABLE core.memories IN SHARE UPDATE EXCLUSIVE MODE`);
-    const here = await making(w, () => false);
-    assert.deepEqual([await here.came, here.refused], ['created', []]);
+    assert.equal(await soon((await making(w, ALL_ITS_TIME)).came), 'created', 'another database\'s at work on the same table');
     await there();
 });
 
-// @lesson -- red with a deadlock not tried again (creations.ts, TRIED_AGAIN): a rebuild of the upkeep's begun between the making's look and its commit, which waits for the lock that the
-// rebuild holds, its snapshot one that the rebuild waits for: Postgres ends the one that looks first, the making, and its request was answered as a failure.
-test('@lesson a Space\'s making that Postgres ends as the victim of a deadlock with a rebuild begun meanwhile is made all the same', WAITS, async (t: TestContext) => {
+// @lesson -- red with a deadlock not tried again (creations.ts, makeSpace, triedAgain): a write that holds one of the two tables asks for the other, which the making's commit holds while it
+// waits for the first: Postgres ends the one that looks first, the making, and its request was answered as a failure.
+test('@lesson a Space\'s making that Postgres ends as the victim of a deadlock with a write is made all the same', WAITS, async (t: TestContext) => {
     const w = await stageWorld(s);
-    const letGo = await held(t, s.sql, (q) => q`LOCK TABLE core.memories IN ROW EXCLUSIVE MODE`);
-    let rebuilding: Promise<string> | undefined;
-    const made = await making(w, () => true, {
-        beforeCommit: async (tx) => {
-            if (rebuilding !== undefined) return;
-            // The making looks for a deadlock past the rebuild's own arrival there, and the rebuild never.
-            await tx.execute(sql`SET LOCAL deadlock_timeout = '1500ms'`);
-            const session = await s.sql.reserve();
-            await session`SET deadlock_timeout = '1min'`;
-            rebuilding = session`REINDEX INDEX CONCURRENTLY core.memories_owner_id_idx`.then(() => 'rebuilt', (error: unknown) => failureCode(error) ?? String(error))
-                .finally(async () => { await session`RESET deadlock_timeout`; session.release(); });
-            await lockWaits(t, s, 1, 'the rebuild, on the writer', rebuilding);
-        },
-    });
-    await lockWaits(t, s, 2, 'the making\'s commit, on the rebuild', made.came);
-    await letGo();
-    assert.equal(await made.came, 'created');
-    assert.ok(made.refused.some(({ code }) => code === '40P01'), `a deadlock met: ${JSON.stringify(made.refused)}`);
-    assert.equal(await rebuilding, 'rebuilt');
+    const writer = await s.sql.reserve();
+    try {
+        await writer`SET deadlock_timeout = '1min'`;
+        await writer`BEGIN`;
+        await writer`LOCK TABLE core.memories IN ROW EXCLUSIVE MODE`;
+        // The making looks for a deadlock past the write's own arrival there, and the write never.
+        const made = await making(w, ALL_ITS_TIME, { beforeCommit: (tx) => tx.execute(sql`SET LOCAL deadlock_timeout = '1500ms'`) });
+        await lockWaits(t, s, 1, 'the making\'s commit, on the write', made.came);
+        const other = writer`LOCK TABLE core.passages IN ROW EXCLUSIVE MODE`.then(() => 'written', (error: unknown) => failureCode(error) ?? String(error));
+        assert.equal(await other, 'written');
+        await writer`COMMIT`;
+        assert.deepEqual([await made.came, made.refused], ['created', ['40P01']]);
+    } finally {
+        await writer`ROLLBACK`;
+        await writer`RESET deadlock_timeout`;
+        writer.release();
+    }
 });
 
 // @lesson -- red with a Space's making that waits at its commit without bound (creations.ts, writeSpace, LOCK_WAIT_MS): behind a transaction that had written a record, every other
@@ -746,7 +752,7 @@ test('@lesson a Space\'s making that Postgres ends as the victim of a deadlock w
 test('@lesson a Space\'s making held at its commit by another\'s write lets the others go on past its wait, and is made once that write has ended', WAITS, async (t: TestContext) => {
     const w = await stageWorld(s);
     const letGo = await held(t, s.sql, (q) => q`LOCK TABLE core.memories IN ROW EXCLUSIVE MODE`);
-    const made = await making(w, () => true);
+    const made = await making(w, ALL_ITS_TIME);
     await lockWaits(t, s, 1, 'the making\'s commit, on the write', made.came);
     const behind = s.sql`UPDATE core.memories SET document_id = document_id WHERE false`.then(() => 'written');
     await lockWaits(t, s, 2, 'another write, behind it', behind);

@@ -67,8 +67,9 @@ const DECLARED: Readonly<Record<string, string>> = {
     'services/core/src/repositories/erasureMarkWriters.test.ts': 'the locks one backend it names holds, granted, by its pid',
     'services/core/src/repositories/listening.test.ts': 'a sleep\'s wait, no lock\'s, of the one backend its statement names',
     'services/core/src/repositories/testing/heldRelay.test.ts': 'a row\'s wait of the one backend its statement names, by its event',
-    'services/core/src/repositories/creations.ts': 'no lesson: the tables the upkeep holds, by the service\'s own role, which a Space\'s making does not queue for',
     'services/core/src/repositories/indexRebuild.ts': 'no lesson: whatever holds the table of an index to rebuild, or a snapshot, which its rebuild would wait for',
+    'services/core/src/repositories/spaceReservation.ts': 'no lesson: whoever waits for the table that the one backend it names vacuums',
+    'services/core/src/repositories/spaceReservation.test.ts': 'a sleep\'s wait, no lock\'s, of the one backend it names, by its pid',
     'tools/watch/database.ts': 'no lesson: the watch\'s check of the statements its database holds waiting on a lock, any backend\'s, as it tells them',
 };
 

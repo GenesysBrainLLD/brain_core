@@ -1,0 +1,206 @@
+// The tables a Space's making and the upkeep share (spaceReservation.ts), on a database made from the delivered DDL: those that the commit of a making
+// locks, read off the server; the order in which whoever wants them is let in, a making before what the upkeep would begin next; a rebuild that no making which
+// waits for its table breaks; and a vacuum that gives way to one, by the runner's looks (worker/upkeepRunner.ts), sooner at first and later at each attempt, or
+// whose worker is gone. What a making comes to is in spaceLexicons.test.ts. Needs a server.
+
+import { after, before, test, type TestContext } from 'node:test';
+import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
+import postgres from 'postgres';
+import { PgDialect } from 'drizzle-orm/pg-core';
+import { connectDatabase, type Database, type DatabaseHandle } from '../../../../packages/db/src/index.ts';
+import { connectMaintenance } from '../process/settings.ts';
+import { PARTITIONS_REFER_TO } from '../schema/declared.ts';
+import { createUpkeepRunner, UPKEEP_PATIENCE_MS, UPKEEP_STATEMENTS } from '../worker/upkeepRunner.ts';
+import { makeSpace } from './creations.ts';
+import { rebuildIndex } from './indexRebuild.ts';
+import { failureCode, postgresError } from './postgresError.ts';
+import { UPKEEP_VACUUM } from './spaceLexicons.ts';
+import { afterSpaces, vacuumGivenUp } from './spaceReservation.ts';
+import { sessionProof } from './testing/classesWorld.ts';
+import { held, soon } from './testing/held.ts';
+import { createScratchDatabase, maintenanceUrl, type ScratchDatabase } from './testing/scratchDatabase.ts';
+import { CLUSTER_WAITS, clusterPast, lockWaits, pinWaits, receive, stageWorld, WAITS, type StageWorld } from './testing/stageWorld.ts';
+import { boundMaintenance } from './upkeep.ts';
+import { within } from '../../../../tools/tests/testing/within.ts';
+
+let s: ScratchDatabase;
+before(async () => { s = await createScratchDatabase({ client: 'product' }); });
+after(async () => { await s?.drop(); });
+
+const hex = (bytes: number): string => randomBytes(bytes).toString('hex');
+
+/** The address of the lessons' database. */
+function address(): string {
+    const url = new URL(maintenanceUrl());
+    url.pathname = `/${s.name}`;
+    return url.toString();
+}
+
+/** A Space `w`'s owner makes on `db`, its request with all its time: what its making came to. */
+async function making(w: StageWorld, db: Database = s.db): Promise<Promise<string>[]> {
+    const proof = await sessionProof(s, w.owner, 'admin', Date.now());
+    return [makeSpace(db, {
+        proof, projectId: w.projectId, spaceId: `space_${hex(12)}`, name: 'TEST Second', description: null, operation: { keyDigest: hex(32), fingerprint: hex(32) },
+        epochKey: { keyId: 'A'.repeat(43), ciphertext: new Uint8Array(60) },
+    }, w.owner, () => 20_000).then((written) => written.kind, (error: unknown) => failureCode(error) ?? String(error))];
+}
+
+/** Core's table `table` held as the upkeep holds the one it is at, until the lesson lets it go. */
+const upkeepAt = (t: TestContext, table: string) => held(t, s.sql, (q) => q`LOCK TABLE ${q('core')}.${q(table)} IN SHARE UPDATE EXCLUSIVE MODE`);
+
+// @lesson -- red with a table that a Space's commit locks left out of those its making holds first (schema/declared.ts, PARTITIONS_REFER_TO), as the one a key added to a partition would
+// name: the commit met the upkeep there, and every writer of it waited behind.
+test('the tables a Space\'s making holds first are those that its commit locks against their writers', WAITS, async () => {
+    const w = await stageWorld(s);
+    const locked = await s.sql.begin(async (q) => {
+        await q`INSERT INTO core.clusters (project_id, cluster_id, cluster_name) VALUES (${w.projectId}, 'space-locking', 'TEST Locking')`;
+        await q`SET CONSTRAINTS ALL IMMEDIATE`;
+        const rows = await q<Array<{ name: string }>>`SELECT DISTINCT c.relname AS name FROM pg_catalog.pg_locks l JOIN pg_catalog.pg_class c ON c.oid = l.relation
+            WHERE l.pid = pg_catalog.pg_backend_pid() AND l.granted AND l.mode IN ('ShareLock', 'ShareRowExclusiveLock', 'ExclusiveLock', 'AccessExclusiveLock')
+                AND c.relnamespace = 'core'::pg_catalog.regnamespace AND c.relkind = 'r' AND NOT c.relispartition ORDER BY 1`;
+        return rows.map(({ name }) => name);
+    });
+    assert.deepEqual(locked, [...PARTITIONS_REFER_TO]);
+    assert.ok(locked.length > 1, 'the control: more than one');
+});
+
+// @lesson -- red with an upkeep that goes for its table without passing by the first of those a making holds (spaceReservation.ts, afterSpaces): a making that had waited for one target on the
+// second table met the next on it, and was let in by luck; and red with a target on any other table held up by a making.
+test('a making that waits for what the upkeep is at goes before the next it would begin, on either table; a target on any other passes', WAITS, async (t) => {
+    const w = await stageWorld(s);
+    for (const at of PARTITIONS_REFER_TO) for (const next of PARTITIONS_REFER_TO) {
+        const letGo = await upkeepAt(t, at);
+        const order: string[] = [];
+        const [made] = await making(w);
+        void made!.then(() => order.push('made'));
+        await lockWaits(t, s, 1, `the making, on the upkeep of ${at}`, made!);
+        const following = afterSpaces(s.db, next).then(() => { order.push('next'); });
+        await lockWaits(t, s, 2, `the upkeep of ${next}, on the making`, following);
+        assert.equal(await soon(afterSpaces(s.db, 'projects').then(() => 'passed')), 'passed', 'the upkeep of another table');
+        await letGo();
+        assert.equal(await made, 'created', `${at}, then ${next}`);
+        await following;
+        assert.deepEqual(order, ['made', 'next'], `${at}, then ${next}`);
+    }
+});
+
+// @lesson -- red with a making whose lock takes a snapshot to read the table's name while it waits (spaceReservation.ts, held, 'named'), on a session that has read none of it: the rebuild
+// waited for that snapshot and the making for the rebuild, and Postgres ended the rebuild as a deadlock, its new index left beside.
+test('a making that waits for a table whose index is being rebuilt breaks no rebuild, on a session that has read nothing: both are made, nothing left beside', WAITS, async (t) => {
+    const w = await stageWorld(s);
+    for (const [table, index] of [['memories', 'memories_owner_id_idx'], ['passages', 'passages_pk']] as const) {
+        const pool = connectDatabase(address(), { max: 1 });
+        t.after(() => pool.close());
+        // A write that holds the table, and the rebuild at its first wait: it has yet to list the snapshots it waits for.
+        const letGo = await held(t, s.sql, (q) => q`LOCK TABLE ${q('core')}.${q(table)} IN ROW EXCLUSIVE MODE`);
+        const rebuilding = s.sql.unsafe(`REINDEX INDEX CONCURRENTLY core.${index}`).then(() => 'rebuilt', (error: unknown) => postgresError(error)?.code);
+        await lockWaits(t, s, 1, 'the rebuild, on the write', rebuilding);
+        const [made] = await making(w, pool.db);
+        await lockWaits(t, s, 2, 'the making, on the rebuild', made!);
+        await letGo();
+        assert.deepEqual([await rebuilding, await made], ['rebuilt', 'created'], index);
+        assert.deepEqual((await s.sql`SELECT 1 FROM pg_catalog.pg_class WHERE relname LIKE ${`${index}_cc%`}`).length, 0, 'nothing beside it');
+    }
+});
+
+// @lesson -- red with a rebuild that waits, before it begins, for a making which waited for the upkeep before (indexRebuild.ts, othersEnded, its transactions read before it passes by the
+// makings): each Space made put the rebuild off for its pause, and Spaces made one upon another for ever.
+test('a rebuild that a Space\'s making goes before begins once that is made, and is not put off', WAITS, async (t) => {
+    const w = await stageWorld(s);
+    const letGo = await upkeepAt(t, 'passages');
+    const [made] = await making(w);
+    await lockWaits(t, s, 1, 'the making, on the upkeep', made!);
+    const rebuilding = rebuildIndex(s.db, 'memories_owner_id_idx');
+    await lockWaits(t, s, 2, 'the rebuild, on the making', rebuilding);
+    await letGo();
+    assert.deepEqual([await made, await rebuilding], ['created', 'rebuilt']);
+});
+
+// @lesson -- red with a vacuum cut for nobody, for one that waits for another table, before its patience, or once its session is at something else (spaceReservation.ts, vacuumGivenUp).
+test('a vacuum is cut short where somebody has waited for its table for so long, and for nobody else', WAITS, async (t) => {
+    const holder = connectMaintenance({ url: address(), max: 1 });
+    t.after(() => holder.close());
+    const pid = await boundMaintenance(holder.db, UPKEEP_STATEMENTS);
+    // The mode a vacuum holds its table in, and a statement that lasts.
+    const vacuum = holder.db.transaction(async (tx) => {
+        await tx.execute('LOCK TABLE core.passages IN SHARE UPDATE EXCLUSIVE MODE');
+        await tx.execute('SELECT pg_catalog.pg_sleep(60)');
+    }).then(() => 'vacuumed', (error: unknown) => failureCode(error));
+    while ((await s.sql`SELECT 1 FROM pg_catalog.pg_stat_activity WHERE pid = ${pid} AND wait_event = 'PgSleep'`).length === 0) await new Promise((resolve) => { setTimeout(resolve, 5); });
+    const cut = (table: string, patienceMs: number, of = pid) => vacuumGivenUp(s.db, of, table, patienceMs);
+    assert.equal(await cut('passages', 0), false, 'nobody waits');
+    const waiting = s.sql.begin((q) => q`LOCK TABLE core.passages IN SHARE UPDATE EXCLUSIVE MODE`).then(() => 'let in');
+    await lockWaits(t, s, 1, 'somebody, on the vacuum', waiting);
+    assert.deepEqual([await cut('passages', 60_000), await cut('memories', 0), await cut('passages', 0, pid + 1_000_000)], [false, false, false], 'not for so long; on another table; another session');
+    assert.equal(await cut('passages', 0), true);
+    assert.deepEqual([await vacuum, await waiting, await cut('passages', 0)], ['57014', 'let in', false]);
+});
+
+/**
+ * A reader that pins the first page of core's `table`, a row of it just written, which the upkeep's vacuum waits for, until the lesson lets it go: one whose snapshot is past that row's
+ * writing, which the vacuum may freeze so, whoever writes in the cluster's other databases.
+ */
+async function pinned(t: TestContext, table: string): Promise<() => Promise<void>> {
+    const [row] = await s.sql.unsafe<Array<{ xact: string }>>(`UPDATE core.${table} SET content = content RETURNING pg_catalog.pg_current_xact_id()::text AS xact`);
+    await clusterPast(s, row!.xact);
+    return held(t, s.sql, async (q) => {
+        await q.unsafe(`DECLARE lesson_pin CURSOR FOR SELECT * FROM core.${table}`);
+        await q.unsafe('FETCH 1 FROM lesson_pin');
+    });
+}
+
+/** The vacuum of `table` asked of a runner with the upkeep's own connection, after `attempts` put off. */
+async function vacuuming(t: TestContext, table: string, attempts: number) {
+    await s.sql`DELETE FROM core.upkeep_asks`;
+    await s.sql`INSERT INTO core.upkeep_asks (kind, target, horizon, attempts, available_at) VALUES ('table', ${table}, 0, ${attempts}, '2000-01-01T00:00:00Z')`;
+    const maintenance = connectMaintenance({ url: address(), max: 1 });
+    t.after(() => maintenance.close());
+    const runner = createUpkeepRunner({ database: { db: s.db } as DatabaseHandle, maintenance });
+    t.after(() => runner.close());
+    return runner;
+}
+const ask = async (table: string) => (await s.sql<Array<{ due: boolean; failure: string | null }>>`SELECT asked > served AS due, last_failure AS failure FROM core.upkeep_asks WHERE kind = 'table' AND target = ${table}`)[0];
+
+// @lesson -- red with a vacuum that lasts kept to its end, a making waiting (upkeepRunner.ts, runOf, vacuumGivenUp): a table of many pages kept every making for minutes, and refused it past its
+// request's time; red with the vacuum given up counted served, or as one past its own bound; and red with one always given up as soon (UPKEEP_PATIENCE_MS): Spaces made one upon
+// another kept the table from its vacuum for ever.
+test('a vacuum gives way to a making at once at its first attempt, and is put off, lock_held; one put off many times keeps it waiting, and no longer than its request lasts', CLUSTER_WAITS, async (t) => {
+    const w = await stageWorld(s);
+    await receive(s, w, { content: 'TEST The ledger closes in March.' });
+    await s.sql`INSERT INTO core.memories (project_id, cluster_id, memory_id, owner_kind, owner_id, memory_type, content, tier3_ns)
+        SELECT ${w.projectId}, ${w.clusterId}, ${'7c'.repeat(16)}, 'subject', ${w.writer}, 'generic', 'TEST', n.ns FROM core.tier3_namespaces n WHERE n.project_id = ${w.projectId} LIMIT 1`;
+    const unpin = await pinned(t, 'memories');
+    const passing = (await vacuuming(t, 'memories', 0)).pass();
+    assert.ok(await pinWaits(t, s, async () => false, passing), 'the control: the vacuum waits for the page');
+    const [made] = await making(w);
+    assert.equal(await soon(made!), 'created', 'let in, the vacuum cut short');
+    assert.deepEqual([await passing, await ask('memories')], [0, { due: true, failure: 'lock_held' }]);
+    const again = (await vacuuming(t, 'memories', 6)).pass();
+    assert.ok(await pinWaits(t, s, async () => false, again), 'the control: it waits again');
+    const [later] = await making(w);
+    assert.equal(await soon(later!), 'waiting', 'a vacuum put off six times goes on');
+    await unpin();
+    assert.deepEqual([await again, await later, await ask('memories')], [1, 'created', { due: false, failure: null }]);
+    assert.ok(UPKEEP_PATIENCE_MS.most + 2_000 < 18_000, 'the most it waits is well within a request\'s time');
+});
+
+// @lesson -- red with a server that does not look for its client while it vacuums (upkeepRunner.ts, UPKEEP_CLIENT_CHECK_MS; upkeep.ts, boundMaintenance): a worker killed as it vacuumed held the
+// table, and every making that waited for it, to the vacuum's end.
+test('a worker gone while it vacuums lets its table go, and the making that waits for it in', CLUSTER_WAITS, async (t) => {
+    const w = await stageWorld(s);
+    const unpin = await pinned(t, 'memories');
+    const client = postgres(address(), { max: 1, onnotice: () => {} });
+    const gone = connectMaintenance({ url: address(), max: 1 });
+    t.after(() => gone.close());
+    const bounds = await boundMaintenance(gone.db, UPKEEP_STATEMENTS).then(() => gone.db.execute<{ every: string }>("SELECT pg_catalog.current_setting('client_connection_check_interval') AS every"));
+    await client.unsafe(`SET client_connection_check_interval = '${bounds[0]!.every}'`);
+    const vacuum = client.unsafe(`${new PgDialect().sqlToQuery(UPKEEP_VACUUM).sql} core.memories`).then(() => 'vacuumed', () => 'gone');
+    assert.ok(await pinWaits(t, s, async () => false, vacuum), 'the control: the vacuum waits for the page');
+    const [made] = await making(w);
+    await lockWaits(t, s, 1, 'the making, on the vacuum', made!);
+    await client.end({ timeout: 0 });
+    assert.equal(await within(made!, 10_000, 'waiting'), 'created');
+    assert.equal(await vacuum, 'gone');
+    await unpin();
+});
