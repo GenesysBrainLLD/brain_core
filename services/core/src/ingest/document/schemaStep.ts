@@ -9,7 +9,8 @@
 // where their contracts agree, and is refused otherwise; one of a new name is a type of its own, however near another. A TYPE THAT TYPED
 // WRITES ALONE FILL is told of in few words, and never offered: one the call is not shown, it makes again under another name. What the text states,
 // of the very same things too, has its records under the other types (elsewhereText). Used all the same, or proposed by its name, such a type is
-// left out, and no refusal is counted: a record of it is not the text's to give, and none is missing.
+// left out, and no refusal is counted: a record of it is not the text's to give. But where the answer has no other type for the text, nothing is read
+// of it, and its facts are missing: a refusal then, as a proposal by any declared type's name is, which has the document told as one not read whole.
 // schemaStep.test.ts holds each refusal and the guard.
 
 import { REDACTED, parseTags } from '../../../../../packages/gbtag/src/index.ts';
@@ -349,7 +350,7 @@ export type SchemaCounts = {
     /** The answer's types to use, the catalog's; and its names no type of the catalog bears, dropped. */
     readonly used: number;
     readonly unknownUse: number;
-    /** The answer's uses of a type that typed writes alone fill, and its proposals bearing such a type's name: left out, and no refusal. */
+    /** The answer's uses of a type that typed writes alone fill, and its proposals bearing such a type's name: left out, and no refusal but where the text is left with no type. */
     readonly elsewhere: number;
     /** The answer's other proposals, and those past MAX_TYPES with the types used, dropped. */
     readonly proposed: number;
@@ -424,9 +425,10 @@ export async function chooseTypes(
         if (!use.some((u) => u.typeName === t.typeName)) use.push({ typeName: t.typeName, version: t.version });
     };
     const record = isPlain(answer) ? answer : {};
+    const leftOut: unknown[] = [];
     for (const name of Array.isArray(record.use) ? record.use : []) {
         const type = typeof name === 'string' ? byName.get(name) : undefined;
-        if (elsewhere(name)) counts.elsewhere += 1;
+        if (elsewhere(name)) leftOut.push(name);
         else if (type === undefined || type.state === 'closed') counts.unknownUse += 1;
         else if (!use.some((u) => u.typeName === type.typeName)) {
             if (use.length >= MAX_TYPES) counts.beyondBound += 1;
@@ -436,8 +438,12 @@ export async function chooseTypes(
     counts.used = use.length;
     const answered: readonly unknown[] = Array.isArray(record.create) ? record.create : [];
     // A proposal bearing the name of a type that typed writes alone fill is left out first, and takes no other's place.
-    const proposals = answered.filter((proposal) => !(isPlain(proposal) && elsewhere(proposal.name)));
-    counts.elsewhere += answered.length - proposals.length;
+    const proposals = answered.filter((proposal) => {
+        const out = isPlain(proposal) && elsewhere(proposal.name);
+        if (out) leftOut.push(proposal.name);
+        return !out;
+    });
+    counts.elsewhere = leftOut.length;
     counts.proposed = proposals.length;
     const room = Math.max(0, MAX_TYPES - use.length);
     counts.beyondBound += Math.max(0, proposals.length - room);
@@ -530,5 +536,7 @@ export async function chooseTypes(
         vocabulary.set(draft.typeName, { entries: [...counted].sort(), uncounted: [...new Set(results.flatMap((r) => r.kept))].filter((e) => !counted.has(e)).sort() });
     }
     counts.created = create.length;
+    // No type to read the text with, such a type being what the answer had for it: each counted refused, as a proposal by a declared type's name is (joins).
+    if (use.length + create.length === 0) for (const name of leftOut) refuse(name, 'incompatible_contract');
     return { use, create, vocabulary, refused, writes, counts };
 }

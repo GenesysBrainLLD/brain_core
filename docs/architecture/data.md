@@ -687,15 +687,18 @@ model is to use none of them and to make none that stands for one, and to choose
 same things too. So where a ticket stands may have a record under an `event` or a `finding` beside the app's, rather than none. It is told
 besides to choose a type whose subject the text names, since a fact that a type of wide words, a note's, would have held as it stands has to
 go elsewhere, and the records' call mostly writes none of a type whose subject the text leaves out. A use of such a type all the same, or a
-proposal by its name, however the answer writes it, is left out and counted as no refusal, so that the text is not told as one not read
-whole. A catalogue with no such type has no word of it in the prompt.
+proposal by its name, however the answer writes it, is left out and counted as no refusal; but where the answer has no other type for the
+text, nothing is read of it, and each is counted as refused, so that the text is told as one not read whole. A catalogue with no such type
+has no word of it in the prompt.
 
 And minutes later the statement that inserts the stage's first records reads their versions again, held `FOR SHARE` to the commit
-(`typesNamed` in `documentChanges.ts`): where one takes none any more the stage writes nothing (`CatalogMoved`, `stopped`), reads the
-catalogue again and leaves those records out, asking the model for nothing -- of a type left to typed writes as no loss, of a version closed
-as records refused, `closed` --, or, where the version closed has a later one open, reads for that type alone, under it, the sections that
-gave some. So no record of a text is written once an administrator was answered that the type takes none. A typed write's stage asks neither:
-its door admitted it.
+(`typesNamed` in `documentChanges.ts`): where one takes none any more the stage writes nothing (`CatalogMoved`, `stopped`) and reads the
+catalogue again. The records of a version closed it leaves out, as records refused, `closed`, asking the model for nothing; or, where the
+version closed has a later one open, it reads for that type alone, under it, the sections that gave some. Where the type is left to typed
+writes it keeps nothing of what it read, chooses its types again and reads the text whole (`standsUnder` in `stageThree.ts`): what the text
+states of the same things goes under the other types, and would be in no record if those of the type were left out alone. So no record of a
+text is written once an administrator was answered that the type takes none, and no fact is lost to the choice. A typed write's stage asks
+neither: its door admitted it.
 
 **A record goes under the type that its text was read under.** The catalogue that the stage reads gives each type's id, which no prompt
 shows, and the insert compares it, under the row's lock, with the id of the version that bears the name then (`readUnder` in
@@ -749,11 +752,11 @@ short. What is no part's own failure ends the attempt, and nothing more is maske
 masker's failure, the job's end. So does a failure where no section gave anything: the one that another attempt may get past, where a part
 met one. An attempt that fails, or runs past its job's deadline, loses what it paid, and the next pays again. Within one attempt no answer
 that came is paid for twice: a stage whose catalogue alone moved keeps what it extracted, and asks again only for the records of a type
-whose name another stage took, of a base type a declared type took, or of a version closed since whose type has a later one open
-(`CatalogMoved`), of the sections that held some. One whose records were read under a type that a deletion withdrew reads the catalogue,
-chooses its types and reads its sections again, whole, whether it finds the type gone as it starts again (`standsUnder` in `stageThree.ts`),
-the insert does (`CatalogMoved`, `withdrawn`) or the commit is refused by `memories_type_fk` or `memories_type_id_fk` (23503) ([Types,
-records and versions](#types-records-and-versions)).
+whose name another stage took, or of a version closed since whose type has a later one open (`CatalogMoved`), of the sections that held
+some. One whose records were read under a type that a deletion withdrew, or that an administrator left to typed writes meanwhile, reads the
+catalogue, chooses its types and reads its sections again, whole: whether it finds so as it starts again (`standsUnder` in `stageThree.ts`),
+the insert finds the type gone (`CatalogMoved`, `withdrawn`), or the commit is refused by `memories_type_fk` or `memories_type_id_fk`
+(23503) ([Types, records and versions](#types-records-and-versions)).
 
 A value of a record's key that a model read in a text is written as the text writes it. Where a pair of brackets or of quotation marks stands
 about the whole of a reference, or the mark that closes its sentence after it (`keyName.ts`: an identity's tag, or letters and a number), the

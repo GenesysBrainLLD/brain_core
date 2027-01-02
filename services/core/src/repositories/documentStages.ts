@@ -603,10 +603,10 @@ export type TypeNamed = { readonly typeName: string; readonly version: number };
 
 /**
  * A contract some of a third stage's records were extracted under, no longer one the catalog takes them under: a type it creates whose name
- * another stage took since it read the catalog, or a base type it seeds, its records of it, whose name a type of another origin took; or a
- * version that takes no record of a text any more, closed or its type left to typed writes alone, `stopped`. The stage reads the catalog
- * again, and generates again, or leaves out, those records alone. But a type that is there no more, `withdrawn` by a deletion, leaves it
- * none to keep: what bears its name by then, if anything does, is another type, and the stage chooses its types again (stageThree.ts).
+ * another took since it read the catalog; or a version that takes no record of a text any more, closed or its type left to typed writes
+ * alone, `stopped`. The stage reads the catalog again, and generates again, or leaves out, those records alone. But a type that is there no
+ * more, `withdrawn` by a deletion, leaves it none to keep, since what bears its name by then, if anything does, is another type; nor does
+ * one left to typed writes, whose facts the text still states: the stage chooses its types again (stageThree.ts, standsUnder).
  */
 export class CatalogMoved extends Error {
     readonly stopped: readonly TypeNamed[];
