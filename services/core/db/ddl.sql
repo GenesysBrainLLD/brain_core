@@ -884,6 +884,44 @@ BEGIN
 END
 $space_lexicon_tidied$;
 
+-- core.index_leftover_dropped(leftover): the index of core that a concurrent rebuild cut short left beside another, by its own name, dropped:
+-- whether it was. Every write of its table keeps it up, and it holds what the rebuild was to take. Only an index that is invalid and has the
+-- name Postgres gives such a one, the one being made or the one replaced, is dropped; and none while its rebuild runs, which holds its table
+-- SHARE UPDATE EXCLUSIVE from its beginning to its end, as this takes it first, waiting for nobody. A drop wants the table alone: it waits
+-- for those who read or write it then, whoever comes after waiting behind it, no longer than its lock_timeout; refused, it holds nobody and
+-- is asked again (services/core/src/repositories/indexRebuild.ts). It runs as the schema's installer, owner of every table, EXECUTE as
+-- Postgres grants it.
+CREATE OR REPLACE FUNCTION "core"."index_leftover_dropped"(leftover text)
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER
+VOLATILE PARALLEL UNSAFE
+SET search_path = pg_catalog, pg_temp
+SET lock_timeout = '500ms'
+AS $index_leftover_dropped$
+DECLARE
+    held regclass;
+BEGIN
+    SELECT i.indrelid INTO held FROM pg_catalog.pg_index i JOIN pg_catalog.pg_class x ON x.oid = i.indexrelid
+        WHERE x.relnamespace = 'core'::pg_catalog.regnamespace AND x.relname = leftover AND x.relname ~ '_cc(new|old)[0-9]*$' AND NOT i.indisvalid;
+    IF held IS NULL THEN
+        RETURN false;
+    END IF;
+    EXECUTE pg_catalog.format('LOCK TABLE ONLY %s IN SHARE UPDATE EXCLUSIVE MODE NOWAIT', held);
+    EXECUTE pg_catalog.format('LOCK TABLE ONLY %s IN ACCESS EXCLUSIVE MODE', held);
+    -- Read again now that nobody else holds the table: a rebuild that ended between the two has dropped it, or made it valid.
+    PERFORM 1 FROM pg_catalog.pg_index i JOIN pg_catalog.pg_class x ON x.oid = i.indexrelid
+        WHERE x.relnamespace = 'core'::pg_catalog.regnamespace AND x.relname = leftover AND i.indrelid = held AND NOT i.indisvalid;
+    IF NOT FOUND THEN
+        RETURN false;
+    END IF;
+    EXECUTE pg_catalog.format('DROP INDEX core.%I', leftover);
+    RETURN true;
+EXCEPTION WHEN lock_not_available THEN
+    RETURN false;
+END
+$index_leftover_dropped$;
+
 -- core.lexical_query(lexical text) -> a question's words as the search hands them to BM25 (services/core/src/search/lexical.ts): the
 -- english configuration's first written token of each lexeme, in order, so that a repeated word counts once, as pg_textsearch would not;
 -- a compound whole, and no word that is one of its parts, which BM25 reads again in it (two compounds sharing a part count it twice).
@@ -3450,8 +3488,9 @@ CREATE TABLE "core"."upkeep_asks" (
     "lease_id" uuid,
     "lease_expires_at" timestamp with time zone,
     CONSTRAINT "upkeep_asks_pk" PRIMARY KEY ("kind", "target"),
-    CONSTRAINT "upkeep_asks_kind_enum" CHECK (kind IN ('root','table','space')),
-    CONSTRAINT "upkeep_asks_target_chk" CHECK ((kind IN ('root', 'table') AND target ~ '^[a-z][a-z0-9_]{0,62}$') OR (kind = 'space' AND target ~ '^[a-f0-9]{32}$')),
+    CONSTRAINT "upkeep_asks_kind_enum" CHECK (kind IN ('root','table','space','index','round')),
+    CONSTRAINT "upkeep_asks_target_chk" CHECK ((kind <> 'space' AND target ~ '^[a-z][a-z0-9_]{0,62}$') OR (kind = 'space' AND target ~ '^[a-f0-9]{32}$')),
+    CONSTRAINT "upkeep_asks_round_chk" CHECK (kind NOT IN ('index', 'round') OR served = asked),
     CONSTRAINT "upkeep_asks_counts_chk" CHECK (served >= 0 AND served <= asked AND attempts >= 0),
     CONSTRAINT "upkeep_asks_run_chk" CHECK ((run_asked IS NULL) = (run_horizon IS NULL) AND (run_asked IS NULL OR (run_asked > served AND run_asked <= asked))),
     CONSTRAINT "upkeep_asks_failure_chk" CHECK (last_failure IS NULL OR last_failure IN ('snapshot_held','statement_bound','lock_held','statement')),
@@ -3680,7 +3719,7 @@ CREATE INDEX "seen_together_entity_idx" ON "core"."seen_together" ("project_id",
 CREATE INDEX "table_lines_passage_idx" ON "core"."table_lines" ("project_id", "document_id", "ordinal");
 CREATE INDEX "tier3_namespaces_family_idx" ON "core"."tier3_namespaces" ("project_id", "cluster_id", "memory_id");
 CREATE INDEX "tier3_namespaces_sources_idx" ON "core"."tier3_namespaces" USING gin ("sources") WHERE pg_catalog.cardinality("sources") > 0;
-CREATE INDEX "upkeep_asks_due_idx" ON "core"."upkeep_asks" ("available_at") WHERE asked > served;
+CREATE INDEX "upkeep_asks_due_idx" ON "core"."upkeep_asks" ("available_at") WHERE asked > served OR kind = 'index';
 CREATE INDEX "url_writings_writing_idx" ON "core"."url_writings" ("project_id", "writing_id");
 CREATE INDEX "url_writings_stands_for_idx" ON "core"."url_writings" ("project_id", "stands_for");
 CREATE UNIQUE INDEX "vocabulary_units_document_uq" ON "core"."vocabulary_units" ("project_id", "document_id", "page") WHERE "document_id" IS NOT NULL;
@@ -3709,6 +3748,7 @@ ALTER TABLE "core"."deletion_audits" ALTER COLUMN "actor_id" SET STATISTICS 0;
 ALTER TABLE "core"."document_changes" ALTER COLUMN "owner_id" SET STATISTICS 0, ALTER COLUMN "space_publication" SET STATISTICS 0;
 ALTER TABLE "core"."documents" ALTER COLUMN "owner_id" SET STATISTICS 0, ALTER COLUMN "session_known" SET STATISTICS 0, ALTER COLUMN "space_publication" SET STATISTICS 0, ALTER COLUMN "brief" SET STATISTICS 0, ALTER COLUMN "typed_records" SET STATISTICS 0, ALTER COLUMN "document_period" SET STATISTICS 0, ALTER COLUMN "document_period_label" SET STATISTICS 0, ALTER COLUMN "issued" SET STATISTICS 0, ALTER COLUMN "tags" SET STATISTICS 0, ALTER COLUMN "erasure_keys" SET STATISTICS 0, ALTER COLUMN "piece_keys" SET STATISTICS 0, ALTER COLUMN "value_subjects" SET STATISTICS 0, ALTER COLUMN "personal_tags" SET STATISTICS 0, ALTER COLUMN "stated_day" SET STATISTICS 0;
 ALTER TABLE "core"."enclave_wraps" ALTER COLUMN "ciphertext" SET STATISTICS 0;
+ALTER TABLE "core"."end_users" ALTER COLUMN "end_user_id" SET STATISTICS 0;
 ALTER TABLE "core"."entity_canonicals" ALTER COLUMN "entity_id" SET STATISTICS 0, ALTER COLUMN "sealed" SET STATISTICS 0;
 ALTER TABLE "core"."entity_identity" ALTER COLUMN "entity_id" SET STATISTICS 0, ALTER COLUMN "commitment" SET STATISTICS 0, ALTER COLUMN "word_keys" SET STATISTICS 0;
 ALTER TABLE "core"."entity_values" ALTER COLUMN "entity_id" SET STATISTICS 0, ALTER COLUMN "ciphertext" SET STATISTICS 0;

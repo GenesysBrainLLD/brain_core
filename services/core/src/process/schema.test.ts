@@ -24,10 +24,9 @@ import { SCHEMA_SETTINGS } from './names.ts';
 import { AnotherSchema, deliveredSchema, ensureSchema, markOf, runSchema, settingOf, stepsFrom, type ServicePassword } from './schema.ts';
 import { SCHEMA_STEPS } from './schemaSteps.ts';
 import { NOTHING_TAKEN, RETIRED_NOTES, retireDerived } from '../repositories/derivedAnswers.ts';
-import { rebuildIndex } from '../repositories/indexRebuild.ts';
 import { searchPassages } from '../repositories/passageSearch.ts';
 import { WALK_US_MOST, readUnitPage } from '../repositories/storeReads.ts';
-import { held } from '../repositories/testing/held.ts';
+import { statisticsHolding } from '../repositories/testing/residue.ts';
 import { WAITS, claimed, embedder, firstPorts, receive, stageJob, stageWorld, threadOf, vectorOf, type StageWorld } from '../repositories/testing/stageWorld.ts';
 import { lexiconOfSpace, spaceKeyOf } from '../search/lexical.ts';
 import { historyLeftOut } from '../../../../tools/privateDatasets.ts';
@@ -377,6 +376,28 @@ async function paged(old: ScratchDatabase, w: StageWorld, content: string): Prom
     return one.documentId;
 }
 
+// @lesson -- red with what was sampled of the apps' end users left by the step (schemaSteps.ts): a table left with no row is sampled no more, and its statistics keep their ids for every reader;
+// and red with the step making their key's index again, or keeping their table from its writers for as long.
+test('@lesson the step that samples no end user\'s id takes what was sampled of them, their rows and their key\'s index as they were; an ANALYZE samples none since', WAITS, async (t) => {
+    const step = SCHEMA_STEPS.find(({ sql }) => sql.includes('"end_user_id" SET STATISTICS 0'))!;
+    if (historyLeftOut(t, [step.at])) return;
+    const old = await at(t, step.at);
+    await old.sql.begin(async (q) => {
+        await q`SET LOCAL session_replication_role = replica`;
+        await q`INSERT INTO core.end_users (end_user_id, project_id, app_id, idempotency_key_digest)
+            SELECT 'eu_beef' || pg_catalog.lpad(g::text, 20, '0'), 'prj_TEST', 'app_TEST', pg_catalog.encode(pg_catalog.sha256(g::text::bytea), 'hex') FROM pg_catalog.generate_series(1, 500) AS g`;
+    });
+    await old.sql`ANALYZE core.end_users`;
+    assert.deepEqual(await statisticsHolding(old, ['eu_beef']), ['end_users.end_user_id'], 'the control: sampled before the step');
+    const kept = async () => (await old.sql`SELECT pg_catalog.pg_relation_filenode('core.end_users'::pg_catalog.regclass)::text AS rows, pg_catalog.pg_relation_filenode('core.end_users_pk'::pg_catalog.regclass)::text AS key,
+        (SELECT pg_catalog.count(*)::int FROM core.end_users) AS n`).map((row) => ({ ...row }));
+    const before = await kept();
+    assert.equal((await ensureSchema(installerOf(t, old.name), null)).how, 'evolved');
+    assert.deepEqual([await kept(), await statisticsHolding(old, ['eu_beef'])], [before, []]);
+    await old.sql`ANALYZE core.end_users`;
+    assert.deepEqual(await statisticsHolding(old, ['eu_beef']), []);
+});
+
 /** The step that moves pg_textsearch beside pgvector and makes the words' indexes anew. */
 const WORDS = SCHEMA_STEPS.find(({ sql }) => sql.includes('CREATE EXTENSION pg_textsearch'))!;
 
@@ -401,36 +422,6 @@ const lexicons = async (database: ScratchDatabase) => ({
 const LEFTOVERS = [
     { name: 'ccnew', ready: false, live: true }, { name: 'ccnew1', ready: true, live: true }, { name: 'ccold', ready: true, live: true }, { name: 'ccold1', ready: false, live: false },
 ] as const;
-
-// @lesson -- red with what a rebuild cut short left beside an index kept by a start (schema.ts, leftoversDropped; repositories/indexRebuild.ts, LEFTOVER_INDEXES): the
-// index is never rebuilt again, and keeps whom a deletion took; red with somebody's own index taken for one, and with a start that waits for an upkeep, or fails for it.
-test('a start drops what a rebuild cut short left beside an index, in whatever state, and no other index; one whose table an upkeep holds is passed over, and goes at the next start', WAITS, async (t) => {
-    const database = await empty();
-    const installer = installerOf(t, database.name);
-    await ensureSchema(installer, null);
-    const indexes = async () => (await database.sql<Array<{ name: string }>>`SELECT relname AS name FROM pg_catalog.pg_class
-        WHERE relnamespace = 'core'::pg_catalog.regnamespace AND relkind = 'i' ORDER BY relname`).map((row) => row.name);
-    const beside = async (table: string, index: string, { name, ready, live }: typeof LEFTOVERS[number]) => {
-        await database.sql.unsafe(`CREATE INDEX ${index}_${name} ON core.${table} (project_id)`);
-        await database.sql.unsafe(`UPDATE pg_catalog.pg_index SET indisvalid = false, indisready = ${ready}, indislive = ${live} WHERE indexrelid = 'core.${index}_${name}'::regclass`);
-    };
-    const [schema, bounds] = [await indexes(), await installer.rows('SHOW lock_timeout')];
-    await database.sql.unsafe('CREATE INDEX somebodys_own_ccnew ON core.ingest_jobs (state)');
-    // What a rebuild of theirs left in a schema of their own, under the same name.
-    await database.sql.unsafe('CREATE SCHEMA somebodys_own CREATE TABLE jobs (state text)');
-    await database.sql.unsafe('CREATE INDEX somebodys_own_ccnew ON somebodys_own.jobs (state)');
-    await database.sql.unsafe("UPDATE pg_catalog.pg_index SET indisvalid = false WHERE indexrelid = 'somebodys_own.somebodys_own_ccnew'::regclass");
-    for (const leftover of LEFTOVERS) await beside('ingest_jobs', 'ingest_jobs_writer_idx', leftover);
-    await beside('memory_ids', 'memory_ids_writer_idx', LEFTOVERS[0]);
-    assert.equal(await rebuildIndex(database.db, 'ingest_jobs_writer_idx'), 'leftover', 'the control: never rebuilt beside what one before it left');
-    const letGo = await held(t, database.sql, (q) => q`LOCK TABLE core.memory_ids IN SHARE UPDATE EXCLUSIVE MODE`);
-    assert.deepEqual(await ensureSchema(installer, null), { how: 'kept', steps: 0, roleMade: false });
-    assert.deepEqual(await indexes(), [...schema, 'memory_ids_writer_idx_ccnew', 'somebodys_own_ccnew'].sort(), 'the one whose table is held, and somebody\'s own');
-    await letGo();
-    assert.deepEqual(await ensureSchema(installer, null), { how: 'kept', steps: 0, roleMade: false });
-    assert.deepEqual(await indexes(), [...schema, 'somebodys_own_ccnew'].sort());
-    assert.deepEqual([await rebuildIndex(database.db, 'ingest_jobs_writer_idx'), await installer.rows('SHOW lock_timeout')], ['rebuilt', bounds]);
-});
 
 // @lesson -- red with the words' indexes not made again by the step (schemaSteps.ts), a rebuild's leftover of any state not dropped before the
 // extension, or the extension left in pg_catalog: the core's search names it beside pgvector, and pg_restore cannot make it anywhere else.

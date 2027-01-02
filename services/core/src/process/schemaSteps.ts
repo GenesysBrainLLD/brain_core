@@ -105,4 +105,21 @@ $step$;`,
         at: 'ba63899f4e7228ddf2d028ae22d4f4c393be346d',
         sql: indexOf('documents_not_read_whole_idx'),
     },
+    {
+        // What the upkeep of the indexes that keep whoever a deletion took needs: the function that drops what a rebuild cut short left beside one, and in its queue
+        // the rows of an index to rebuild and of a round, which a release before this one leaves as they are. And an app's end user's id is sampled by no ANALYZE: a
+        // column declared of its own type again loses the sample it had, which a table left with no row would keep. Her table is read once meanwhile, its
+        // index kept as it is, and whoever reads or writes it waits; it is locked before the queue, as a deletion locks the two.
+        from: 'genesysbrain schema 88b66fecaeb7838c5851605650fa801aff95c9a06b6e3409c5e2202e96489724',
+        to: 'genesysbrain schema 525f8df1c7dca47029e3ea94e73cfc2ee49581b473abd722ed13c12a6df91be7',
+        at: 'c8099bb33bd2207ae8d03a40fd9f7421906b223e',
+        sql: `ALTER TABLE "core"."end_users" ALTER COLUMN "end_user_id" TYPE text, ALTER COLUMN "end_user_id" SET STATISTICS 0;
+ALTER TABLE "core"."upkeep_asks" DROP CONSTRAINT "upkeep_asks_kind_enum", DROP CONSTRAINT "upkeep_asks_target_chk",
+    ADD CONSTRAINT "upkeep_asks_kind_enum" CHECK (kind IN ('root','table','space','index','round')),
+    ADD CONSTRAINT "upkeep_asks_target_chk" CHECK ((kind <> 'space' AND target ~ '^[a-z][a-z0-9_]{0,62}$') OR (kind = 'space' AND target ~ '^[a-f0-9]{32}$')),
+    ADD CONSTRAINT "upkeep_asks_round_chk" CHECK (kind NOT IN ('index', 'round') OR served = asked);
+DROP INDEX "core"."upkeep_asks_due_idx";
+${indexOf('upkeep_asks_due_idx')}
+${functionOf('index_leftover.sql')}`,
+    },
 ]);
