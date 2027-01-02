@@ -755,20 +755,27 @@ test('@lesson a Space\'s making that Postgres ends as the victim of a deadlock w
 });
 
 // @lesson -- red with a Space's making that waits at its commit without bound, or for all its request's time (creations.ts, writeSpace, LOCK_WAIT_MS): behind a transaction that had written a
-// record, every other write of the records waited for it to end; and red with one tried again where its request's time is over before it could come to anything (makeSpace).
+// record, every other write of the records waited for it to end; red with one tried again where its request's time is over before it could come to anything (makeSpace); and red with one
+// tried again at once (LOCK_PAUSE_MS): the writes of the table had no moment between two of its waits.
 test('@lesson a Space\'s making held at its commit by another\'s write lets the others go on past its wait, and is made once that write has ended, or refused with its request\'s time', WAITS, async (t: TestContext) => {
     const w = await stageWorld(s);
     const letGo = await held(t, s.sql, (q) => q`LOCK TABLE core.memories IN ROW EXCLUSIVE MODE`);
     const late = await making(w, timeOf(3_000));
     await lockWaits(t, s, 1, 'the first making\'s commit, on the write', late.came);
-    const made = await making(w, ALL_ITS_TIME);
+    const commits: number[] = [];
+    const made = await making(w, ALL_ITS_TIME, { beforeCommit: async () => { commits.push(performance.now()); } });
     const behind = s.sql`UPDATE core.memories SET document_id = document_id WHERE false`.then(() => 'written');
     await lockWaits(t, s, 2, 'another write, behind it', behind);
     assert.equal(await within(behind, 8_000, 'waiting'), 'written', 'its wait past, the other goes on');
     assert.deepEqual([await late.came, late.refused], ['55P03', ['55P03']], 'no time left for another try: refused at its first');
     assert.equal(await within(refusedTimes(t, made.refused, 1).then(() => 'refused'), 8_000, 'waiting'), 'refused', 'the next one\'s commit waits no longer, all its request\'s time left');
+    while (commits.length < 2) {
+        if (t.signal.aborted) throw new Error('the next one is not tried again');
+        await new Promise((resolve) => { setTimeout(resolve, 5); });
+    }
     await letGo();
     assert.deepEqual([await made.came, (await relations([recordVectorsOfSpace(made.key).partition])).length], ['created', 1]);
+    assert.ok(commits[1]! - commits[0]! > 2_200, `its wait, and a moment for the others: ${commits.join(', ')}`);
 });
 
 // @lesson -- red with no upkeep of its Spaces asked by an erasure (storeErasure.ts, erasePerson, erasureUpkeep): a vector it cleared stays

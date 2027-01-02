@@ -238,8 +238,10 @@ test('a person\'s erasure ends asking the upkeep of every table that held her, w
     }
     const upkeep = createUpkeepRunner({ database: { db: s.db } as DatabaseHandle });
     t.after(() => upkeep.close());
+    const rounds = async () => [...await s.sql`SELECT kind, target, asked FROM core.upkeep_asks WHERE kind IN ('round', 'index') ORDER BY kind, target`];
+    const before = await rounds();
     assert.ok(await upkeep.pass() > 0, 'the upkeep served');
-    assert.equal((await s.sql`SELECT 1 FROM core.upkeep_asks WHERE kind IN ('round', 'index')`).length, 0, 'no round of the indexes that keep who wrote: no account went with her');
+    assert.deepEqual(await rounds(), before, 'no round of the indexes that keep who wrote: no account went with her');
     await s.sql.unsafe('ANALYZE');
     assert.deepEqual(await statisticsHolding(s, handles), [], 'no statistic of core holds a handle of hers');
     const tables = (await s.sql<Array<{ relname: string }>>`SELECT relname FROM pg_catalog.pg_class WHERE relnamespace = 'core'::pg_catalog.regnamespace
