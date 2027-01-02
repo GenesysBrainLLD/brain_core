@@ -140,8 +140,8 @@ async function placeInLine(waitMs: number): Promise<() => void> {
 /**
  * The Space of writeSpace in a transaction of its own, which first holds the tables that its commit locks (spaceReservation.ts), and so waits for what the upkeep is doing there for the
  * milliseconds that `timeLeft` says its request still has, nobody behind it; an operation that `subject`, who asks it, asks again, its receipt kept, has nothing to write and waits for
- * nothing. Tried again while that time lasts where its commit was refused a lock past LOCK_WAIT_MS, and as any transaction is (triedAgain): at once, its pause within the transaction, so that it
- * is back in line before the upkeep looks (afterSpaces).
+ * nothing. Tried again while that time lasts where somebody writing there had it refused a table past LOCK_WAIT_MS, and as any transaction is (triedAgain): at once, its pause within the
+ * transaction, so that it is back in line before the upkeep looks (afterSpaces).
  */
 export async function makeSpace(db: Database, made: SpaceMade, subject: string, timeLeft: () => number): Promise<Written> {
     const [asked] = await orFailure(db.execute<{ readonly again: boolean }>(sql`SELECT ${receipted('space', subject, made.operation.keyDigest)} AS "again"`));

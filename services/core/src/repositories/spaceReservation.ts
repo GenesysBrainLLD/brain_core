@@ -57,7 +57,7 @@ export const sharedWithSpaces = (table: string): boolean => PARTITIONS_REFER_TO.
 /** The longest that the upkeep lets the Spaces made one upon another go before its next target, from its first turn: past some two hundred of them in line. */
 const SPACES_FIRST_MS = 2_000;
 
-/** How long after its turn the upkeep looks at the line again: the next of a process is in it by then, and one whose commit was refused is back. */
+/** How long after its turn the upkeep looks at the line again: the next of a process is in it by then, and one that was refused a table is back. */
 const LINE_LOOK_MS = 50;
 
 /**
