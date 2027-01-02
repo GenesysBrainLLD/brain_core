@@ -559,6 +559,16 @@ test('@lesson a declaration asked again with a choice, a newer version declared 
     }
 });
 
+// @lesson -- red with the caller read again behind the lock left unheard (typeRoutes.ts, standing 'same'): they are told that the type moved, and declare it again.
+test('@lesson an administrator taken out while the masker reads their declaration asked again with a choice is refused as one who does not administer, and writes nothing', async () => {
+    const w = await typesWorld();
+    const one = await admin(w.admin);
+    TypeVersion.parse((await declare(w.projectId, one, SURVEY)).body);
+    meanwhile = () => h.scratch.sql`DELETE FROM core.project_admins WHERE project_id = ${w.projectId} AND subject = ${w.admin}`;
+    assert.deepEqual(answerOf(await declare(w.projectId, one, { ...SURVEY, typedWritesOnly: true })), [403, 'not_a_member']);
+    assert.deepEqual(await writersOf(w.projectId, SURVEY.name), { only: ['1 false'], audit: ['type_declared:1'] });
+});
+
 /** A type a write created, as its stage writes one, and a type of the base vocabulary as a third stage seeds it: their ids. */
 async function unadopted(projectId: string) {
     const fields = h.scratch.sql.json([{ name: 'berth', type: 'string', description: 'The berth.', required: true }]);
