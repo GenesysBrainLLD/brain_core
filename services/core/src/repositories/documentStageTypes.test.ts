@@ -334,24 +334,29 @@ for (const [when, run] of POINTS) {
 }
 
 // @lesson -- red with what a stage kept held to its types' names as it starts again (stageThree.ts, standsUnder): the tickets, read under a type withdrawn since, are left out as those of the
-// type that took the name are, which typed writes alone fill, and what the page states of them is recorded nowhere, with no loss told.
-test('@lesson a type withdrawn while a stage starts again for another that moved has the text read again whole, though its name is by then a type\'s that typed writes alone fill: nothing that was read under the one before is left out as the new one\'s', WAITS, async () => {
-    const w = await stageWorld(s);
-    await ticketType(w, { auto: true });
-    const model = reading(undefined, ['site_visit']);
-    const ticketsAlone = { ...model, model: { completeJson: async (call: Parameters<typeof model.model.completeJson>[0]) => {
-        const answer = await model.model.completeJson(call) as { use?: string[] };
-        return call.caller.startsWith(SCHEMA_CALLER) && model.calls.length === 1 ? { ...answer, use: [TICKET] } : answer;
-    } } };
-    const { outcome, records } = await third(w, PAGE, ticketsAlone, async (nth) => {
-        if (nth !== 1) return;
-        await s.sql`INSERT INTO core.record_types ${s.sql({ project_id: w.projectId, type_name: 'site_visit', version: 1, origin: 'auto', description: 'TEST Another visit.',
-            fields: s.sql.json([{ name: 'site', type: 'string', description: 'TEST The site.', required: false }]), unit_key: s.sql.json([]), succession: 'each', subject: s.sql.json([]), created_by_kind: 'subject',
-            created_by: w.member, created_by_document: `doc_${'8'.repeat(32)}`, created_by_class: 'person' } as never)}`;
-        await replaced(w, true);
-    });
-    assert.deepEqual([outcome, records], [{ kind: 'committed', written: 2 }, ['event 1: 2']]);
-    assert.deepEqual(model.calls.map((call) => [call.kind, call.offered.includes(TICKET)]), [['types', true], ['records', true], ['records', true], ['types', false], ['records', false], ['records', false]]);
+// type that took the name are, which typed writes alone fill, and what the page states of them is recorded nowhere, with no loss told. Red with a type that is gone, its name nobody's, taken
+// for one that stands: the other type's sections are read again, and paid for, before the insert finds it gone and everything is read anew.
+test('@lesson a type withdrawn while a stage starts again for another that moved has the text read again whole at once, whether its name is by then a type\'s that typed writes alone fill or nobody\'s: nothing read under the one before is left out as the new one\'s', WAITS, async () => {
+    for (const taken of [true, false]) {
+        const w = await stageWorld(s);
+        await ticketType(w, { auto: true });
+        const model = reading(undefined, ['site_visit']);
+        // At first the stage uses the ticket's type and creates one for the facts, whose name another stage's type has by its commit.
+        const first = { ...model, model: { completeJson: async (call: Parameters<typeof model.model.completeJson>[0]) => {
+            const answer = await model.model.completeJson(call) as { use?: string[] };
+            return call.caller.startsWith(SCHEMA_CALLER) && model.calls.length === 1 ? { ...answer, use: [TICKET] } : answer;
+        } } };
+        const { outcome, records } = await third(w, PAGE, first, async (nth) => {
+            if (nth !== 1) return;
+            await s.sql`INSERT INTO core.record_types ${s.sql({ project_id: w.projectId, type_name: 'site_visit', version: 1, origin: 'auto', description: 'TEST Another visit.',
+                fields: s.sql.json([{ name: 'site', type: 'string', description: 'TEST The site.', required: false }]), unit_key: s.sql.json([]), succession: 'each', subject: s.sql.json([]), created_by_kind: 'subject',
+                created_by: w.member, created_by_document: `doc_${'8'.repeat(32)}`, created_by_class: 'person' } as never)}`;
+            if (taken) await replaced(w, true);
+            else await s.sql`DELETE FROM core.record_types WHERE project_id = ${w.projectId} AND type_name = ${TICKET}`;
+        });
+        assert.deepEqual([outcome, records], [{ kind: 'committed', written: 2 }, ['event 1: 2']], String(taken));
+        assert.deepEqual(model.calls.map((call) => [call.kind, call.offered.includes(TICKET)]), [['types', true], ['records', true], ['records', true], ['types', false], ['records', false], ['records', false]], String(taken));
+    }
 });
 
 test('a typed write of a type left to typed writes alone, or closed since its door admitted it, goes on through its stages: its records written, and asked of no model', WAITS, async () => {
