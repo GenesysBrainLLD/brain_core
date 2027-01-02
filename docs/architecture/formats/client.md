@@ -843,17 +843,18 @@ overtaken alike. A page asked again under its key finds its job as it is; a requ
 before any job -- is a new receipt, ordered after the versions received in between. Every page of a version names the list the version was
 first admitted with; a page naming another list writes nothing, its job succeeding with `written` 0 and `unchanged` `another_list`.
 
-**Of two writes of one page, the one received last wins, whichever job the worker runs first.** A page is its writer's, in its
-Space: another writer's page, or the same page in another Space, is a page of its own. The pages of a newer version are newer than every
-page of an older one, whenever each was admitted; of two sends of one page of one version, under two keys, the later received; and a page
-sent alone is newer than the pages of every version received before it, and older than those of every version received after it. At the
-commit a write older than another on its page never writes over it, nor brings back what it retired, whichever commits first; its job
-succeeds with `written` 0 and `unchanged` `older_version`. A write that writes nothing takes nothing from the write before it, which is
-then the page's: a page refused, a job failed for good, a version refused, a write the order set aside. An empty page, and a version's
-retirement of the pages outside its list, are writes of their pages: an older write that commits after them writes nothing there. What the
-core holds once the versions received have committed is the same in every order of the jobs, for no two writes of one page share a memory
-id: the core refuses the second (below, "A memory id"). A page's job says what was done of its write when the job ended; what the core
-holds now is read from the core.
+**Of two writes of one page, the one received last wins, whichever job the worker runs first.** A page is its writer's, in its Space:
+another writer's page, or the same page in another Space, is a page of its own. The pages of a newer version are newer than every page of an
+older one, whenever each was admitted; of two sends of one page of one version, under two keys, the later received; and a page sent alone is
+newer than the pages of every version received before it, and older than those of every version received after it. At the commit a write
+older than another on its page never writes over it, nor brings back what it retired, whichever commits first; its job succeeds with
+`written` 0 and `unchanged` `older_version`. A write that writes nothing takes nothing from the write before it, which is then the page's: a
+page refused, a job failed for good, a version refused, a write the order set aside. An empty page, and a version's retirement of the pages
+outside its list, are writes of their pages: an older write that commits after them writes nothing there. What the core holds once the
+versions received have committed is the same in every order of the jobs, for no two writes of one page share a memory id: the core refuses
+the second (below, "A memory id"). Two things alone may go by that order: which publication is the document's, where its writes ask two; and
+whether a page outside the list of a version goes, where a page sent alone closed that version short. A page's job says what was done of its
+write when the job ended; what the core holds now is read from the core.
 
 **A version open.** A version is open on its document from the admission of its first page until every page of its list has been admitted, a
 newer version of the document has been admitted, a page sent alone closes it, or a week has passed with no page held for the document. While

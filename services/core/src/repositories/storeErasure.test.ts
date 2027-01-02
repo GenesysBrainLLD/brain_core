@@ -2439,7 +2439,7 @@ test('a document\'s deletion that Postgres ends as a deadlock\'s victim at each 
     assert.deepEqual([await deletes(), await documentThere(w, written.documentId)], [3, true], 'three attempts, the document kept');
 });
 
-// @lesson -- red with a document's deletion tried again whatever ended it (storeErasure.ts, eraseDocument, TRIED_AGAIN): a statement past its
+// @lesson -- red with a document's deletion tried again whatever ended it (storeErasure.ts, eraseDocument, triedAgain): a statement past its
 // bound ran twice more on the request's connection, where no retry answers it.
 test('a document\'s deletion that fails with a code no retry answers fails at its first attempt, the document kept', WAITS, async (t) => {
     const w = await stageWorld(s);

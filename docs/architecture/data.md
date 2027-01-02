@@ -667,7 +667,8 @@ goes on to that one, each refused by its own reason, and where the commit refuse
 refused one, a write asking another publication to the Space than the version is refused for it, since two would refuse the version whole. A
 version that is not written, for none of its pages' newest writes stands and it holds to no edition (below), or for the publication they
 ask, leaves the writes under the refused ones to the stages of their own versions, which give them their own days. So neither how long a
-masking took nor the order in which jobs run or commit decides what a reader sees.
+masking took nor the order in which jobs run or commit decides what a reader sees, but for the two things that [the client's
+format](formats/client.md) names.
 
 A version sent whole is an edition, taken whole or not at all (`compose` in `stageOne.ts`): a page of its list refused -- by its writer, an
 erasure since its masking, a veto, the project's profile or its contract --, or held no more since an erasure ended it, refuses every page
