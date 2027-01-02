@@ -94,7 +94,7 @@ import { INGEST_JOB_LEASE_MARGIN_MS, INGEST_QUEUE_BATCH } from '../../services/c
 import { END_USER_KEPT_MS } from '../../services/core/src/worker/deletionRunner.ts';
 import { UPKEEP_STATEMENTS } from '../../services/core/src/worker/upkeepRunner.ts';
 import { askUpkeep, boundMaintenance, claimUpkeep, endUpkeep, nextUpkeepDue, releaseUpkeep, renewUpkeep, runUpkeep } from '../../services/core/src/repositories/upkeep.ts';
-import { heldForSpace, vacuumWaitedFor } from '../../services/core/src/repositories/spaceReservation.ts';
+import { afterSpaces, heldForSpace, vacuumWaitedFor } from '../../services/core/src/repositories/spaceReservation.ts';
 import { beginRound, nextRound } from '../../services/core/src/repositories/writerIndexes.ts';
 import { readApiKey } from '../../services/core/src/repositories/apiKeys.ts';
 import { markEndUserDeleted, readEndUserCreation, readEndUserDeletion, writeEndUser } from '../../services/core/src/repositories/endUsers.ts';
@@ -424,24 +424,39 @@ async function leftBeside(session: Session, index: string): Promise<boolean> {
     }
 }
 
-/** Whether the role may cut short a session of its own that holds core's table `table` as a vacuum does, for a Space's making that waits for it. */
-async function cutForAMaking(db: Database, session: Session, table: string): Promise<boolean> {
+/**
+ * Whether the role may cut short a session of its own that holds core's table `table` as a vacuum does, for a Space's making that waits for it, and then takes the upkeep's turn there behind
+ * that making.
+ */
+async function sharedWithAMaking(db: Database, session: Session, table: string): Promise<boolean> {
     const [holder, waiter] = [session(), session()];
+    const until = async (seen: () => Promise<boolean>): Promise<boolean> => {
+        for (let looks = 0; looks < 500; looks += 1) {
+            if (await seen()) return true;
+            await new Promise((resolve) => { setTimeout(resolve, 10); });
+        }
+        return false;
+    };
+    let made!: () => void;
+    const over = new Promise<void>((resolve) => { made = resolve; });
     try {
         const pid = await boundMaintenance(holder.db, UPKEEP_STATEMENTS);
-        let waits: Promise<unknown> | undefined;
+        let making: Promise<unknown> = over;
         const cut = await holder.db.transaction(async (tx) => {
             await tx.execute(sql`LOCK TABLE core.${sql.identifier(table)} IN SHARE UPDATE EXCLUSIVE MODE`);
-            waits = waiter.db.transaction((other) => heldForSpace(other, () => 20_000));
-            for (let looks = 0; looks < 500; looks += 1) {
-                if (await vacuumWaitedFor(db, pid, table, true)) return true;
-                await new Promise((resolve) => { setTimeout(resolve, 10); });
-            }
-            return false;
+            making = waiter.db.transaction(async (other) => {
+                await heldForSpace(other, () => 20_000);
+                await over;
+            });
+            return until(() => vacuumWaitedFor(db, pid, table, true));
         });
-        await waits;
-        return cut;
+        const turn = afterSpaces(holder.db, table);
+        const behind = await until(async () => (await db.execute(sql`SELECT 1 FROM pg_catalog.pg_locks l WHERE l.pid = ${pid} AND NOT l.granted`)).length > 0);
+        made();
+        await Promise.all([making, turn]);
+        return cut && behind;
     } finally {
+        made();
         await Promise.all([holder.close(), waiter.close()]);
     }
 }
@@ -1411,7 +1426,7 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
         let rebuilt = 0;
         let putOff = 0;
         let lost = 0;
-        let givenUp = false;
+        let shared = false;
         const maintenance = session();
         try {
             for (;;) {
@@ -1431,7 +1446,7 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
                 }
                 await endUpkeep(db, claim, Date.now());
             }
-            givenUp = await cutForAMaking(db, session, 'memories');
+            shared = await sharedWithAMaking(db, session, 'memories');
         } finally {
             await maintenance.close();
         }
@@ -1450,8 +1465,8 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
             purged?.spaceId === GONE_SPACE && none === null && steps[0]?.spaceId === LEFT_SPACE && steps[1]?.projectId === GONE_PROJECT && steps[1].spaceId === null
                 && steps[2] === null && marked !== null && left === null && spaceOff?.attempts === 1 && spaceOff.failure === 'lock_held' ? undefined
                 : `the worker's deletions answered ${JSON.stringify([spaceOff, marked, purged, none, ...steps, left])}`,
-            served > 5 && rebuilt > 5 && beside && givenUp && putOff === 1 && lost === 0 && due.every((at) => at === null) ? undefined
-                : `the upkeep served ${served}, ${rebuilt} of them indexes, lost ${lost} leases renewing, put off ${putOff}, and read ${String(due)} as the next due; a rebuild cut short ${beside ? 'left' : 'did not leave'} an index beside, and a vacuum was ${givenUp ? '' : 'not '}cut for who waited`,
+            served > 5 && rebuilt > 5 && beside && shared && putOff === 1 && lost === 0 && due.every((at) => at === null) ? undefined
+                : `the upkeep served ${served}, ${rebuilt} of them indexes, lost ${lost} leases renewing, put off ${putOff}, and read ${String(due)} as the next due; a rebuild cut short ${beside ? 'left' : 'did not leave'} an index beside, and a table was ${shared ? '' : 'not '}shared with a Space's making`,
             document.erased && document.caller?.session !== null && document.caller?.session !== undefined && document.caller.administers ? undefined : `the document's deletion answered ${JSON.stringify(document)}, where the Space holds it`,
         );
     });
