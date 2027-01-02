@@ -108,12 +108,11 @@ and its severity too. What a name is, the project's identities say: a shop that 
 is an organization there too once a text has named it as one. A record with another subject stays, rewritten without theirs, the person
 written `[REDACTED]` in it; so does a record that names them only by a form of their name in its text, that form alone rewritten.
 In each row that names them, an amount, an address or a date of birth is written `[REDACTED]` where it is theirs alone, or where it is
-given to no one. A value shared with other persons stays with them, and a value marked as no person's stays, unless it stands with them
-alone under a name read as a place's or an organization's, as on a card's line: only what belongs to a name read as a person's is marked as
-somebody's. Whom it stands with, its record's type says, or else its text: their name comes before it in its clause, which names nobody
-else, and the row names no other place and no organization, whose figure it might be ([Limits](limits.md#deletion-and-erasure)). A value
-that no brief, type or model gives to anyone belongs to the row's person where the row names one person, and to no one where it names
-several: such a value goes with the erasure of any person its row names.
+given to no one. A value shared with other persons stays with them, and a value marked as no person's stays. A value that no brief, type
+or model gives to anyone belongs to the row's person where the row names one person, and to no one where it names several: such a value
+goes with the erasure of any person its row names.
+A value of theirs may stay where the name beside it was read as a place's or an organization's, to which no value is given: whoever asks
+for the erasure looks for it in the document the text came from.
 Where the name of a type, or of one of its fields, holds their name left in clear, the erasure renames it `redacted_<n>`: a type takes the
 first such name no type of the project has, in all its versions, and a field the first no field of any version of its type has, one name
 for that field across the versions. The type's records follow the new names.

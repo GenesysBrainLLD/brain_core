@@ -815,13 +815,8 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
 - **A record that a person shares with nobody but a name held as a place goes with their erasure**: a shop that the project has read on
   cards' lines alone is held as one until a text names it in a sentence
   ([above](#what-is-masked-that-names-no-one-or-as-another-kind)), and a place keeps no record.
-- **An amount, an address or a date of birth may stay past the erasure of a person whose name its row read as a place's or an
-  organization's**, beside `[REDACTED]`. It goes where the record's type gives it to them, or where its clause writes their name before it
-  and names nobody else, in a row that names no other place and no organization. So it stays where the clause names another, or nobody, as
-  after a pronoun or where a card writes the name on the line above; where it comes before the name; and where the row names a town or a
-  company too, whose figure it might be. A date of birth that nobody is said to own is given to the one person its row names, and goes with
-  that one's erasure, not with theirs. A figure of nobody's that stands so, as the budget that they read out, goes. In a row that names them
-  as a person, what its model gives them goes wherever it stands.
+- **An amount, an address or a date of birth may stay past a person's erasure where the name beside it was read as a place's or an
+  organization's**: a value is given to persons alone. Whoever asks for the erasure looks for it in the document the text came from.
 - **A person's request names identities, and nothing ties them to the person**: the administrator who acts on it decides whose they are.
 - **What a deletion or an erasure took stays in the installation's copies for their days, where it keeps them**: the copies are
   optional; where they are on, it stays in them for the copies' days, 30 unless the installation sets others, and as far past them as
