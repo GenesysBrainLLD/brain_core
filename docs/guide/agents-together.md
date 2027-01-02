@@ -363,8 +363,8 @@ change of it has its line in the audit log:
 - **A declaration that gives the choice sets it, whatever stood before**, one made again too, which is answered 200 and makes no new version.
   So an app that declares its type at each start, and gives the choice each time, undoes what an administrator chose meanwhile. Leave it out
   of that declaration: a declaration, or a next version, that says nothing keeps what stands.
-- **To open a version and to give a type back to texts are two things.** `--type-version <n> --state open` does the first, and lets in no
-  text; `--no-typed-writes-only` does the second.
+- **To open a version and to give a type back to texts are two things.** `--type-version <n> --state open` does the first, and a type left to
+  typed writes stays so; `--no-typed-writes-only` does the second.
 - **A type that a document's schema step created is adopted first**: an administrator declares its next version, `--type-id` in the place of
   `--name`, and may give the choice there. A built-in type never takes it.
 - **Upgrade the core first, then the programs.** A core before 1.1 refuses a request that holds `typedWritesOnly`, `400 invalid_request`. The

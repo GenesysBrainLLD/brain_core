@@ -38,8 +38,9 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   --typed-writes-only`, or `typedWritesOnly` in `declareType`. No text, a document or a memory, then gives a record of it, so a type that an
   app keeps its tickets in says where each stands by what was written under it alone. A note that says `[LB-1042] is waiting` is stored,
   searched and cited as any, and what it states is recorded under another type, such as an event. Who says nothing has what they had: texts
-  fill the type too. `gb --admin types state <typeId> --typed-writes-only`, or `--no-typed-writes-only`, changes it later. [Who fills a
-  type](docs/guide/agents-together.md#who-fills-a-type) says the rest, whose typed writes those are among it.
+  fill the type too. `gb --admin types state <typeId> --typed-writes-only`, or `--no-typed-writes-only`, and `closeType` with
+  `typedWritesOnly`, change it later: of a type that nobody declared `closeType` refuses it, `type_not_declared`, and of a built-in one
+  `type_not_declarable`. The guide says [who fills a type](docs/guide/agents-together.md#who-fills-a-type).
 - `gb --admin auth logout`, which was refused, ends the administrator's session that the keychain keeps, at the core and in the keychain.
   `gb auth logout` ends it with the data plane's, and so does `gb auth login --close-compromise`; a `gb auth login` of another person, kept
   in the keychain, ends the one of whoever was there before. A logout that could not end all says what may be left and what to run, its exit
