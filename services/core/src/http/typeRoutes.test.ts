@@ -454,7 +454,7 @@ const onlyOf = (reply: Reply) => [...answerOf(reply), (reply.body as { version?:
 const { name: _named, ...CONTRACT } = SURVEY;
 const SURVEYOR = { name: 'surveyor', type: 'string', description: 'Who surveyed it.', required: false, default: 'unassigned' };
 
-// What an SDK of 1.0.0 reads of a version, whose schema is closed: one member more refuses the whole page.
+// What a program of 1.0.x reads of a version, which is no member more where nobody made the choice: a client of somebody's own may refuse one it does not know.
 test('a type that texts fill is answered as it always was, member by member, whoever asks: declared, asked again, its state set, listed', async () => {
     const w = await typesWorld();
     const bearer = await admin(w.admin);

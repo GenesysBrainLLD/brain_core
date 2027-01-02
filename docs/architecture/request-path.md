@@ -1103,7 +1103,12 @@ alone imports the composition (`masker-composition-is-its-entry`). It uses Node'
   deferred, refused, configuration, stop. An answer is read up to `ANSWER_LIMIT_BYTES` (64 MiB). Its failure says besides whether the
   provider took a request of it, in any of its attempts, and may have it paid for (`taken`); and, where another try may get past the last,
   whether the provider was away for any call alike (`away`). The ingest's queue waits by the two ([The queue and the
-  worker](data.md#the-queue-and-the-worker)).
+  worker](data.md#the-queue-and-the-worker)). A request larger than all that an account grants in a minute is refused with the 429 of any
+  other, for good, and the sentence that says so is not read. What tells it apart is what the answer says is left (`minuteWhole`), by the
+  headers that OpenAI documents: the whole of the minute's tokens, `x-ratelimit-remaining-tokens` no less than `x-ratelimit-limit-tokens`, the
+  project's own limit whole too where the answer names one, and some requests left. Such a 429, of the code `rate_limit_exceeded` alone, is no
+  provider away. An answer that gives no such header, or half of a pair, as a gateway's may, is read as any rate: nothing else that an answer
+  holds tells such a request from one that waits its turn.
 - A question whose vector does not come is refused by what its call came to (`noVector`, `services/core/src/http/answers.ts`), whichever
   route asked: a configuration or a stop is 503 `model_provider_refused`; every other outcome 503 `unavailable`, a refusal's with the detail
   `QUESTION_REFUSED` (`packages/surface/src/problems.ts`). A configuration or a stop that an answer's agent meets in a search of its own

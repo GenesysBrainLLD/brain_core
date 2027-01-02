@@ -343,8 +343,8 @@ A change of the schema is a change of its Drizzle modules and of what they bring
 | the index's invariants | a table declared twice, or outside the core |
 
 `schema.test.ts` needs a server and the repository's history; it brings a database at the first step's commit, and one at the last
-step's, to the tree's schema with their rows kept. The public history opens after the first steps' commits: it holds the last two's, the
-commits of 1.0.2 and of 1.0.3, whose lessons run on it, and skips those of the steps before. A DDL up to 1.0.2's puts pg_textsearch in
+step's, to the tree's schema with their rows kept. The public history opens after the first steps' commits: it holds the last three's, the
+commits of 1.0.2 and of 1.0.3 among them, whose lessons run on it, and skips those of the steps before. A DDL up to 1.0.2's puts pg_textsearch in
 `pg_catalog`, where a server of this tree makes it under `allow_system_table_mods` alone, which the lessons set for the session that installs
 it.
 
@@ -608,8 +608,9 @@ attempts than a job has. The pause doubles from a second to an hour on the provi
 five minutes, doubles on the same count; it is drawn in its upper half (`awayPauseMs`), for the stages that one outage or one rate put off
 together may be more than the provider takes at once, and would be refused together each time they came; and the wait that an answer says is
 waited whole where it is longer. Where the provider was away for any call alike (`away`: a rate, an overload, no connection made) the job's
-horizon alone bounds its waits. Where the stage's own text may be why -- a 500, a connection made and dropped --, the attempt counts once the
-job has had `INGEST_JOB_DOUBTFUL_DEFERRALS` (36), twelve and a half hours of them at the least. A first stage's attempt counts whatever its
+horizon alone bounds its waits. Where the stage's own text may be why -- a 500, a connection made and dropped, a rate whose answer says that
+the whole of its minute was left, which the request alone is then larger than --, the attempt counts once the job has had
+`INGEST_JOB_DOUBTFUL_DEFERRALS` (36), twelve and a half hours of them at the least. A first stage's attempt counts whatever its
 provider took, for whoever wrote waits for its end.
 
 The worker's `close()` waits for the claim pass in flight and its jobs, up to its drain, then hands every job it holds back in one
@@ -678,6 +679,17 @@ for a version that is gone. Where the next page never comes, is refused or fails
 under the key that sent the page, as every later stage is: where that key has ended by then, it ends refused, `credential_revoked`. Of every
 other write it is due at the first stage's commit. A job queued for later wakes a pass of the queue alone, without the recovery and its
 sweeps, which keep their own interval (`armAt` in `ingestWorker.ts`).
+
+**Which types take a text's records** is asked twice of the catalogue (`takesFromTexts` in `typeContract.ts`): a version that is closed takes
+none, nor does a type left to typed writes alone. The schema step chooses among the others. Of the types left to typed writes the prompt says
+the names, the descriptions and the fields' names, with what to do of them (`elsewhereText` in `schemaStep.ts`), since a type that the model is
+not told of it makes again under another name; a use of one all the same, or a proposal by its name, is left out and counted as no refusal,
+so that the text is not told as one not read whole. A catalogue with no such type has no word of it in the prompt. And minutes later the
+statement that inserts the stage's first records reads their versions again, held `FOR SHARE` to the commit (`typesNamed` in
+`documentChanges.ts`): where one takes none any more the stage writes nothing (`CatalogMoved`, `stopped`), reads the catalogue again and leaves
+those records out, asking the model for nothing -- of a type left to typed writes as no loss, of a version closed as records refused, `closed`
+--, or, where the version closed has a later one open, reads for that type alone, under it, the sections that gave some. So no record of a
+text is written once an administrator was answered that the type takes none. A typed write's stage asks neither: its door admitted it.
 
 A third stage pays for its model's calls and its maskings before its single commit. It reads at most `MAX_RECORD_SECTIONS` (8) sections,
 each asked for whole, in one call, for its first `PART_RECORDS` (25) records: one that states fewer is read in that call. An answer of as
@@ -765,7 +777,7 @@ The registry's writes refuse with `raise_gb`:
 
 A project's catalogue of types is `core.record_types`, a row a version: its primary key is `(project_id, type_name, version)`, its id
 `type_id` (`typ_` and 24 lowercase hex, unique with the version by `record_types_id_uq`), its origin `standard`, `auto` or `declared`, its
-state `open` or `closed`. A type's contract -- its fields, its unit's key, its subject, its succession, its personal values, its period --
+state `open` or `closed`, and whether typed writes alone fill its type, `typed_writes_only`. A type's contract -- its fields, its unit's key, its subject, its succession, its personal values, its period --
 is held by `record_types_contract_chk`, which calls `core.type_contract_ok`, the rendering of `services/core/src/catalog/contractRule.ts`;
 the schema step holds a proposed type to the same rule (`contractFault.ts`), and `contractRule.test.ts` and gate 13's `type-contract.sql` hold
 both to `contract-vectors.json`. The base vocabulary is ten types aligned to schema.org (`services/core/src/catalog/base-vocabulary.json`),
@@ -784,6 +796,16 @@ type_name_taken` for a new type, `409 type_not_declarable` for a version by a ty
 that declares types keeps both refusals. `declareVersion` writes a version only where the type stands as the declaration's first statement
 read it: a version 1 whose name no type holds, or a later one whose predecessor is still the newest of its id. The database does not hold
 a later version to its first's id, unit key, subject or succession: that writer does.
+
+**Who fills a type is the type's, and no version's.** Every version of a type's id holds the one value of `typed_writes_only`, so that whoever
+reads a version reads the type's: the stage that chooses its types, the one that commits under a version read minutes before, the list, the
+agent's first context. The database does not hold the versions to one another: their two writers do. `declareVersion` gives a version what the
+declaration says, and then gives it to the versions before, or with nothing said what the newest holds; `setTypeWriters` (`closeType` with
+`typedWritesOnly`) writes them all. The two take turns on the type's advisory lock (`typeLock`), and each reads the type after it, so that a
+version declared as the choice changes is left with the choice that came last. It is false for every type of the base vocabulary
+(`record_types_typed_writes_only_chk`), and the route refuses it for a type whose newest version no administrator declared. It stands in no
+contract: a third value of `state` would be read as closed by whoever knows two, and a closed type takes no typed write. Each change has its
+act in the audit log, `type_closed_to_texts` or `type_open_to_texts`, by the type's id.
 
 Before any statement, `declareType` holds the declared contract to the same rule (`contractFault.ts`) and refuses the first part it fails,
 in the rule's order, `400 invalid_request`: its issue `contract_fault` at the body's member that holds the part (`PART_MEMBERS`), its
@@ -879,9 +901,14 @@ SHARE NOWAIT` in its write, so a turn in flight writes nothing a deletion took, 
 
 **Automatic types.** Because a deletion locks every automatic version its records name, deletions of documents naming one automatic type run
 one after the other; a third stage writing a record of it waits for each at its commit and, where the deletion withdrew the type, reads its
-catalogue again and chooses or creates again; a turn resting on it is refused while one runs (`FOR KEY SHARE NOWAIT`, 55P03). A stage takes
-its records' types in the order it inserts the records, so two types one deletion withdraws may deadlock with it: Postgres breaks it, and
-the stage runs again, which costs less than a lock every stage would take for a rare case.
+catalogue again and chooses or creates again; a turn resting on it is refused while one runs (`FOR KEY SHARE NOWAIT`, 55P03). A stage holds
+the types of the records that a text gave it `FOR SHARE`, from the statement that inserts the first of them to its commit, in their ids'
+order, as a deletion locks them: neither waits for the other in a circle.
+
+**Who fills a type, and a version's state.** An administrator who closes a version, or changes who fills a type, locks its rows `FOR UPDATE`, and
+so waits for each stage that is committing records of it: those are written before the answer. A stage that comes to its records meanwhile
+waits for the administrator's commit, and reads what it wrote. The rows are locked behind the caller's own lock and, for a declaration and a
+change of who fills the type, behind the type's (`typeLock` in `typeDeclarations.ts`), which no stage takes.
 
 **A reseal.** An erasure's reseal of a write locks the write's dictionary pieces in their order across its masker's call (`holdDictionary`),
 and inserting its new pieces needs the write's row (`replaceDictionary`). A deletion that retires the write holds that row and takes the

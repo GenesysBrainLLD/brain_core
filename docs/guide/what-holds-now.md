@@ -87,6 +87,11 @@ that names a past period is shown, beside today's front, what held over that per
 The records tool's filters -- by writer, by source -- narrow the statements that decide a unit's front, so that a filtered front is that
 of the statements the filters keep, and so is, for a client, each mark of an identity's list of records; a search's filters narrow its hits
 alone, and so do those of a search of records (below).
+`writers` keeps what the writers it names wrote, whichever way: an app's typed writes, and what was read out of the notes and the documents
+that it wrote. `source` keeps what was `said`, as typed writes are unless they say otherwise, and a memory written so and a fact of the chat
+too; or what is a `document`, as any other text. So neither asks for typed writes alone, nor do both: an app that says a note on a ticket
+finds what the note says beside its own record. A type that must hold an app's records and nothing else is left to typed writes ([Who fills a
+type](agents-together.md#who-fills-a-type)).
 A statement, a replacement or an end the reader may not read closes nothing for that reader, and nothing of it reaches the reader, so
 that two readers of one unit may be shown two fronts, each true of what its reader may read.
 

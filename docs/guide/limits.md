@@ -578,6 +578,13 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
 - **A writer's documents create at most 20 types**, a bound no administrator sets.
 - **Two types that mean one thing stay two**: a proposed type joins one only by its name and a contract that agrees, and no operation
   merges types.
+- **A type left to typed writes alone keeps what texts gave before, and lacks what they say meanwhile** ([Who fills a
+  type](agents-together.md#who-fills-a-type)): a record read before the choice stays until its document is sent again or deleted, and where
+  texts fill the type again, one that was read in between gives its records only once it is sent again.
+- **What a text says of such a thing may still be recorded, under another type.** The model that reads the text is told which types are not
+  for it, and to leave out what they hold: it may put a ticket's state under a built-in type all the same, such as a finding, or, seldom, make
+  a type of its own that says much the same, which nobody refuses. And it chooses the types of a text knowing it, so that what the text
+  states beside may be read under other types than where texts fill every type.
 - **A new project's catalog lists none of the ten built-in types until a document's third stage writes them**, which a typed write's
   does not.
 - **A typed write refuses a record whose unit key or whose persons pass their bounds**, `400 records_invalid`: with the issue
@@ -726,9 +733,15 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
 - **A stage is given up sooner where its own text may be why, or where the provider takes some of its calls.** A `500` does not say whether
   the provider is failing or this text fails it, nor does a dropped connection, or a `5xx` other than `502`, `503` and `529`: a stage waits
   for the end of one within its first thirty-six waits alone, from half a day to a day, and then has its three attempts, an hour apart at
-  the most. And an attempt whose provider answered a call, or cut it short, counts as one of the three, since the next pays for that call
+  the most. So it does for a request larger than all that the model account grants in a minute (below). And an attempt whose provider answered a call, or cut it short, counts as one of the three, since the next pays for that call
   again: where the provider takes the call for the types of a document's records and none for the records, three times in a row, the document
   has no record until it is sent again.
+- **A request larger than all that the model account grants in a minute never goes through**, on an account or a gateway of some fifteen
+  thousand tokens a minute or fewer: a long document's brief or its records. The provider refuses it with the `429` of any other request past
+  the rate. Where its answer says that the whole of the minute was left, by the headers that OpenAI documents, `x-ratelimit-limit-tokens` and
+  `x-ratelimit-remaining-tokens` with those of a project's own limit, the stage ends failed within some thirty hours, and its outcome and the
+  worker's line hold the provider's code, `rate_limit_exceeded`. Where the answer does not say so, as a gateway's may not, the stage waits a
+  week. Have the account's limit raised, then send the document again.
 - **How far a write's brief and records have come is told for as long as its job is kept**, a day past the job's own end. Where a stage
   waits longer than that, for a quota or for a provider that is away, the job is answered `404 job_not_found`, and `gb jobs get --wait-all`
   ends there; the feed (`readChanges`) still says when the document's stage comes.

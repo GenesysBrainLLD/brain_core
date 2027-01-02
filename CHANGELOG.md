@@ -20,8 +20,9 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 - **Make the copy before you upgrade, and keep it: it is the one way back.** The schema moves, so 1.0.3 and older no longer start on the
   data once this release has. The guides make that copy at every upgrade, and put it back: [on a
   server](deploy/README.md#6-an-upgrade-and-the-schemas-evolution), [on a Mac](docs/guide/install-mac.md#11-upgrading). What is written after
-  it is not in it, and what is deleted, erased or revoked after it is there again. The move is one index, made at the first start, in a
-  fraction of a second for 200,000 documents: no row changes, and nothing is masked, read or embedded again.
+  it is not in it, and what is deleted, erased or revoked after it is there again. The move is an index of the documents, a column of the
+  types and two acts more that the audit log may hold, made at the first start: a fraction of a second for 200,000 documents and as many
+  lines of the audit. No row changes, and nothing is masked, read or embedded again.
 - **Look at your model account's limits of a minute where your documents are dense.** One whose sections state fewer than 25 facts each asks
   for its records as before, a call a section. What a section states past them is asked for in calls of its own: of eight sections of some
   fifty facts, 24 calls and three times the input in the place of 8. On an account of a million tokens a minute an import of twenty such
@@ -33,6 +34,16 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 
 ### Added
 
+- **A type that an app alone fills.** An administrator who declares a type may leave it to typed writes: `gb --admin types declare
+  … --typed-writes-only`, `typedWritesOnly` in `declareType`. No record of it is then read out of a text, a document or a memory, which is
+  stored, searched and cited as any; so an app that keeps its tickets in `support_ticket` reads its own state of each, where a note that said
+  `[LB-1042] is waiting` gave a record beside it. Who says nothing has what they had: texts fill the type too. The choice is the type's: a next
+  version keeps it, one declared by a program of 1.0.x among them, and `gb --admin types state <typeId> --typed-writes-only`, or
+  `--no-typed-writes-only`, changes it with no new version, as `closeType` does, whose `version` and `state` a request may now leave out. What
+  texts gave before stays until their documents are sent again or deleted. `listTypes`, `gb types list` and the local server's
+  `genesysbrain_types` say `typedWritesOnly` true of such a type, and nothing of any other; the SDKs and the CLI of every 1.0.x take the member.
+  Of a type that a write created and nobody adopted, `closeType` refuses it, `type_not_declared`, and of a built-in one `type_not_declarable`.
+  The guide says [who fills a type](docs/guide/agents-together.md#who-fills-a-type).
 - `gb --admin auth logout`, which was refused, ends the administrator's session that the keychain keeps, at the core and in the keychain.
   `gb auth logout` ends it with the data plane's, and so does `gb auth login --close-compromise`; a `gb auth login` of another person, kept
   in the keychain, ends the one of whoever was there before. A logout that could not end all says what may be left and what to run, its exit
@@ -146,6 +157,13 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   for a spent quota, a week at the most, at a pause that doubles from a second to an hour, and go on by themselves within an hour or so of its
   return. A `500` or a dropped connection, which may be the text's own doing, is waited for from half a day to a day. A write whose first
   stage fails meanwhile is still sent again.
+- **A document whose request no minute of the model account can hold is not waited for a week.** An account, or a gateway, that grants fewer
+  tokens a minute than one request takes refuses it each time, with the `429` of any other, and the document stayed `queued`, with no brief or
+  no records. Where the provider's answer says that the whole of the minute was left, by the headers that OpenAI documents, the stage now
+  ends `failed` within some thirty hours, with `rate_limit_exceeded`. A document that waits its turn on a small account waits on, as before.
+- **A version that is closed takes no record of a document that was being read as it closed.** `closeType` said so, and the records of a
+  document whose types had been chosen before were written all the same. They are left out now, or, where the type has a later version open,
+  read under that one.
 - **A reference that a text writes in brackets or quotation marks is of the unit an app holds.** A document that wrote `[LB-1042]`, or
   `"LB-1042"`, or ended a sentence with it, gave a record of another unit than an app's `LB-1042`, with a value of its own in front. Where the
   project holds the app's unit, and none under the text's own writing, the record is now the app's unit's, in every script. What a project

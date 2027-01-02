@@ -1,8 +1,8 @@
 # Agents working together
 
 This page first follows two agents that hand a ticket to each other, step by step. Then it covers what lets agents work on one memory:
-the types they share; the typed writes that put records of those types into it; the feed that tells each agent what changed; and what
-an agent's text does to what the chat's model remembers. An agent is an app of the project calling with its keys ([Projects, Spaces and
+the types they share, and who fills each; the typed writes that put records of those types into it; the feed that tells each agent what
+changed; and what an agent's text does to what the chat's model remembers. An agent is an app of the project calling with its keys ([Projects, Spaces and
 keys](spaces-and-keys.md)).
 
 ## Two agents and one ticket, step by step
@@ -21,7 +21,9 @@ answers as JSON, is shown as each field's values and who said them.
 ### 1. The type they share
 
 An administrator declares it. Its key is the ticket's reference, so every card of one ticket is one unit. Under `state`, a later value
-takes the place of an earlier one ([What holds now](what-holds-now.md)).
+takes the place of an earlier one ([What holds now](what-holds-now.md)). `--typed-writes-only` leaves the type to the agents' cards: the
+customers' messages are texts of the same project, and one that says where a ticket stands would otherwise give a record of the type too,
+beside the cards ([Who fills a type](#who-fills-a-type)).
 
 ```sh
 gb --admin types declare --name ticket \
@@ -30,11 +32,11 @@ gb --admin types declare --name ticket \
     {"name":"status","type":"string","description":"Where the ticket stands: open, answered or closed","required":true},
     {"name":"severity","type":"string","description":"How urgent the ticket is","required":false,"default":"normal"},
     {"name":"customer","type":"entity","description":"Who opened the ticket","required":false}]' \
-  --unit-key ticket --subject ticket --succession state
+  --unit-key ticket --subject ticket --succession state --typed-writes-only
 ```
 
 ```json
-{"typeId":"typ_eb864a10248ec34876cb6f43","name":"ticket","version":1,"origin":"declared","state":"open", ...}
+{"typeId":"typ_eb864a10248ec34876cb6f43","name":"ticket","version":1,"origin":"declared","state":"open","typedWritesOnly":true, ...}
 ```
 
 ### 2. An app and a key for each agent
@@ -321,8 +323,9 @@ JavaScript. Of a name or a number, which is whole what was read, it says the pat
 beside it, from what it sent. Write them otherwise, and declare the type again.
 Its name and its fields' names stand in clear beside its records, for everybody who reads the project and for the model that answers: they
 name a kind of thing, `lease` or `tenant`, never a person.
-The catalog's list says of each version its origin -- standard, created by a schema step, or declared --, its state, and its creator: a
-writer's class for a type a schema step created, `administrator` for a declared one, none for a standard one.
+The catalog's list says of each version its origin -- standard, created by a schema step, or declared --, its state, its creator -- a
+writer's class for a type a schema step created, `administrator` for a declared one, none for a standard one --, and that typed writes alone
+fill its type, where they do.
 The direct answer's model is told to leave a question on the types -- which there are, their versions, where each came from, who created
 it -- to the agent. Where the asker may list the catalog, the agent's first context lists its versions, each as that list says it: every
 version of a type the asker reads a record of and of a type no schema step created, built-in or declared, the first 40 by their types'
@@ -332,11 +335,51 @@ and no answer of its rests on one; an answer resting on a version is shown again
 to a reader who may list the catalog alone, another reading a note in its place, and a released answer whose candidates hold a version
 its note alone. The prompts tell the model that a record's writer is not who created its type: what it answers is its reading.
 
+### Who fills a type
+
+The records of a type come from two places. An app writes them, as typed writes. And the third stage of a text reads them out of it: of a
+document, of a memory, of what a turn of the chat had remembered. Its model chooses among the types of the catalog, those that an
+administrator declared among them.
+
+Whoever declares a type chooses whether texts fill it too:
+
+- **A ticket, which an app keeps.** The app writes where each ticket stands. A note that says "[LB-1042] is waiting for a patch" would give a
+  record of its own, and whoever asks where the ticket stands would be told `waiting`, by the note, and `open`, by the app: two sources that
+  disagree, and both stand ([What holds now](what-holds-now.md#the-rule)). Left to typed writes alone, the type holds what the app says.
+- **A contract, in a law firm's project.** The documents are there to fill it. Declared with no word of it, a type is filled by texts too,
+  beside what a program writes.
+
+```sh
+gb --admin types declare --name support_ticket ... --typed-writes-only
+gb --admin types state <typeId> --typed-writes-only
+gb --admin types state <typeId> --no-typed-writes-only
+```
+
+The first declares a type so; the others change it later, either way, with no new version of its contract. In a program it is
+`typedWritesOnly`, true or false, of `declareType` and of `closeType`. The choice is the type's, the same for all its versions: a next
+version that says nothing keeps it. A declaration made again with another choice writes that choice, and answers 200. A type that a
+document's schema step created takes it as an administrator adopts it, by its next version; a built-in type never does. Each change has its
+line in the audit log. `gb types list` says `"typedWritesOnly": true` of such a type, and nothing of it of any other: what a program reads of
+the catalog changes only where somebody made the choice, and the SDKs and the CLI of every 1.0.x take the member.
+
+Once a type is left to typed writes:
+
+- No text gives a record of it, from the answer on: not even one that was being read as the administrator was answered.
+- What a text says of such a thing is not lost: its passages are stored, searched and cited as any. What it states beside has its records, under
+  its own types, and what it says of the thing itself may be recorded under another, such as a finding.
+- Typed writes go on as they were, whoever makes them.
+- What was read before stays as it is. A record that a text gave stays until its document is sent again or deleted. Where texts fill the type
+  again, one that was read in between gives its records once it is sent again.
+
+Where texts fill the type, a read can still be narrowed to some writers, or to a source, though not to typed writes alone ([What holds
+now](what-holds-now.md#the-readers-own-rule)).
+
 ## Typed writes
 
 An agent writes records directly, as a typed write: a declared version of a type, by its id and number, and the records, 1 to 480, each
 an object of that version's fields; a typed write carries no text of its own.
-It is refused where the catalog does not hold the version, where no administrator declared it, and where it is closed.
+It is refused where the catalog does not hold the version, where no administrator declared it, and where it is closed. Who else fills the
+type changes nothing for it ([Who fills a type](#who-fills-a-type)).
 The masker holds each record to its version's contract -- every required field stated, each value of its field's kind, a list of 64
 texts at the most, no field the type does not hold -- and gives an optional field left out its default; it refuses a record by the path
 of what is wrong, never by its value, and one that states nothing, naming 16 such paths at the most; then it masks the values, a new

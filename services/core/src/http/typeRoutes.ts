@@ -55,7 +55,7 @@ export function mintTypeId(): string {
 
 /**
  * A version as the surface's TypeVersion writes it: who wrote it by its class, administrator for a declared one; and that typed writes alone fill its type
- * where they do, which an SDK of 1.0.0 refuses, so that it meets the member only where an administrator chose it.
+ * where they do, and only there, so that what a program reads of any other is what it always read.
  */
 export function versionAnswer(version: StoredVersion | ListedVersion): Record<string, unknown> {
     return {

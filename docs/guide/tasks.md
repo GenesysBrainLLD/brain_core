@@ -58,6 +58,17 @@ them. A record that does not hold to the contract is refused, `records_invalid`,
 one that splits a datum between two values, a card's number say (`crossed`): write it whole in one. `gb --admin types state <typeId>
 --type-version 1 --state closed` closes the version to new records (closeType).
 
+The documents and the memories of the project fill this type too: a contract that names a depot's tenant gives a record of it. For a type that
+an app alone keeps, such as its tickets, say so as you declare it, `--typed-writes-only`, or later:
+
+```sh
+gb --admin types state <typeId> --typed-writes-only
+```
+
+No text gives a record of the type from then on; its words are still searched, and the records that texts gave before stay until their
+documents are sent again or deleted. `--no-typed-writes-only` has texts fill it again ([Who fills a
+type](agents-together.md#who-fills-a-type)).
+
 ## The masking profile, and the policy of the clear
 
 The profile says which categories of personal data the masking switches off, eight of which it never does; what a reply then shows is
