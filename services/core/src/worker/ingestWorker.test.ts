@@ -3325,12 +3325,14 @@ test('@lesson the parts of a section go all at once to an address that takes no 
         await enqueueIngestJob(s.db, job(p, 4_900 + n, page), new Date(T0));
         const led = () => w.timer.armed().filter((ms) => ms === PART_LEAD_MS).length;
         if (cache === 'on') {
-            while (led() < 3) await new Promise<void>((resolve) => { setImmediate(resolve); });
+            for (; led() < 3; await new Promise<void>((resolve) => { setImmediate(resolve); })) t.signal.throwIfAborted();
             assert.deepEqual([callsOf(transport, RECORDS_CALLER), led()], [2, 3], 'the section whole, then the first of what it left, the others waiting');
             w.timer.fireUpTo(PART_LEAD_MS);
         }
         await w.ended(3);
         assert.deepEqual([callsOf(transport, RECORDS_CALLER), led(), (await rowsOf(p.projectId)).length], [5, 0, 90], `with the cache's fields ${cache}`);
+        // One worker at a time has the queue: this one would take the next one's job.
+        await w.worker.close({ drainMs: 1 });
     }
 });
 
@@ -4715,7 +4717,9 @@ test('@lesson whatever a provider answers, cuts and refuses, in whatever order, 
             seen[state as keyof typeof seen] += 1;
         }
         assert.ok([...counted.values()].every((attempts) => attempts <= INGEST_JOB_ATTEMPTS), `seed ${seed}: ${[...counted.values()].join(' ')} attempts paid for`);
+        // Its connections with it: twenty-four workers' would be a hundred, held to the lesson's end.
         await w.worker.close({ drainMs: 1 });
+        await w.database.close();
     }
     assert.ok(seen.deferred > 40 && seen.retried > 8 && seen.failed > 2 && seen.succeeded > 16, `the control: ${JSON.stringify(seen)}`);
 });
