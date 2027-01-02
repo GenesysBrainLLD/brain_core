@@ -94,7 +94,7 @@ import { INGEST_JOB_LEASE_MARGIN_MS, INGEST_QUEUE_BATCH } from '../../services/c
 import { END_USER_KEPT_MS } from '../../services/core/src/worker/deletionRunner.ts';
 import { UPKEEP_STATEMENTS } from '../../services/core/src/worker/upkeepRunner.ts';
 import { askUpkeep, boundMaintenance, claimUpkeep, endUpkeep, nextUpkeepDue, releaseUpkeep, renewUpkeep, runUpkeep } from '../../services/core/src/repositories/upkeep.ts';
-import { vacuumGivenUp } from '../../services/core/src/repositories/spaceReservation.ts';
+import { heldForSpace, vacuumGivenUp } from '../../services/core/src/repositories/spaceReservation.ts';
 import { beginRound, nextRound } from '../../services/core/src/repositories/writerIndexes.ts';
 import { readApiKey } from '../../services/core/src/repositories/apiKeys.ts';
 import { markEndUserDeleted, readEndUserCreation, readEndUserDeletion, writeEndUser } from '../../services/core/src/repositories/endUsers.ts';
@@ -424,16 +424,15 @@ async function leftBeside(session: Session, index: string): Promise<boolean> {
     }
 }
 
-/** Whether the role may cut short a session of its own that holds core's table `table` as a vacuum does, for another that waits for it. */
-async function cutForAWaiter(db: Database, session: Session, table: string): Promise<boolean> {
+/** Whether the role may cut short a session of its own that holds core's table `table` as a vacuum does, for a Space's making that waits for it. */
+async function cutForAMaking(db: Database, session: Session, table: string): Promise<boolean> {
     const [holder, waiter] = [session(), session()];
-    const taking = sql`LOCK TABLE core.${sql.identifier(table)} IN SHARE UPDATE EXCLUSIVE MODE`;
     try {
         const pid = await boundMaintenance(holder.db, UPKEEP_STATEMENTS);
         let waits: Promise<unknown> | undefined;
         const cut = await holder.db.transaction(async (tx) => {
-            await tx.execute(taking);
-            waits = waiter.db.transaction((other) => other.execute(taking));
+            await tx.execute(sql`LOCK TABLE core.${sql.identifier(table)} IN SHARE UPDATE EXCLUSIVE MODE`);
+            waits = waiter.db.transaction((other) => heldForSpace(other, () => 20_000));
             for (let looks = 0; looks < 500; looks += 1) {
                 if (await vacuumGivenUp(db, pid, table, 0)) return true;
                 await new Promise((resolve) => { setTimeout(resolve, 10); });
@@ -1432,7 +1431,7 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
                 }
                 await endUpkeep(db, claim, Date.now());
             }
-            givenUp = await cutForAWaiter(db, session, 'memories');
+            givenUp = await cutForAMaking(db, session, 'memories');
         } finally {
             await maintenance.close();
         }

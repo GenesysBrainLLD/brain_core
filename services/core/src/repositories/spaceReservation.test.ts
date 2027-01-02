@@ -1,7 +1,7 @@
 // The tables a Space's making and the upkeep share (spaceReservation.ts), on a database made from the delivered DDL: those that the commit of a making
-// locks, read off the server; the order in which whoever wants them is let in, a making before what the upkeep would begin next; a rebuild that no making which
-// waits for its table breaks; and a vacuum that gives way to one, by the runner's looks (worker/upkeepRunner.ts), sooner at first and later at each attempt, or
-// whose worker is gone. What a making comes to is in spaceLexicons.test.ts. Needs a server.
+// locks, read off the server; the order in which whoever wants them is let in, every making that has come before what the upkeep would begin next; a rebuild
+// that no making which waits for its table breaks; and a vacuum that gives way to one, by the runner's looks (worker/upkeepRunner.ts), sooner at first and
+// later at each attempt, or whose worker is gone. What a making comes to is in spaceLexicons.test.ts. Needs a server.
 
 import { after, before, test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
@@ -16,10 +16,10 @@ import { makeSpace } from './creations.ts';
 import { rebuildIndex } from './indexRebuild.ts';
 import { failureCode, postgresError } from './postgresError.ts';
 import { UPKEEP_VACUUM } from './spaceLexicons.ts';
-import { afterSpaces, vacuumGivenUp } from './spaceReservation.ts';
+import { afterSpaces, heldForSpace, vacuumGivenUp } from './spaceReservation.ts';
 import { sessionProof } from './testing/classesWorld.ts';
 import { answersHeldWithin, held, soon } from './testing/held.ts';
-import { createScratchDatabase, maintenanceUrl, type ScratchDatabase } from './testing/scratchDatabase.ts';
+import { createScratchDatabase, maintenanceUrl, twinOf, type ScratchDatabase } from './testing/scratchDatabase.ts';
 import { CLUSTER_WAITS, clusterPast, lockWaits, pinWaits, receive, stageWorld, WAITS, type StageWorld } from './testing/stageWorld.ts';
 import { tableWaitersSnapshots } from './testing/waits.ts';
 import { boundMaintenance, runUpkeep } from './upkeep.ts';
@@ -89,6 +89,52 @@ test('a making that waits for what the upkeep is at goes before the next it woul
     }
 });
 
+// @lesson -- red with an upkeep that takes its turn behind the makings once (spaceReservation.ts, afterSpaces): a process puts its makings in line two at a time (creations.ts, placeInLine), and
+// of eight asked for at once each pair waited for one target more than the pair before it; red with one of them in line alone; and red with a place in line kept until its making has ended,
+// not until it is let in.
+test('as many Spaces as are asked for at once while the upkeep is at a table of theirs are made before its next target, two of their process in line behind the one being made', WAITS, async (t) => {
+    const w = await stageWorld(s);
+    const letGo = await upkeepAt(t, 'memories');
+    let behindTheFirst: string | undefined;
+    const first = answersHeldWithin(s.db, 'INSERT INTO core.clusters', async () => {
+        behindTheFirst = await within(lockWaits(t, s, 3, 'two makings and the upkeep, on the first making', new Promise(() => {})).then(() => 'two and the upkeep'), 5_000, 'fewer');
+    });
+    const order: string[] = [];
+    const made: Promise<unknown>[] = [];
+    for (let i = 0; i < 8; i += 1) made.push((await making(w, i === 0 ? first : s.db))[0]!.then((kind) => order.push(kind)));
+    await lockWaits(t, s, 2, 'the first two, on the upkeep', made[0]!);
+    const following = vacuumOf('passages').then((run) => order.push(run));
+    await lockWaits(t, s, 3, 'the upkeep of passages, on the makings', following);
+    await letGo();
+    await Promise.all([...made, following]);
+    assert.deepEqual([behindTheFirst, order], ['two and the upkeep', [...Array.from({ length: 8 }, () => 'created'), 'served']]);
+});
+
+// @lesson -- red with an upkeep that lets the makings go first for as long as there is one (spaceReservation.ts, SPACES_FIRST_MS): Spaces made one upon another kept a table from its vacuum, and an index
+// from its rebuild, for ever; and red with one that waits for the makings of another database of its server.
+test('a making that has yet to ask for its tables, as where one comes upon another, keeps the upkeep from its next target for two seconds at the most; one of another database does not', WAITS, async (t) => {
+    const w = await stageWorld(s);
+    const twin = await twinOf(s);
+    t.after(() => twin.drop());
+    const url = new URL(address());
+    url.pathname = `/${twin.name}`;
+    const elsewhere = connectDatabase(url.toString(), { max: 1 });
+    t.after(() => elsewhere.close());
+    const passing = () => afterSpaces(s.db, 'passages').then(() => 'passed');
+    await elsewhere.db.transaction(async (tx) => {
+        await heldForSpace(tx, () => 20_000);
+        assert.equal(await within(passing(), 1_000, 'waiting'), 'passed', 'a making in another database');
+    });
+    let passed: readonly string[] = [];
+    const [made] = await making(w, answersHeldWithin(s.db, 'pg_try_advisory_xact_lock_shared', async () => {
+        if (passed.length > 0) return;
+        const pass = passing();
+        passed = [await within(pass, 1_000, 'waiting'), await within(pass, 8_000, 'waiting')];
+    }));
+    assert.equal(await made, 'created');
+    assert.deepEqual(passed, ['waiting', 'passed']);
+});
+
 // @lesson -- red with a wait for a table taken with a snapshot, on a session that has read nothing of it (spaceReservation.ts, heldAsUpkeep): by the lock itself, which reads the table's
 // name, or kept from the statement before it. The rebuild waited for that snapshot and the making for the rebuild, and Postgres ended one of the two as a deadlock: the rebuild, its new
 // index left beside, where it looked last.
@@ -142,24 +188,38 @@ test('a rebuild that a Space\'s making goes before begins once that is made, and
     assert.deepEqual([await made, await rebuilding], ['created', 'rebuilt']);
 });
 
-// @lesson -- red with a vacuum cut for nobody, for one that waits for another table, before its patience, or once its session is at something else (spaceReservation.ts, vacuumGivenUp).
-test('a vacuum is cut short where somebody has waited for its table for so long, and for nobody else', WAITS, async (t) => {
+// @lesson -- red with a vacuum cut for nobody, for one that waits for another table, before its patience, or once its session is at something else (spaceReservation.ts, vacuumGivenUp); red with
+// one cut for another worker's upkeep, which waits for its turn there: each of two workers cut the other's; and red with one that keeps waiting whoever holds the writes of its table behind.
+test('a vacuum is cut short where a Space\'s making has waited for its table for so long, or one who holds its writes behind, and for nobody else', WAITS, async (t) => {
+    const w = await stageWorld(s);
     const holder = connectMaintenance({ url: address(), max: 1 });
     t.after(() => holder.close());
     const pid = await boundMaintenance(holder.db, UPKEEP_STATEMENTS);
     // The mode a vacuum holds its table in, and a statement that lasts.
-    const vacuum = holder.db.transaction(async (tx) => {
-        await tx.execute('LOCK TABLE core.passages IN SHARE UPDATE EXCLUSIVE MODE');
-        await tx.execute('SELECT pg_catalog.pg_sleep(60)');
-    }).then(() => 'vacuumed', (error: unknown) => failureCode(error));
-    while ((await s.sql`SELECT 1 FROM pg_catalog.pg_stat_activity WHERE pid = ${pid} AND wait_event = 'PgSleep'`).length === 0) await new Promise((resolve) => { setTimeout(resolve, 5); });
+    const vacuuming = async () => {
+        const vacuum = holder.db.transaction(async (tx) => {
+            await tx.execute('LOCK TABLE core.passages IN SHARE UPDATE EXCLUSIVE MODE');
+            await tx.execute('SELECT pg_catalog.pg_sleep(60)');
+        }).then(() => 'vacuumed', (error: unknown) => failureCode(error));
+        while ((await s.sql`SELECT 1 FROM pg_catalog.pg_stat_activity WHERE pid = ${pid} AND wait_event = 'PgSleep'`).length === 0) await new Promise((resolve) => { setTimeout(resolve, 5); });
+        return [vacuum];
+    };
     const cut = (table: string, patienceMs: number, of = pid) => vacuumGivenUp(s.db, of, table, patienceMs);
+    const [first] = await vacuuming();
     assert.equal(await cut('passages', 0), false, 'nobody waits');
-    const waiting = s.sql.begin((q) => q`LOCK TABLE core.passages IN SHARE UPDATE EXCLUSIVE MODE`).then(() => 'let in');
-    await lockWaits(t, s, 1, 'somebody, on the vacuum', waiting);
+    const [made] = await making(w);
+    await lockWaits(t, s, 1, 'the making, on the vacuum', made!);
     assert.deepEqual([await cut('passages', 60_000), await cut('memories', 0), await cut('passages', 0, pid + 1_000_000)], [false, false, false], 'not for so long; on another table; another session');
     assert.equal(await cut('passages', 0), true);
-    assert.deepEqual([await vacuum, await waiting, await cut('passages', 0)], ['57014', 'let in', false]);
+    assert.deepEqual([await first, await made, await cut('passages', 0)], ['57014', 'created', false]);
+    const [second] = await vacuuming();
+    const upkeep = s.sql.begin((q) => q`LOCK TABLE core.passages IN SHARE UPDATE EXCLUSIVE MODE`).then(() => 'let in');
+    await lockWaits(t, s, 1, 'another upkeep, on the vacuum', upkeep);
+    assert.equal(await cut('passages', 0), false, 'another upkeep');
+    const change = s.sql.begin((q) => q`LOCK TABLE core.passages IN SHARE ROW EXCLUSIVE MODE`).then(() => 'let in');
+    await lockWaits(t, s, 2, 'a change of the table, behind them', change);
+    assert.equal(await cut('passages', 0), true, 'one that every write of the table waits behind');
+    assert.deepEqual([await second, await upkeep, await change], ['57014', 'let in', 'let in']);
 });
 
 /**

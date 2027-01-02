@@ -678,24 +678,26 @@ test('@lesson a Space made while the upkeep holds a table its partitions refer t
     }
 });
 
-// @lesson -- red with a connection of the pool for each making that waits (creations.ts, makeSpace, inTurn): as many Spaces asked for at once as the pool has connections, and every other
-// request of the process waited for the upkeep with them; and red with a turn kept by one whose time is over.
-test('@lesson however many Spaces are asked for at once while the upkeep holds a table of theirs, they wait on one connection of the pool: every other request goes on, and each is made in its turn', WAITS, async (t: TestContext) => {
+// @lesson -- red with a connection of the pool for each making that waits (creations.ts, makeSpace, IN_LINE): as many Spaces asked for at once as the pool has connections, and every other request of
+// the process waited for the upkeep with them; and red with a place in line kept by one that was refused, or given to one whose time is over.
+test('@lesson however many Spaces are asked for at once while the upkeep holds a table of theirs, they wait on two connections of the pool: every other request goes on, and each is made in its turn', WAITS, async (t: TestContext) => {
     const w = await stageWorld(s);
     const url = new URL(maintenanceUrl());
     url.pathname = `/${s.name}`;
-    const pool = connectDatabase(url.toString(), { max: 2 });
+    const pool = connectDatabase(url.toString(), { max: 3 });
     t.after(() => pool.close());
     const letGo = await held(t, s.sql, (q) => q`LOCK TABLE core.memories IN SHARE UPDATE EXCLUSIVE MODE`);
-    const firstHas = timeOf(2_000);
-    const first = await making(w, firstHas, { db: pool.db });
-    await lockWaits(t, s, 1, 'the first, on the upkeep', first.came);
-    const late = await making(w, timeOf(200), { db: pool.db });
+    const firstHave = timeOf(2_000);
+    const first = [await making(w, firstHave, { db: pool.db }), await making(w, firstHave, { db: pool.db })];
+    await lockWaits(t, s, 2, 'the first two, on the upkeep', first[0]!.came);
+    const late = [await making(w, timeOf(200), { db: pool.db }), await making(w, timeOf(200), { db: pool.db })];
     const others = await Promise.all([1, 2, 3, 4].map(() => making(w, ALL_ITS_TIME, { db: pool.db })));
-    assert.deepEqual([await late.came, late.refused, firstHas() > 500], ['55P03', [], true], 'its time over while it waited for its turn: refused then, before the one ahead of it, and no transaction of it');
+    assert.deepEqual([await Promise.all(late.map(({ came }) => came)), late.map(({ refused }) => refused), firstHave() > 500], [['55P03', '55P03'], [[], []], true],
+        'their time over while they waited for a place: refused then, before those ahead of them, and no transaction of theirs');
     assert.equal(await soon(pool.db.execute(sql`SELECT 1`).then(() => 'answered')), 'answered', 'another request, all of them waiting');
-    assert.equal(pool.connections().held, 1);
-    assert.equal(await first.came, '55P03');
+    assert.equal(pool.connections().held, 2);
+    assert.deepEqual(await Promise.all(first.map(({ came }) => came)), ['55P03', '55P03']);
+    await lockWaits(t, s, 2, 'the next two, in the places of the first', others[0]!.came);
     await letGo();
     assert.deepEqual(await Promise.all(others.map(({ came }) => came)), ['created', 'created', 'created', 'created']);
 });

@@ -581,19 +581,22 @@ for (`services/core/src/repositories/spaceReservation.ts`):
 - **A making first holds both tables as the upkeep does**, `SHARE UPDATE EXCLUSIVE`, before anything else of its transaction and until its
   commit: it waits for what the upkeep is doing there, nobody waits for it meanwhile, and nothing else of the upkeep's begins there before it
   has ended. Its wait has its request's time, past which it is refused as what may clear, 503: where one rebuild alone outlasts a request.
-- **It goes before the upkeep's next target.** Postgres gives a lock in the order it is asked for. Every making asks for the first of the two
-  tables first, and the upkeep passes by that one before each target on either (`afterSpaces`).
+- **It goes before the upkeep's next target**, and so does every other that has come by then. Postgres gives a lock in the order it is asked
+  for, and every making asks for the first of the two tables first. A making says what it is as its transaction begins, by an advisory lock
+  that everyone is given at once; before each target on either table the upkeep looks for one, and while there is any it takes its turn on that
+  first table behind those in line (`afterSpaces`). Spaces made one upon another put its target off for two seconds at the most.
 - **It waits with no snapshot.** A concurrent rebuild waits for every snapshot older than its own, so one that waited for the rebuild with
   a snapshot would make a deadlock, which Postgres ends by the rebuild, or by the making where that has only just come. A `LOCK TABLE`
   takes a snapshot to read what its session has not read yet of the table, its name and who may hold it; and a session keeps the snapshot
   of a statement that has parameters until its next. So the statement before the lock reads the table, with no parameter and no lock on it
   (`heldAsUpkeep`): the drop of what a rebuild cut short left would wait for such a lock. An advisory lock, asked for by a `SELECT`, waits
   with a snapshot.
-- **One making at a time a process waits on a connection** (`inTurn` in `creations.ts`), so that however many Spaces are asked for at once no
-  other request waits for the pool.
-- **A vacuum gives way**, for it leaves nothing behind: one of either table is cut once somebody has waited for its table for a quarter of a
-  second, twice as long at each attempt, 8 s at the most (`vacuumGivenUp`, `UPKEEP_PATIENCE_MS`), and is put off as where a lock is held. A
-  rebuild, which would leave an index half made, is waited for.
+- **Two makings of a process wait on a connection at once** (`placeInLine` in `creations.ts`), and another takes the place of each as it is let
+  in, so that the line is never empty while one of them waits, and however many Spaces are asked for no other request waits for the pool.
+- **A vacuum gives way**, for it leaves nothing behind: one of either table is cut once a making has waited for its table for a quarter of a
+  second, twice as long at each attempt, 8 s at the most (`vacuumGivenUp`, `UPKEEP_PATIENCE_MS`), and is put off as where a lock is held; so it
+  is for whoever asks for the table in a mode that holds its writes behind, and not for another worker's upkeep. A rebuild, which would leave
+  an index half made, is waited for.
 - **At its commit** it waits for the transactions that hold either table then, those that come after behind it, two seconds at most; past them
   it lets them pass and tries again in its request's time.
 

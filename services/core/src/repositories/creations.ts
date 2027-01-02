@@ -104,26 +104,37 @@ const LOCK_WAIT_MS = 2_000;
 /** How long it lets the others go on before it asks again. */
 const LOCK_PAUSE_MS = 250;
 
-/** The end of the last making of this process that asked for its turn, or of its time. */
-let last: Promise<void> = Promise.resolve();
-
 /**
- * `making` once every one of this process that asked before it has ended, or had no more time, or once its own `waitMs` are over: one alone waits for the upkeep, on a connection of the pool, and
- * the others on none, so that however many Spaces are asked for at once no other request waits for a connection.
+ * How many makings of this process wait in the upkeep's line at once, each on a connection of the pool: the first, and the one that is there already as the first is let in, so that the next
+ * takes its place while that one is made and the line is never left empty. The others wait on none, so that however many Spaces are asked for no other request waits for a connection.
  */
-async function inTurn<T>(waitMs: number, making: () => Promise<T>): Promise<T> {
-    const before = last;
-    let over!: () => void;
-    const mine = new Promise<void>((resolve) => { over = resolve; });
-    last = mine;
-    const timer = setTimeout(over, waitMs);
-    try {
-        await Promise.race([before, mine]);
-        return await making();
-    } finally {
-        clearTimeout(timer);
-        over();
+const IN_LINE = 2;
+
+/** The places in line that are taken, and those who wait for one, in the order they came. */
+let taken = 0;
+const behind = new Set<() => void>();
+
+/** A place in line, waited for `waitMs` at most, past which this refuses as a lock does; what it returns gives the place up, once, to the one who came first. */
+async function placeInLine(waitMs: number): Promise<() => void> {
+    if (taken < IN_LINE) taken += 1;
+    else {
+        await new Promise<void>((resolve, reject) => {
+            const given = (): void => { clearTimeout(timer); resolve(); };
+            const timer = setTimeout(() => { behind.delete(given); reject(new CreationFailure(LOCK_REFUSED)); }, waitMs);
+            behind.add(given);
+        });
     }
+    let mine = true;
+    return () => {
+        if (!mine) return;
+        mine = false;
+        const [next] = behind;
+        if (next === undefined) taken -= 1;
+        else {
+            behind.delete(next);
+            next();
+        }
+    };
 }
 
 /**
@@ -134,20 +145,21 @@ async function inTurn<T>(waitMs: number, making: () => Promise<T>): Promise<T> {
 export async function makeSpace(db: Database, made: SpaceMade, subject: string, timeLeft: () => number): Promise<Written> {
     const [asked] = await orFailure(db.execute<{ readonly again: boolean }>(sql`SELECT ${receipted('space', subject, made.operation.keyDigest)} AS "again"`));
     if (asked?.again === true) return { kind: 'operation_taken' };
-    return inTurn(timeLeft(), async () => {
-        for (;;) {
-            if (timeLeft() < 1) throw new CreationFailure(LOCK_REFUSED);
-            try {
-                return await db.transaction(async (tx) => {
-                    await heldForSpace(tx, timeLeft);
-                    return writeSpace(tx, made);
-                });
-            } catch (error) {
-                if (!(failureCode(error) === LOCK_REFUSED || triedAgain(error)) || timeLeft() < LOCK_PAUSE_MS + LOCK_WAIT_MS) throw error;
-                await new Promise((resolve) => { setTimeout(resolve, LOCK_PAUSE_MS); });
-            }
+    for (;;) {
+        const letIn = await placeInLine(timeLeft());
+        try {
+            return await db.transaction(async (tx) => {
+                await heldForSpace(tx, timeLeft);
+                letIn();
+                return writeSpace(tx, made);
+            });
+        } catch (error) {
+            if (!(failureCode(error) === LOCK_REFUSED || triedAgain(error)) || timeLeft() < LOCK_PAUSE_MS + LOCK_WAIT_MS) throw error;
+        } finally {
+            letIn();
         }
-    });
+        await new Promise((resolve) => { setTimeout(resolve, LOCK_PAUSE_MS); });
+    }
 }
 
 /**
