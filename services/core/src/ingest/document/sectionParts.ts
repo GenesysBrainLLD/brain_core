@@ -181,15 +181,14 @@ export function readSections(toRead: readonly ToRead[], ports: ReadingPorts, bou
         /** An answer taken: its records among its section's; and what it leaves, above all where it stopped at the `asked` records it was asked for. */
         const take = (ask: Ask, asked: number, answer: Answered, tookMs: number): void => {
             const one = ask.in;
-            const had = one.answered?.read.length ?? 0;
-            one.answered = gather(one.answered, answer);
+            const { answered, brought } = gather(one.answered, answer);
+            one.answered = answered;
             const room = Math.max(0, asked - answer.counts.answered);
-            const brought = one.answered.read.length > had;
             // One that had room and brings nothing new has read its part. One that stopped and brings nothing new would stop on the same words again: they are given
-            // up, told, and the rest asked for. So is what follows records that rest on no words of the part: where it stopped is not known.
+            // up, told, and the rest asked for.
             const left = room > 0 && !brought ? [] : leftBy(ask.part ?? wholeOf(one.of.section), answer.read, room, brought);
             if (room === 0) pace = Math.max(pace, tookMs / answer.counts.answered);
-            if (room === 0 && (!brought || left.length === 0)) one.left = true;
+            if (room === 0 && !brought) one.left = true;
             waiting.push(...left.map(({ part, likely }, k) => ({ ...ask, part, likely, failed: 0, last: false, among: left.length === 1 ? null : k })));
         };
 

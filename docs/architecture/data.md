@@ -680,15 +680,17 @@ other write it is due at the first stage's commit. A job queued for later wakes 
 sweeps, which keep their own interval (`armAt` in `ingestWorker.ts`).
 
 A third stage pays for its model's calls and its maskings before its single commit. It reads at most `MAX_RECORD_SECTIONS` (8) sections, each
-asked for whole, in one call, for its first `PART_RECORDS` (25) records: most sections state no more, and are read in that call. An answer of
+asked for whole, in one call, for its first `PART_RECORDS` (25) records: most sections state fewer, and are read in that call. An answer of
 as many stops there, and what it leaves is asked for in parts, at once, each shown the section whole. `sectionParts.ts` says what is asked
 for, and when:
-- **what an answer that stopped leaves** (`leftBy` in `records.ts`): each line of a table and each sentence of prose past its last record,
-  and what that one rests on, which may state more: its statement is told, not to be given again. What it passed over on the way too, where
-  records rest on a third of the text it went through (`STATED_SHARE`): where less does, as in a manual most of whose sentences are no
-  fact, one passed over is as the others are, and the model, asked for it again, makes a record of it all the same. In as many parts as the
-  records to come are likely to fill, seven tenths of an answer each (`PART_LIKELY`), by what each line and each sentence gave so far. Words
-  that an answer stops on twice, giving nothing new, are given up, and told;
+- **what an answer that stopped leaves** (`leftBy` in `records.ts`): each line of a table and each sentence of prose past where it stood, the
+  earlier of its last two records, since one may look ahead; and what its last record rests on, which may state more: its statement is told,
+  not to be given again. What it passed over on the way too, where records rest on a third of the text it went through (`STATED_SHARE`):
+  where less does, as in a manual most of whose sentences are no fact, one passed over is as the others are, and the model, asked for it
+  again, makes a record of it all the same. A line that its passage says more than once is left as well, for a record of it does not say
+  which was read; and the whole part, where no record rests on words of it. In as many parts as the records to come are likely to fill,
+  seven tenths of an answer each (`PART_LIKELY`), by what each line and each sentence gave so far, and in eight at the most
+  (`PARTS_OF_ONE`). Words that an answer stops on and that bring nothing new are given up, and told;
 - **a table that an answer gave nothing of**, where its lines are more than the answer still had room for, whether it stopped or not: asked for
   a number of records, a model may leave out the table that would pass it, and go on to what follows. It is asked for on its own, once;
 - **the version's bound** (`MAX_VERSION_RECORDS`, 480): each section has its share of it, and past that what the others turn out not to want;
@@ -705,12 +707,15 @@ for, and when:
 - a part refused for good, no more.
 
 A section's answers are one reading (`gather`). A record's words are found in its passage whatever white space stands between them, and its
-evidence is the passage's own text. A record goes only for another of the same type on words that meet its own, which states all that it
-does; of the one kept, whose each value is counts by what either answer said. So too of a passage's values: what every answer says of them is
-joined (`saidTogether`), in a reading made again as well, before anything is decided (`subjectsOf`). The answers are masked together once none
-of the section's calls is left, so that a section is one derived write as if it had been read in one call: a later masking names 64 at the
-most. A records' write holds two thirds of what the masker takes at the most (`RECORDS_WRITE_UNITS`), and one the masker has no time for is
-sent again in halves, the writes after it no larger.
+evidence is the passage's own text. Two records are one where they make one statement of words that meet and either states all that the
+other does: the one that states more is kept, and whose each of its values is counts by what both said. Another statement of the same words
+is another fact. Words that the passage says more than once may stand at any of those places, and each record that states the same takes
+the next one free, so that a sentence that stands twice states two facts and no third. What every answer says of a passage's values is
+joined too (`saidTogether`), in a reading made again as well, before anything is decided (`subjectsOf`); that a value is nobody's is
+believed only where the whole of its section was read. The answers are masked together once none of the section's calls is left, so that a
+section is one derived write as if it had been read in one call: a later masking names 64 at the most. A records' write holds two thirds of
+what the masker takes at the most (`RECORDS_WRITE_UNITS`), and one the masker has no time for is sent again in halves, the writes after it
+no larger.
 
 The calls have the attempt's time but its last `AFTER_CALLS` (15%), looked at where each begins, and the maskings, which go one at a time,
 all but `AFTER_MASKINGS` (5%): an attempt writes what it read. A section none of whose text a call read is counted in the version's residue

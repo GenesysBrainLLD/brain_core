@@ -6,7 +6,7 @@
 
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ModelCallRefused } from '../../../../packages/model-client/src/index.ts';
+import { ModelCallDeferred, ModelCallRefused, ModelCallRetryable, type ModelCallFailure } from '../../../../packages/model-client/src/index.ts';
 import { BRIEF_CALLER } from '../ingest/document/brief.ts';
 import { PART_RECORDS, RECORDS_CALLER } from '../ingest/document/records.ts';
 import { SCHEMA_CALLER } from '../ingest/document/schemaStep.ts';
@@ -14,6 +14,7 @@ import { runStageOne } from '../ingest/document/stageOne.ts';
 import { AFTER_MASKINGS, MAX_VERSION_RECORDS, recordMemoryId, runStageThree, type StageThreePorts } from '../ingest/document/stageThree.ts';
 import { passagesAsked } from '../ingest/document/testing/doubles.ts';
 import type { ModelCall } from '../model/ports.ts';
+import { INGEST_JOB_ATTEMPTS } from '../schema/index.ts';
 import { eraseDocument, erasePerson } from './storeErasure.ts';
 import { createScratchDatabase, type ScratchDatabase } from './testing/scratchDatabase.ts';
 import {
@@ -98,20 +99,30 @@ test('@lesson a version holds MAX_VERSION_RECORDS records at the most, shared by
     assert.ok(over.residue.beyondBound! > 0 && (over.outcome as { recordsDropped?: number }).recordsDropped === over.residue.beyondBound, JSON.stringify(over.residue));
 });
 
-// @lesson -- red with a section whose records the version's bound cuts not told (stageThree.ts, bounded): its calls read it to its end, and the count of its facts is short with nobody told.
-test('@lesson sections read to their end that state together more than a version holds keep as many records each, and are told read in part', WAITS, async () => {
+// @lesson -- red with a section whose records the version's bound cuts not told (stageThree.ts, bounded): its calls read it to its end, and the count of its facts is short with
+// nobody told; red with it taken for one that no call read whole (runStageThree, `short`): a sum its answers call nobody's goes with anybody that its page names.
+test('@lesson sections read to their end that state together more than a version holds keep as many records each, and are told read in part, though what they say of a page\'s values is the whole of it', WAITS, async () => {
     const w = await stageWorld(s);
-    // Eight sections of a hundred and twenty-six lines: twenty-five facts in the first fifty-five, then forty-six, more than those let expect.
+    // Eight sections of a hundred and twenty-six lines: twenty-five facts in the first fifty-five, then forty-six, more than those let expect. The first page names two persons and a sum.
     const states = (n: number) => (n < 55 ? (n * 5) % 11 < 5 : ((n - 55) * 46) % 71 < 46);
-    const line = (at: number, n: number) => (states(n) ? `TEST ${at}.${String(n).padStart(3, '0')} ` : '').padEnd(139, 'q');
+    const [ns, blank] = ['e'.repeat(16), Array.from({ length: 7 }, (_, n) => n).find((n) => !states(n))!];
+    const sum = `[AMOUNT_${ns}_1]`;
+    const line = (at: number, n: number) => (states(n) ? `TEST ${at}.${String(n).padStart(3, '0')} ` : at === 0 && n === blank ? `${HER} ${HIM} ${sum} ` : '').padEnd(139, 'q');
     const content = Array.from({ length: 8 }, (_, at) => Array.from({ length: 18 }, (_p, p) => Array.from({ length: 7 }, (_l, n) => line(at, p * 7 + n)).join('\n')).join('\n\n')).join('\n\n');
-    const written = await receive(s, w, { content });
-    const { doubles, calls } = facts(laterDoubles([]));
-    const outcome = await runStageThree(laterPorts(w, s.db, doubles), await throughStages(s, w, written, 3, doubles));
+    const written = await receive(s, w, { content, namespace: ns, tier3Tags: [{ tag: sum, personal: false }] });
+    const { doubles, calls } = facts(laterDoubles([HER, HIM]));
+    const inner = doubles.model.model;
+    const model = { completeJson: async (call: ModelCall) => {
+        const answer = await inner.completeJson(call);
+        return call.caller.startsWith(RECORDS_CALLER) ? { ...answer as object, passages: [{ passage: 1, attribution: [{ value: sum, subjects: ['nobody'] }] }] } : answer;
+    } };
+    const outcome = await runStageThree({ ...laterPorts(w, s.db, doubles), model }, await throughStages(s, w, written, 3, doubles));
     assert.deepEqual([calls.filter(({ whole }) => whole).length, calls.length], [8, 24], 'the control: each section whole, and what is left in two parts, both read to their end');
     assert.deepEqual(outcome, { kind: 'committed', written: MAX_VERSION_RECORDS, recordsDropped: 8 * 71 - MAX_VERSION_RECORDS, unread: { sections: 8, unread: 0, inPart: 8, failure: null } });
     const records = await recordsOf(written.documentId);
     assert.deepEqual(Array.from({ length: 8 }, (_, at) => records.filter(({ content: text }) => text.startsWith(`TEST ${at}.`)).length), Array.from({ length: 8 }, () => MAX_VERSION_RECORDS / 8));
+    const [page] = await s.sql<Array<{ subjects: unknown }>>`SELECT value_subjects AS subjects FROM core.passages WHERE document_id = ${written.documentId} AND pg_catalog.strpos(text, ${sum}) > 0`;
+    assert.deepEqual(page!.subjects, { [sum]: 'nobody' });
 });
 
 // @lesson -- red with the records of a part named by a write its stage did not save, or a passage's keys left off a record of its second part: her name stays.
@@ -182,6 +193,55 @@ test('@lesson a section whose answers come once no time is left to mask them is 
     assert.deepEqual([(await recordsOf(written.documentId)).map(({ content }) => content), (await residueOf(written.documentId)).unread], [['TEST fact 18'], 1]);
 });
 
+// @lesson -- red with the attempt's end told to its maskings by a masking alone (stageThree.ts, readAll, `ended`): a quota spent under one section's call leaves the masker
+// every other section's records, for an attempt that keeps none.
+test('@lesson once a section\'s call meets what ends the attempt, no other section\'s records are masked', WAITS, async () => {
+    const w = await stageWorld(s);
+    // Three sections of a fact each: two answer at once, and the third's call meets a spent quota while the first's record is masked.
+    const written = await receive(s, w, { content: Array.from({ length: 37 }, (_, k) => paragraph(k % 18 === 0 ? [`TEST fact ${k}`] : [])).join('\n\n') });
+    const { doubles } = facts(laterDoubles([]));
+    const three = await throughStages(s, w, written, 3, doubles);
+    let [reach, spend] = [() => {}, () => {}];
+    const [masking, spent] = [new Promise<void>((resolve) => { reach = resolve; }), new Promise<void>((resolve) => { spend = resolve; })];
+    let [asked, masked] = [0, 0];
+    const base = laterPorts(w, s.db, doubles);
+    const ports: StageThreePorts = {
+        ...base,
+        model: { completeJson: async (call) => {
+            if (!call.caller.startsWith(RECORDS_CALLER) || (asked += 1) < 3) return base.model.completeJson(call);
+            await masking;
+            spend();
+            throw new ModelCallDeferred({ status: 429, code: 'insufficient_quota' });
+        } },
+        masker: { ...base.masker, derivedMask: async (...of: Parameters<typeof base.masker.derivedMask>) => {
+            masked += 1;
+            reach();
+            await spent;
+            return base.masker.derivedMask(...of);
+        } },
+    };
+    await assert.rejects(runStageThree(ports, three), ModelCallDeferred);
+    assert.deepEqual([asked, masked], [3, 1], 'the masking under way alone');
+});
+
+// @lesson -- red with the attempt's number not told to the reading (stageThree.ts, `triedAgain`): on the last attempt a document loses all it read for a wait that no queue
+// keeps, or on the first every section it read is written short of one that the next would have read.
+test('@lesson a wait past the time left ends an attempt that another follows, nothing written, and on the last leaves its section alone unread, told', WAITS, async () => {
+    const w = await stageWorld(s);
+    const written = await receive(s, w, { content: Array.from({ length: 19 }, (_, k) => paragraph([`TEST fact ${String(k).padStart(2, '0')}`])).join('\n\n') });
+    const { doubles } = facts(laterDoubles([]));
+    const three = await throughStages(s, w, written, 3, doubles);
+    const base = laterPorts(w, s.db, doubles);
+    const limited = new ModelCallRetryable({ status: 429, code: 'rate_limit_exceeded', retryAfterMs: 3_600_000 });
+    const ports: StageThreePorts = { ...base, model: { completeJson: async (call) => {
+        if (call.caller.startsWith(RECORDS_CALLER) && passagesAsked(call.prompt).some(({ ordinal }) => ordinal === 19)) throw limited;
+        return base.model.completeJson(call);
+    } } };
+    await assert.rejects(runStageThree(ports, { ...three, attempt: INGEST_JOB_ATTEMPTS - 1 }), limited);
+    assert.deepEqual(await recordsOf(written.documentId), []);
+    assert.deepEqual(await runStageThree(ports, { ...three, attempt: INGEST_JOB_ATTEMPTS }), { kind: 'committed', written: 18, unread: { sections: 2, unread: 1, inPart: 0, failure: limited } });
+});
+
 /** The type a stage proposes, and a record of it: what two stages create at once, so that one of them reads again. */
 const VISIT = { name: 'site_visit', standard: null, description: 'TEST A visit to a site.', fields: [{ name: 'site', type: 'string', description: 'TEST the site visited' }], succession: 'each', subject: [], unit_key: [],
     reference: null, personal_values: [], period: null };
@@ -189,7 +249,8 @@ const VISITED = { type: 'site_visit', fields: { site: 'TEST Depot' }, participan
     mark: { asserts: 'states', fields: null }, attribution: [] };
 
 // @lesson -- red with the first answer's word kept of a passage's value (stageThree.ts, subjectsOf): the sum of a payroll's total, which is somebody's pay too, is
-// nobody's, and stays in the passage once she is erased; red with a reading again's word left out, or put in the first's place.
+// nobody's, and stays in the passage once she is erased; red with a reading again's word left out, or put in the first's place; red with nobody's heard of a
+// section that no call read whole (`short`): the line that says the sum is hers may be the one that was not read.
 test('@lesson a sum that one answer calls nobody\'s and another somebody\'s is hers, in whatever order they came, in three answers too, beside a stretch no call read and in a reading again: her erasure leaves it nowhere', WAITS, async () => {
     const payroll = ['Total SUM', ...Array.from({ length: 60 }, (_, k) => `TEST entry ${String(k).padStart(2, '0')}`), `${HER} SUM`, `${HIM} kept the books`].join('\n');
     let worlds = 0;
@@ -225,7 +286,41 @@ test('@lesson a sum that one answer calls nobody\'s and another somebody\'s is h
     };
     for (const hers of [0, 1, 2]) assert.deepEqual(await erased((n) => [n === hers ? HER : 'nobody']), [4, 1, 0], `hers by answer ${hers + 1} of four`);
     assert.deepEqual(await erased((n) => (n === 0 ? ['nobody'] : n === 1 ? [HER] : null), { refuses: 3 }), [4, 1, 0], 'beside a stretch no call read');
-    assert.deepEqual(await erased((n) => (n === 0 ? null : ['nobody']), { refuses: 1 }), [4, 1, 1], 'the control: nobody\'s by every answer that says it, it stays');
+    assert.deepEqual(await erased((n) => (n === 0 ? null : ['nobody']), { refuses: 1 }), [4, 1, 0], 'nobody\'s by every answer, beside a stretch no call read, which may say whose it is');
+    assert.deepEqual(await erased(() => ['nobody']), [4, 1, 1], 'the control: nobody\'s by every answer of a section read whole, it stays');
     assert.deepEqual(await erased((n) => [n === 1 ? HER : 'nobody'], { again: true }), [2, 1, 0], 'hers by the reading again alone');
     assert.deepEqual(await erased((n) => [n === 0 ? HER : 'nobody'], { again: true }), [2, 1, 0], 'and by the first reading alone');
+});
+
+// @lesson -- red with what the first reading left in part forgotten once the catalog moved, with a section that the reading again could not read left unsaid, or with the first's
+// failure told for the second's (stageThree.ts, runStageThree, `kept`): a document short of records says it is whole, or says another reason.
+test('@lesson where another stage creates the type meanwhile, the sections left in part by either reading are told, with what the last one that failed came to', WAITS, async () => {
+    // Three sections: the first states five visits more than an answer holds, the others one each.
+    const stated = Array.from({ length: 37 }, (_, k) => (k === 0 ? Array.from({ length: PART_RECORDS + 5 }, (_line, n) => `TEST depot ${n + 10} visited`) : k % 18 === 0 ? [`TEST mill ${k} visited`] : []));
+    const readAgain = async (refusedAgain: boolean) => {
+        const w = await stageWorld(s);
+        const { doubles } = facts(laterDoubles([]));
+        const three = await throughStages(s, w, await receive(s, w, { content: stated.map(paragraph).join('\n\n') }), 3, doubles);
+        const other = await throughStages(s, w, await receive(s, w, { content: 'TEST Depot.' }), 3, doubles);
+        const visiting = (records: readonly unknown[]) => ({ completeJson: async (call: ModelCall) => (call.caller.startsWith(SCHEMA_CALLER) ? { use: [], create: [VISIT] } : { records, passages: [] }) });
+        const asked = new Map<string, number>();
+        const model = { completeJson: async (call: ModelCall) => {
+            if (!call.caller.startsWith(RECORDS_CALLER)) return visiting([]).completeJson(call);
+            const shown = passagesAsked(call.prompt);
+            const what = `${shown[0]!.ordinal}${call.prompt.includes('<part>') ? ' in part' : ''}`;
+            const nth = (asked.get(what) ?? 0) + 1;
+            asked.set(what, nth);
+            if (what === '1' && nth === 1) assert.equal((await runStageThree({ ...laterPorts(w, s.db, doubles), model: visiting([VISITED]) }, other)).kind, 'committed');
+            // What the first section's answer leaves, refused at the first reading; the second section, at the reading again.
+            if (what === '1 in part' && nth === 1) throw new ModelCallRefused({ status: 400, code: 'first' });
+            if (what === '19' && nth === 2 && refusedAgain) throw new ModelCallRefused({ status: 400, code: 'again' });
+            const most = Number(/at most (\d+):/u.exec(call.prompt)![1]);
+            return { passages: [], records: shown.flatMap(({ ordinal, text }) => text.split('\n').filter((line) => line.startsWith('TEST'))
+                .map((line) => ({ ...VISITED, fields: { site: line }, statement: line, evidence: line, passage: ordinal }))).slice(0, most) };
+        } };
+        const outcome = await runStageThree({ ...laterPorts(w, s.db, doubles), model }, three) as { readonly written: number; readonly unread: { readonly inPart: number; readonly failure: ModelCallFailure } };
+        return [[...new Set(asked.values())], outcome.written, { ...outcome.unread, failure: outcome.unread.failure.code }];
+    };
+    assert.deepEqual(await readAgain(false), [[2], PART_RECORDS + 7, { sections: 3, unread: 0, inPart: 1, failure: 'first' }]);
+    assert.deepEqual(await readAgain(true), [[2], PART_RECORDS + 6, { sections: 3, unread: 0, inPart: 2, failure: 'again' }]);
 });

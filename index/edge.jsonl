@@ -2645,8 +2645,10 @@
 {"from_module":"services/core/src/ingest/document/testing/fixtures.ts","to_module":"services/core/src/ingest/document/derived.ts","kind":"import"}
 {"from_module":"services/core/src/ingest/document/testing/fixtures.ts","to_module":"services/core/src/ingest/document/types.ts","kind":"import-type"}
 {"from_module":"services/core/src/ingest/document/testing/reading.ts","to_module":"packages/model-client/src/index.ts","kind":"import"}
+{"from_module":"services/core/src/ingest/document/testing/reading.ts","to_module":"services/core/src/catalog/typeContract.ts","kind":"import-type"}
 {"from_module":"services/core/src/ingest/document/testing/reading.ts","to_module":"services/core/src/ingest/document/records.ts","kind":"import"}
 {"from_module":"services/core/src/ingest/document/testing/reading.ts","to_module":"services/core/src/ingest/document/sectionParts.ts","kind":"import"}
+{"from_module":"services/core/src/ingest/document/testing/reading.ts","to_module":"services/core/src/ingest/document/testing/fixtures.ts","kind":"import"}
 {"from_module":"services/core/src/ingest/document/testing/reading.ts","to_module":"services/core/src/ingest/document/types.ts","kind":"import-type"}
 {"from_module":"services/core/src/ingest/document/testing/stageAnswers.ts","to_module":"services/core/src/ingest/document/brief.ts","kind":"import"}
 {"from_module":"services/core/src/ingest/document/testing/stageAnswers.ts","to_module":"services/core/src/ingest/document/records.ts","kind":"import"}
@@ -3448,6 +3450,7 @@
 {"from_module":"services/core/src/repositories/documentStageParts.test.ts","to_module":"services/core/src/repositories/storeErasure.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/documentStageParts.test.ts","to_module":"services/core/src/repositories/testing/scratchDatabase.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/documentStageParts.test.ts","to_module":"services/core/src/repositories/testing/stageWorld.ts","kind":"import"}
+{"from_module":"services/core/src/repositories/documentStageParts.test.ts","to_module":"services/core/src/schema/index.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/documentStagePersonalMarks.test.ts","to_module":"packages/gbtag/src/index.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/documentStagePersonalMarks.test.ts","to_module":"services/core/src/ingest/document/brief.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/documentStagePersonalMarks.test.ts","to_module":"services/core/src/ingest/document/records.ts","kind":"import"}
@@ -5289,7 +5292,9 @@
 {"from_module":"services/core/src/worker/ingestWorker.test.ts","to_module":"services/core/src/ingest/document/brief.ts","kind":"import"}
 {"from_module":"services/core/src/worker/ingestWorker.test.ts","to_module":"services/core/src/ingest/document/records.ts","kind":"import"}
 {"from_module":"services/core/src/worker/ingestWorker.test.ts","to_module":"services/core/src/ingest/document/schemaStep.ts","kind":"import"}
+{"from_module":"services/core/src/worker/ingestWorker.test.ts","to_module":"services/core/src/ingest/document/sectionParts.ts","kind":"import"}
 {"from_module":"services/core/src/worker/ingestWorker.test.ts","to_module":"services/core/src/ingest/document/stageOne.ts","kind":"import"}
+{"from_module":"services/core/src/worker/ingestWorker.test.ts","to_module":"services/core/src/ingest/document/testing/doubles.ts","kind":"import"}
 {"from_module":"services/core/src/worker/ingestWorker.test.ts","to_module":"services/core/src/ingest/document/testing/stageAnswers.ts","kind":"import"}
 {"from_module":"services/core/src/worker/ingestWorker.test.ts","to_module":"services/core/src/log/coreLogger.ts","kind":"import"}
 {"from_module":"services/core/src/worker/ingestWorker.test.ts","to_module":"services/core/src/masker/channel.ts","kind":"import"}

@@ -1,12 +1,15 @@
 // A version's sections read by sectionParts.ts on a clock of its own, with a provider a lesson scripts: a line of a passage states a fact, or several with a plus
-// between them, each resting on its own words or, where a lesson says so, on the whole line; a call answers once it is whole, after the seconds its records take to
-// be written. What it gives of what it is shown, and what does not answer, and when, is the lesson's.
+// between them, each resting on its own words, on those past its colon where it has one, or, where a lesson says so, on the whole line; a call answers once it is
+// whole, after the seconds its records take to be written, and its answer is read as the product reads one. What it gives of what it is shown, and what does not
+// answer, and when, is the lesson's.
 
 import assert from 'node:assert/strict';
 import { ModelCallRetryable, ModelCallTimedOut } from '../../../../../../packages/model-client/src/index.ts';
-import { wholeOf, type Answered, type Read, type RecordCounts, type SectionRecords } from '../records.ts';
+import { askForRecords, wholeOf, type SectionRecords } from '../records.ts';
 import { readSections, type PartAsked, type Reading, type ToRead } from '../sectionParts.ts';
+import type { CatalogType } from '../../../catalog/typeContract.ts';
 import type { SourcePassage } from '../types.ts';
+import { DOCUMENT_ID } from './fixtures.ts';
 
 /** A clock that goes to the next wait's end once everything that could go on has: a lesson's seconds are none of the machine's. */
 export class Clock {
@@ -54,7 +57,7 @@ export function drawing(seed: number): (n: number) => number {
 /** A fact of the text, by its section's place, and the words it rests on. */
 export type Fact = { readonly at: number; readonly statement: string; readonly passage: SourcePassage; readonly start: number; readonly end: number };
 
-/** The facts some stretches of a section state, in their order, each resting on its own words, or on its whole line. */
+/** The facts some stretches of a section state, in their order, each resting on its own words, those past its colon where it has one, or on its whole line. */
 export function factsIn(at: number, stretches: ReturnType<typeof wholeOf>, byLine = false): Fact[] {
     return stretches.flatMap(({ passage, start, end }) => {
         const out: Fact[] = [];
@@ -62,7 +65,8 @@ export function factsIn(at: number, stretches: ReturnType<typeof wholeOf>, byLin
         for (const written of passage.text.slice(start, end).split('\n')) {
             let from = line;
             for (const statement of written.split(' + ')) {
-                if (statement.trim() !== '') out.push({ at, statement, passage, start: byLine ? line : from, end: byLine ? line + written.length : from + statement.length });
+                const told = statement.includes(': ') ? statement.indexOf(': ') + 2 : 0;
+                if (statement.trim() !== '') out.push({ at, statement, passage, start: byLine ? line : from + told, end: byLine ? line + written.length : from + statement.length });
                 from += statement.length + 3;
             }
             line += written.length + 1;
@@ -73,15 +77,25 @@ export function factsIn(at: number, stretches: ReturnType<typeof wholeOf>, byLin
 /** Every fact of some sections, in the text's order. */
 export const everyFact = (sections: ReadonlyArray<readonly SourcePassage[]>): string[] => sections.flatMap((of, at) => factsIn(at, wholeOf(of)).map(({ statement }) => statement));
 
-const FACT = { typeName: 'fact', version: 1, fields: [], unitKey: [], subject: [], reference: null, period: null, personalValues: [] } as unknown as Read['type'];
-const readOf = ({ statement, passage, start, end }: Fact, words: boolean): Read => ({
-    type: FACT, passage, words: words ? { start, end } : null, evidence: null, tags: [], attribution: [], mark: { asserts: 'states', fields: [] },
-    generated: { statement, fields: { fact: statement }, participants: [], event: { from: null, to: null, label: null }, wrong: {} },
+const FACT: CatalogType = {
+    typeName: 'fact', version: 1, origin: 'auto', standard: null, description: 'TEST A fact', fields: [{ name: 'fact', type: 'string', description: 'TEST the fact', required: false }],
+    unitKey: [], personalValues: [], period: null, succession: 'each', subject: [], reference: null, commonOrder: false,
+};
+/** A fact as a model writes it: its statement, a field that tells it but for what comes before its colon, and the words it rests on, or words of the model's own. */
+const written = ({ statement, passage, start, end }: Fact, quotes: boolean) => ({
+    type: 'fact', fields: { fact: statement.slice(statement.indexOf(': ') + 1).trim() }, participants: [], statement, evidence: quotes ? passage.text.slice(start, end) : 'TEST words of its own', passage: passage.ordinal,
+    event: { from: null, to: null, label: null }, mark: { asserts: 'states', fields: null }, attribution: [],
 });
-const counted = (answered: number): RecordCounts => ({
-    answered, kept: 0, beyondBound: 0, malformed: 0, unknownType: 0, noPassage: 0, noStatement: 0, unitKeyRefused: 0, subjectsRefused: 0, foreignValueRefused: 0, tooLong: 0, fieldsDropped: 0,
-    participantsDropped: 0, evidenceNull: 0, valuesNotInSource: 0, subjects: { byBrief: 0, byType: 0, byModel: 0, nobody: 0, hers: 0, unowned: 0, subjectsDropped: 0 },
-});
+
+/** The facts shown that were not told written already, each told once for each time it was. */
+export function unwritten(shown: readonly Fact[], told: readonly string[]): readonly Fact[] {
+    const left = [...told];
+    return shown.filter(({ statement }) => {
+        const at = left.indexOf(statement);
+        if (at >= 0) left.splice(at, 1);
+        return at < 0;
+    });
+}
 
 /** A call the provider was asked: the facts it was shown, whether its section whole, the most records, those written already, the time it was given, what was left of the records', and when. */
 export type Call = {
@@ -109,13 +123,13 @@ function begun(clock: Clock, sections: ReadonlyArray<readonly SourcePassage[]>, 
     const maskings: Array<{ readonly section: number; readonly records: number; readonly at: number; readonly answeredAll: () => number | null }> = [];
     const ends = clock.now + (options.leftMs ?? 500_000);
     let [flying, atOnce] = [0, 0];
-    const over = readSections(sections.map((section, at): ToRead => ({ at, section, types: [] })), {
-        ask: async ({ of, part, most, written, shared }: PartAsked, timeoutMs) => {
+    const over = readSections(sections.map((section, at): ToRead => ({ at, section, types: [FACT] })), {
+        ask: async ({ of, part, most, written: told, shared }: PartAsked, timeoutMs) => {
             const shown = factsIn(of.at, part ?? wholeOf(of.section), options.byLine);
-            const call = { section: of.at, facts: shown.map(({ statement }) => statement), whole: part === undefined, most, written, shared, timeoutMs, leftMs: ends - clock.now, at: clock.now };
+            const call = { section: of.at, facts: shown.map(({ statement }) => statement), whole: part === undefined, most, written: told, shared, timeoutMs, leftMs: ends - clock.now, at: clock.now };
             calls.push(call);
             const fails = options.of?.(call, calls.length) ?? null;
-            const facts = (options.gives?.(shown, call) ?? shown.filter(({ statement }) => !written.includes(statement))).slice(0, most);
+            const facts = (options.gives?.(shown, call) ?? unwritten(shown, told)).slice(0, most);
             const seconds = fails?.seconds ?? 2 + 200 * facts.length / (options.speed ?? 90);
             flying += 1;
             atOnce = Math.max(atOnce, flying);
@@ -124,7 +138,9 @@ function begun(clock: Clock, sections: ReadonlyArray<readonly SourcePassage[]>, 
             if (fails !== null) throw fails.fails;
             if (seconds * 1_000 > timeoutMs) throw new ModelCallRetryable({}, { cause: new ModelCallTimedOut(timeoutMs) });
             given.push(facts);
-            return { read: facts.map((fact) => readOf(fact, options.unquoting !== true)), passages: [], counts: counted(facts.length), typed: new Map([['fact', { answered: facts.length }]]) } satisfies Answered;
+            return askForRecords({ completeJson: async () => ({ records: facts.map((fact) => written(fact, options.unquoting !== true)), passages: [] }) }, {
+                section: of.section, brief: null, briefWrite: null, types: of.types, documentId: DOCUMENT_ID, project: null, timeoutMs, asked: { ...(part === undefined ? {} : { part }), most, written: told, shared },
+            });
         },
         mask: async ({ at }, { read, counts, typed }, answeredAll) => {
             let answered: number | null = null;

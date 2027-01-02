@@ -1335,6 +1335,7 @@
 {"test_file":"services/core/src/repositories/documentStageParts.test.ts","module":"services/core/src/repositories/storeErasure.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/documentStageParts.test.ts","module":"services/core/src/repositories/testing/scratchDatabase.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/documentStageParts.test.ts","module":"services/core/src/repositories/testing/stageWorld.ts","kind":"lesson"}
+{"test_file":"services/core/src/repositories/documentStageParts.test.ts","module":"services/core/src/schema/index.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/documentStagePersonalMarks.test.ts","module":"packages/gbtag/src/index.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/documentStagePersonalMarks.test.ts","module":"services/core/src/ingest/document/brief.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/documentStagePersonalMarks.test.ts","module":"services/core/src/ingest/document/records.ts","kind":"lesson"}
@@ -2498,7 +2499,9 @@
 {"test_file":"services/core/src/worker/ingestWorker.test.ts","module":"services/core/src/ingest/document/brief.ts","kind":"lesson"}
 {"test_file":"services/core/src/worker/ingestWorker.test.ts","module":"services/core/src/ingest/document/records.ts","kind":"lesson"}
 {"test_file":"services/core/src/worker/ingestWorker.test.ts","module":"services/core/src/ingest/document/schemaStep.ts","kind":"lesson"}
+{"test_file":"services/core/src/worker/ingestWorker.test.ts","module":"services/core/src/ingest/document/sectionParts.ts","kind":"lesson"}
 {"test_file":"services/core/src/worker/ingestWorker.test.ts","module":"services/core/src/ingest/document/stageOne.ts","kind":"lesson"}
+{"test_file":"services/core/src/worker/ingestWorker.test.ts","module":"services/core/src/ingest/document/testing/doubles.ts","kind":"lesson"}
 {"test_file":"services/core/src/worker/ingestWorker.test.ts","module":"services/core/src/ingest/document/testing/stageAnswers.ts","kind":"lesson"}
 {"test_file":"services/core/src/worker/ingestWorker.test.ts","module":"services/core/src/log/coreLogger.ts","kind":"lesson"}
 {"test_file":"services/core/src/worker/ingestWorker.test.ts","module":"services/core/src/masker/channel.ts","kind":"lesson"}

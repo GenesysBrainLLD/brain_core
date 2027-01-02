@@ -28,7 +28,7 @@ import {
     type Marked, type PassageSaid, type Read, type RecordCounts, type RecordRow, type SectionInput, type SectionRecords, type TypedCount, type WriteUnits,
 } from './records.ts';
 import { SCHEMA_CALLER, chooseTypes, joins, type SchemaCounts, type TypeRefusal } from './schemaStep.ts';
-import { PartTooLate, readSections, type Reading, type ToRead } from './sectionParts.ts';
+import { PartTooLate, endsAll, readSections, type Reading, type ToRead } from './sectionParts.ts';
 import { STAGE_RESTARTS, StageKeptMoving, endedUnwritten, type StageOutcome } from './stageOne.ts';
 import type { StageLaterPorts } from './stageTwo.ts';
 import type { GeneratingModel } from './derived.ts';
@@ -134,9 +134,10 @@ type Extracted = {
     /** Whether the schema step read its writer's types at their bound. */
     readonly atBound: boolean;
     readonly pieces: readonly Piece[];
-    /** The sections read nothing of, and those read in part, by their places; and what left one so, where the model did. */
+    /** The sections read nothing of, those some of whose text no call read, and those the version's bound cut records of, by their places; and what left one so, where the model did. */
     readonly unread: ReadonlySet<number>;
     readonly inPart: ReadonlySet<number>;
+    readonly cut: ReadonlySet<number>;
     readonly failure: ModelCallFailure | null;
     readonly vectors: ReadonlyMap<RecordRow, readonly number[]>;
     readonly refusedSince: number;
@@ -207,7 +208,7 @@ function onlyOf(piece: Piece, names: ReadonlySet<string>): Piece {
  * The readings' records up to a version's bound, shared by them: where they are more, each keeps its first ones, as many as the others but where it has fewer, in the
  * text's order; those past it dropped, counted, and the sections they were of read in part.
  */
-function bounded(pieces: readonly Piece[]): { readonly pieces: readonly Piece[]; readonly inPart: readonly number[] } {
+function bounded(pieces: readonly Piece[]): { readonly pieces: readonly Piece[]; readonly cut: readonly number[] } {
     const of = pieces.map((piece) => piece.read.records.length);
     let [level, room, left] = [Number.POSITIVE_INFINITY, MAX_VERSION_RECORDS, of.length];
     if (of.reduce((sum, n) => sum + n, 0) > room) {
@@ -218,15 +219,15 @@ function bounded(pieces: readonly Piece[]): { readonly pieces: readonly Piece[];
             left -= 1;
         }
     }
-    const inPart: number[] = [];
+    const cut: number[] = [];
     const out = pieces.map((piece) => {
         const { records, counts } = piece.read;
         const past = Math.max(0, records.length - level);
         if (past === 0) return piece;
-        if (piece.of !== null) inPart.push(piece.of.at);
+        if (piece.of !== null) cut.push(piece.of.at);
         return { ...piece, read: { ...piece.read, records: records.slice(0, level), counts: { ...counts, kept: counts.kept - past, beyondBound: counts.beyondBound + past } } };
     });
-    return { pieces: out, inPart };
+    return { pieces: out, cut };
 }
 
 /** A version's third stage, its attempt whole, extracting at most `options.sections` of its sections (MAX_RECORD_SECTIONS). */
@@ -298,6 +299,9 @@ export async function runStageThree(ports: StageThreePorts, job: StageJob, optio
             return readSections(asked, {
                 ask: async ({ of, ...call }, timeoutMs) => askForRecords(model, {
                     ...input(of.section), types: of.types, project: ports.project, timeoutMs, asked: { ...call, said: document.source === 'said' },
+                }).catch((error: unknown) => {
+                    ended.now ||= endsAll(error);
+                    throw error;
                 }),
                 // A write past the masker's bounds, or past its time, is cut smaller there (records.ts, maskedInChunks); any other refusal ends the attempt.
                 mask: async ({ at, section }, answered, answeredAll) => {
@@ -318,10 +322,10 @@ export async function runStageThree(ports: StageThreePorts, job: StageJob, optio
         };
         // What was read, its records within a version's bound, each with its vector: of its texts as they are stored, retyped when the masker answered, asked once.
         const vectored = async (read: Omit<Extracted, 'vectors'>, held: Extracted['vectors'] = new Map()): Promise<Extracted> => {
-            const { pieces, inPart } = bounded(read.pieces);
+            const { pieces, cut } = bounded(read.pieces);
             const records = pieces.flatMap((piece) => piece.read.records).filter((record) => !held.has(record));
             const vectors = records.length === 0 ? [] : await ports.embedRecords(records.map((record) => record.vectorText));
-            return { ...read, pieces, inPart: new Set([...read.inPart, ...inPart]), vectors: new Map([...held, ...records.map((record, index) => [record, vectors[index]!] as const)]) };
+            return { ...read, pieces, cut: new Set([...read.cut, ...cut]), vectors: new Map([...held, ...records.map((record, index) => [record, vectors[index]!] as const)]) };
         };
         // Kept under the mark and the source it read, while the records' switch is on; else read again whole.
         const kept = moved !== null && moved.mark === mark && moved.fingerprint === fingerprint && source.recordExtraction ? moved : null;
@@ -337,7 +341,7 @@ export async function runStageThree(ports: StageThreePorts, job: StageJob, optio
             const pieces = read === null ? [] : [{ of: null, read }];
             extracted = await vectored({
                 mark, fingerprint, generation: source.material.registryGeneration, created: [], vocabularyOfCreated: new Map(), typesRefused: {},
-                atBound: false, pieces, unread: new Set(), inPart: new Set(), failure: null, refusedSince: read === null ? typedRecords.records.length : 0,
+                atBound: false, pieces, unread: new Set(), inPart: new Set(), cut: new Set(), failure: null, refusedSince: read === null ? typedRecords.records.length : 0,
             });
         } else if (kept === null) {
             // The schema step on the catalog read, then the sections read with the types it chose.
@@ -384,7 +388,7 @@ export async function runStageThree(ports: StageThreePorts, job: StageJob, optio
             }
             extracted = await vectored({
                 mark, fingerprint, generation: source.material.registryGeneration, created, vocabularyOfCreated, typesRefused, atBound, pieces, unread: new Set(unread),
-                inPart: new Set(inPart), failure, refusedSince: 0,
+                inPart: new Set(inPart), cut: new Set(), failure, refusedSince: 0,
             });
         } else {
             // Only the catalog moved since the attempt kept: its records of a contract the catalog still holds are kept as read, their
@@ -422,6 +426,7 @@ export async function runStageThree(ports: StageThreePorts, job: StageJob, optio
             }, kept.vectors);
         }
         const publication = document.spacePublication as { readonly sourceDigest?: string } | null;
+        const [unread, inPart] = [extracted.unread.size, new Set([...extracted.inPart, ...extracted.cut]).size];
         try {
             const committed = await runStage(ports.db, job, ports.now, mark, async (stage) => {
                 // The types first, under the writer's lock, so that the records and the residue the version's row holds are of those admitted: a
@@ -440,7 +445,7 @@ export async function runStageThree(ports: StageThreePorts, job: StageJob, optio
                 const typesRefused = refusalsOf(extracted.typesRefused, past.size === 0 ? {} : { bound: past.size });
                 const coverage = Object.fromEntries(coverageOf(source.passages, records)
                     .map((table) => [String(table.tableNo), { lines: table.lines, numbered: table.numbered, recorded: table.recorded }]));
-                const recordsResidue = residueOf(all.length, extracted.unread.size, extracted.inPart.size, pieces, typesRefused, refusedSince, extracted.atBound);
+                const recordsResidue = residueOf(all.length, unread, inPart, pieces, typesRefused, refusedSince, extracted.atBound);
                 // A records write saved where a record of it is kept, its records naming it: one none of whose records is kept -- each refused
                 // after its masking, its unit key past its bounds, a value of a write the core never sent, or its type refused -- saves none, so
                 // that no namespace is reserved that no row names, which no replacement would find (documentStages.ts, replaceVersion); and one
@@ -465,20 +470,21 @@ export async function runStageThree(ports: StageThreePorts, job: StageJob, optio
                 await stage.recordsVocabulary(rows.map((row, index) => ({ memoryId: row.memory.memoryId, ...records[index]!.vocabulary, tags: row.memory.tags })),
                     inserted.filter((type) => ofCreated.has(`${type.typeName}:${type.version}`))
                         .map((type) => ({ typeName: type.typeName, version: type.version, ...(extracted.vocabularyOfCreated.get(type.typeName) ?? { entries: [], uncounted: [] }) })));
-                // Whose the values of each passage are, by all that the attempt's readings said of it, together.
+                // Whose the values of each passage are, by all that the attempt's readings said of it, together, and by whether a call read the whole of its section.
                 const heard = new Map<number, PassageSaid[]>();
                 for (const piece of extracted.pieces) for (const [ordinal, said] of piece.read.passages) heard.set(ordinal, [...heard.get(ordinal) ?? [], said]);
-                await stage.attributePassages(new Map(source.passages.flatMap((passage) => (heard.has(passage.ordinal) ? [[passage.ordinal, subjectsOf(passage, heard.get(passage.ordinal)!)] as const] : []))));
+                const short = new Set(extracted.pieces.flatMap(({ of }) => (of !== null && extracted.inPart.has(of.at) ? of.section.map(({ ordinal }) => ordinal) : [])));
+                await stage.attributePassages(new Map(source.passages.flatMap((passage) => (heard.has(passage.ordinal)
+                    ? [[passage.ordinal, subjectsOf(passage, heard.get(passage.ordinal)!, !short.has(passage.ordinal))] as const] : []))));
                 // A typed write left with no record in flight, each taken by an erasure (storeErasure.ts, leftInPlace), says so.
                 return { written: records.length, recordsDropped, ...(typedRecords?.records.length === 0 ? { taken: true as const } : {}) };
             });
             if (committed.kind === 'marked' || committed.kind === 'moved') continue;
             if (committed.kind !== 'committed') return { kind: committed.kind };
             const { written, recordsDropped } = committed.value;
-            const { unread, inPart, failure } = extracted;
             return {
                 kind: 'committed', written, ...(recordsDropped === 0 ? {} : { recordsDropped }),
-                ...(unread.size + inPart.size === 0 ? {} : { unread: { sections: all.length, unread: unread.size, inPart: inPart.size, failure } }),
+                ...(unread + inPart === 0 ? {} : { unread: { sections: all.length, unread, inPart, failure: extracted.failure } }),
             };
         } catch (error) {
             if (error instanceof StageRefused) return { kind: 'refused', outcome: { reason: error.reason } };

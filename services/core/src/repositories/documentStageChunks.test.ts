@@ -135,20 +135,21 @@ const event = (n: number, more: Record<string, unknown> = {}) => ({
 // @lesson -- red with the residue left off the stage's transition (stageThree.ts, records_residue): the row of a version at its third stage
 // held none, which documents_records_residue_chk refuses; red with a count of the residue summed of the wrong records: the identity with
 // the outcome's recordsDropped broken.
-test('a third stage writes on its version\'s row what it left of its records, by why: its sections and those unread, the one saturated, the records past the bound, refused at a bound and of no shape -- together the outcome\'s recordsDropped', WAITS, async () => {
+test('a third stage writes on its version\'s row what it left of its records, by why: its sections and those unread, the records past the bound, refused at a bound and of no shape -- together the outcome\'s recordsDropped', WAITS, async () => {
     const w = await stageWorld(s);
     const written = await receive(s, w, { content: 'TEST The minutes of the meetings.' });
     // Sixty-one answered: one kept, one of no record's shape, one of no type given, one citing no passage, one with no statement, one whose
     // unit key is past its bytes, fifty-four kept, and one past MAX_RECORDS.
     const answer = [event(1), 'TEST not a record', { ...event(2), type: 'test_no_such_type' }, event(3, { passage: 99 }), event(4, { statement: ' ' }),
         event(5, { fields: { ...event(5).fields, name: 'é'.repeat(1_500) } }), ...Array.from({ length: 55 }, (_, i) => event(6 + i))];
-    const doubles = answering(laterDoubles([]), 'event', () => answer);
+    // More than it was asked for, on no words of its section: asked again for what it did not say it read, it has nothing more.
+    const doubles = answering(laterDoubles([]), 'event', (n) => (n === 1 ? answer : []));
     const three = await throughStages(s, w, written, 3, doubles);
     const outcome = await runStageThree(laterPorts(w, s.db, doubles), three);
-    assert.deepEqual(outcome, { kind: 'committed', written: 55, recordsDropped: 6, ...left(1, 0, 1) });
+    assert.deepEqual(outcome, { kind: 'committed', written: 55, recordsDropped: 6 });
     const [row] = await s.sql<Array<{ records_residue: Record<string, number> }>>`SELECT records_residue FROM core.documents WHERE document_id = ${written.documentId}`;
     const residue = row!.records_residue;
-    assert.deepEqual(residue, { sections: 1, unread: 0, saturated: 1, beyondBound: 1, refused: 1, tooLong: 0, dropped: 4, typesAtBound: 0, typesRefused: {} });
+    assert.deepEqual(residue, { sections: 1, unread: 0, saturated: 0, beyondBound: 1, refused: 1, tooLong: 0, dropped: 4, typesAtBound: 0, typesRefused: {} });
     assert.equal(residue.beyondBound! + residue.refused! + residue.tooLong! + residue.dropped!, 6, 'by why, the outcome\'s recordsDropped');
 });
 
@@ -343,23 +344,34 @@ test('a third stage one of whose maskings the masker refuses past its bounds cut
 });
 
 // @lesson -- red with a masking past its time taken for what ends the attempt (stageThree.ts, readAll, `mask`): a masker with much to do costs the document
-// every record of it, its model paid again at each try.
-test('@lesson a third stage one of whose maskings the masker had no time for asks for it again in two and writes every record, the other section\'s too', WAITS, async () => {
+// every record of it, its model paid again at each try; red with what it had no time for told to one section alone (`units`): each asks it again for as much.
+test('@lesson a third stage one of whose maskings the masker had no time for asks for it again in two, and for no more at once of the sections after it, and writes every record', WAITS, async () => {
     const w = await stageWorld(s);
     const written = await receive(s, w, { content: LONG_PAGE });
-    const doubles = answering(laterDoubles([]), 'event', (n, first) => Array.from({ length: first === 1 ? 6 : 1 }, (_, k) => event(10 * n + k, { passage: first })));
+    let refuse = () => {};
+    const refused = new Promise<void>((resolve) => { refuse = resolve; });
+    const doubles = answering(laterDoubles([]), 'event', (n, first) => Array.from({ length: 6 }, (_, k) => event(10 * n + k, { passage: first })));
     const three = await throughStages(s, w, written, 3, doubles);
-    const masker = doubles.masker;
+    const { masker, model: { model } } = doubles;
     const asked: number[] = [];
-    const ports = laterPorts(w, s.db, { ...doubles, masker: { ...masker, async derivedMask(request) {
-        const records = request.derived.filter((one) => 'text' in one && one.text.startsWith('TEST The meeting')).length;
-        asked.push(records);
-        if (records > 3) throw new MaskerRefused('deadline_passed');
-        return masker.derivedMask(request);
-    } } });
-    assert.deepEqual(await runStageThree(ports, three), { kind: 'committed', written: 7 });
+    const ports = laterPorts(w, s.db, {
+        ...doubles,
+        // The second section answers once the masker had no time for the first's records.
+        model: { ...doubles.model, model: { completeJson: async (call) => {
+            if (call.caller.startsWith(RECORDS_CALLER) && !call.prompt.includes('<passage ordinal="1"')) await refused;
+            return model.completeJson(call);
+        } } },
+        masker: { ...masker, async derivedMask(request) {
+            const records = request.derived.filter((one) => 'text' in one && one.text.startsWith('TEST The meeting')).length;
+            asked.push(records);
+            if (records <= 3) return masker.derivedMask(request);
+            refuse();
+            throw new MaskerRefused('deadline_passed');
+        } },
+    });
+    assert.deepEqual(await runStageThree(ports, three), { kind: 'committed', written: 12 });
     const masked = asked.filter((n) => n <= 3);
-    assert.deepEqual([asked.filter((n) => n > 3), masked.reduce((sum, n) => sum + n, 0)], [[6], 7], 'the first section\'s six records refused once, then asked for fewer at a time');
+    assert.deepEqual([asked.filter((n) => n > 3), masked.reduce((sum, n) => sum + n, 0)], [[6], 12], 'the first section\'s six records refused once, then both\'s asked for fewer at a time');
 });
 
 /** Two pages of nineteen paragraphs of a thousand characters: a version of three sections (records.ts, SECTION_CHARS). */

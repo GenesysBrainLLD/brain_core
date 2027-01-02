@@ -22,7 +22,7 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   server](deploy/README.md#6-an-upgrade-and-the-schemas-evolution), [on a Mac](docs/guide/install-mac.md#11-upgrading). What is written after
   it is not in it, and what is deleted, erased or revoked after it is there again. The move is one index, made at the first start, in a
   fraction of a second for 200,000 documents: no row changes, and nothing is masked, read or embedded again.
-- **Look at your model account's limits of a minute where your documents are dense.** One whose sections state no more than 25 facts each asks
+- **Look at your model account's limits of a minute where your documents are dense.** One whose sections state fewer than 25 facts each asks
   for its records as before, a call a section. What a section states past them is asked for in calls of its own: of eight sections of some
   fifty facts, 24 calls and three times the input in the place of 8. So on an account of a million tokens a minute an import of such documents
   takes up to a fifth longer. An account of three requests a minute or fewer leaves parts of one unread, and the records tool says so.
@@ -148,8 +148,8 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 - **A reference that a text writes in brackets or quotation marks is of the unit an app holds.** A document that wrote `[LB-1042]`, or
   `"LB-1042"`, or ended a sentence with it, gave a record of another unit than an app's `LB-1042`, with a value of its own in front. Where the
   project holds the app's unit, and none under the text's own writing, the record is now the app's unit's, in every script. What a project
-  holds under `[LB-1042]` already goes on under it; and a number, a letter or a word alone is never joined: a paragraph `(2)` is not article
-  `2`.
+  holds under `[LB-1042]` already goes on under it; and a number, a letter, a word or a sum alone is never joined: a paragraph `(2)` is not
+  article `2`.
 - **The erasure of a person takes a value that one reading of a page gave her and another did not.** Where another document made the same type
   at the same moment, a document was read a second time, and whose the values of its pages are was taken from one of the two readings alone: a
   sum that the other gave her could stay in the page.

@@ -104,9 +104,12 @@ test('@lesson a model that gives the records written already once more is not as
     const some = lines(...numbered(20, 'a'), ...numbered(4, '- nothing '), numbered(30, 'w').join(' + '), 'x1', 'x2');
     const given = await reading([some], { byLine: true, gives: (shown) => shown.filter(({ statement }) => !statement.startsWith('-')) });
     assert.deepEqual([given.read, given.value!.inPart, given.calls.length], [[...numbered(20, 'a'), ...numbered(PART_RECORDS, 'w'), 'x1', 'x2'], [0], 4]);
-    // Records that rest on no words of the text: where the answer stopped is not known, and its section is told.
-    const unsaid = await reading([section('a', [40]), section('b', [5])], { unquoting: true });
-    assert.deepEqual([unsaid.read.length, unsaid.value!.inPart, unsaid.calls.length], [PART_RECORDS + 5, [0], 2]);
+    // Records that rest on no words of the text: what was read is not known, and all of it is asked for again, those records told, while they are new.
+    const text = [section('a', [40]), section('b', [5])];
+    const unsaid = await reading(text, { unquoting: true });
+    assert.deepEqual([[...unsaid.read].sort(), unsaid.value!.inPart, unsaid.calls.map((call) => call.facts.length)], [[...everyFact(text)].sort(), [], [40, 5, 40]]);
+    const same = await reading(text, { unquoting: true, gives: (shown) => shown });
+    assert.deepEqual([same.read.length, same.value!.inPart, same.calls.length], [PART_RECORDS + 5, [0], 3]);
 });
 
 // @lesson -- red with a section's answers masked as they come: a section read in six calls is six derived writes, and a later masking, which names 64 writes at the
@@ -348,28 +351,32 @@ test('@lesson whatever fails, whatever a model leaves out or gives again, and wh
     const drawn = drawing(17);
     const ended = { whole: 0, short: 0, failed: 0, again: 0, leftOut: 0 };
     for (let round = 0; round < 200; round += 1) {
+        // In some rounds half of the facts are of one clause, which each line says in the same words: a record of one rests on words that do not say which, so that one
+        // given again with no other beside it cannot be told from another line's, and none is here.
+        const clauses = drawn(3) === 0;
         const sections = Array.from({ length: 1 + drawn(6) }, (_, at) => Array.from({ length: 1 + drawn(4) }, (_passage, k): SourcePassage => ({ ...passage(k + 1, 1, Array.from({ length: 1 + drawn(40) },
-            (_line, line) => Array.from({ length: 1 + drawn(drawn(20) === 0 ? 40 : 2) }, (_fact, fact) => `s${at}p${k}l${line}f${fact}`).join(' + ')).join('\n')), isTable: drawn(3) === 0 })));
+            (_line, line) => Array.from({ length: 1 + drawn(drawn(20) === 0 ? 40 : 2) }, (_fact, fact) => `s${at}p${k}l${line}f${fact}${clauses && drawn(2) === 0 ? ': it is delivered within 30 days' : ''}`).join(' + ')).join('\n')), isTable: drawn(3) === 0 })));
         // Of a hundred calls, as many as a round draws fail, each in one of the ways there are; and in some rounds the provider is out of reach for a while, or takes few a minute.
         const [failing, minute, from, until] = [drawn(2) * drawn(40), drawn(4) === 0 ? 5 + drawn(20) : Number.POSITIVE_INFINITY, drawn(200_000), drawn(2) * drawn(300_000)];
         // Of a hundred facts a call shows, as many as a round draws are left out of its answer, and as many of those written already given again, or of its section's others given beside them.
-        const [omits, repeats, strays] = [drawn(2) * drawn(drawn(3) === 0 ? 95 : 30), drawn(2) * drawn(100), drawn(3) === 0 ? drawn(10) : 0];
+        const [omits, repeats, strays] = [drawn(2) * drawn(clauses ? 15 : drawn(3) === 0 ? 95 : 30), drawn(2) * drawn(100), drawn(3) === 0 ? drawn(10) : 0];
         // In some rounds a section's first answer leaves out a table it has no room for, or any.
-        const skips = drawn(3) === 0;
+        const skips = !clauses && drawn(3) === 0;
         const taken: number[] = [];
         // The facts a call that was not full was shown and did not give: its model's to answer for.
         const unsaid = new Set<string>();
         const gives = (shown: readonly Fact[], call: Call): readonly Fact[] => {
             const first = (p: SourcePassage): string => p.text.split(/ \+ |\n/u)[0]!;
-            const others = call.whole || drawn(100) >= strays ? [] : sections[call.section]!.filter((p) => drawn(2) === 0 && !call.facts.includes(first(p)))
+            const others = call.whole || drawn(100) >= strays ? [] : sections[call.section]!.filter((p) => drawn(2) === 0 && !call.facts.includes(first(p)) && !first(p).includes(': '))
                 .map((p): Fact => ({ at: call.section, statement: first(p), passage: p, start: 0, end: first(p).length }));
             const tables = new Set(skips && call.whole ? sections[call.section]!.filter((p) => p.isTable && drawn(2) === 0).map((p) => p.ordinal) : []);
-            const facts = [...shown.filter(({ statement, passage: p }) => (tables.has(p.ordinal) ? false : call.written.includes(statement) ? drawn(100) < repeats : drawn(100) >= omits)), ...others].slice(0, call.most);
+            const facts = [...shown.filter(({ statement, passage: p }) => (tables.has(p.ordinal) ? false : call.written.includes(statement) ? !statement.includes(': ') && drawn(100) < repeats : drawn(100) >= omits)), ...others].slice(0, call.most);
             // Nor, in one that was, beside another of the same line: a line that a record rests on is read. Nor where little of what it went through has a record.
             const line = ({ passage: p, start }: Fact): string => `${p.ordinal} ${p.text.slice(0, start).split('\n').length}`;
             const rested = new Set(facts.map(line));
             const [room, lines] = [call.most - facts.length, [...new Map(shown.map((fact) => [line(fact), fact])).entries()]];
-            const through = lines.slice(0, room > 0 ? lines.length : lines.findLastIndex(([at]) => rested.has(at)) + 1);
+            const stood = Math.min(...facts.filter((fact) => shown.includes(fact)).slice(-2).map((fact) => lines.findIndex(([at]) => at === line(fact))));
+            const through = lines.slice(0, room > 0 ? lines.length : stood + 1);
             const textOf = ({ passage: p, start }: Fact): number => p.text.slice(0, start).split('\n').length - 1;
             const kind = ({ passage: p }: Fact): number => (p.isTable ? p.ordinal : 0);
             const weigh = (of: number, all: boolean): number => through.filter(([at, fact]) => kind(fact) === of && (all || rested.has(at))).reduce((sum, [, fact]) => sum + fact.passage.text.split('\n')[textOf(fact)]!.trim().length, 0);
@@ -377,7 +384,7 @@ test('@lesson whatever fails, whatever a model leaves out or gives again, and wh
             for (const fact of shown) {
                 if (facts.some(({ statement }) => statement === fact.statement)) continue;
                 const [of, at] = [kind(fact), line(fact)];
-                const [passedOver, untold] = [through.some(([one]) => one === at), of !== 0 && weigh(of, false) === 0];
+                const [passedOver, untold] = [through.some(([one]) => one === at), of !== 0 && !lines.some(([one, other]) => kind(other) === of && rested.has(one))];
                 const again = untold ? (room === 0 || news) && through.filter(([, one]) => kind(one) === of).length > room : room === 0 && (!passedOver || weigh(of, false) >= STATED_SHARE * weigh(of, true));
                 if (rested.has(at) || (passedOver && !again)) unsaid.add(`${call.section} ${fact.statement}`);
             }
@@ -405,7 +412,7 @@ test('@lesson whatever fails, whatever a model leaves out or gives again, and wh
         const lineOf = (fact: string): string => fact.slice(0, fact.lastIndexOf('f'));
         const written = records.map(({ at, statement }) => `${at} ${statement}`);
         const order = [...new Set(facts.map(lineOf))];
-        assert.ok(written.every((fact, k) => k === 0 || order.indexOf(lineOf(written[k - 1]!)) <= order.indexOf(lineOf(fact))), `round ${round}: in the text's order: ${written.map(lineOf).join(' | ')}`);
+        assert.ok(clauses || written.every((fact, k) => k === 0 || order.indexOf(lineOf(written[k - 1]!)) <= order.indexOf(lineOf(fact))), `round ${round}: in the text's order: ${written.map(lineOf).join(' | ')}`);
         const gave = new Set(given.flat().filter(({ at }) => !value.unread.includes(at)).map(({ at, statement }) => `${at} ${statement}`));
         assert.deepEqual([...written].sort(), facts.filter((fact) => gave.has(fact)).sort(), `round ${round}: each that an answer gave, once`);
         assert.deepEqual(facts.filter((fact) => !gave.has(fact) && !told.has(Number(fact.split(' ')[0])) && !unsaid.has(fact)), [], `round ${round}: missing, and its section not told`);

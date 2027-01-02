@@ -33,9 +33,6 @@ import { DerivedPastBounds, type DerivedResult, type DerivedSource, type Derived
 /** The label of the call, with its usage: this prefix and the document's id, never content. */
 export const RECORDS_CALLER = 'DocumentRecords_';
 
-/** One call's budget where its caller gives it none: a section read, and up to PART_RECORDS records written. */
-export const RECORDS_TIMEOUT_MS = 240_000;
-
 /** The most characters of passages a section holds, a passage never split: one longer than it is a section alone. */
 export const SECTION_CHARS = 18_000;
 
@@ -47,6 +44,12 @@ export const PART_RECORDS = 25;
  * third more than what was read of it lets expect is still one answer's. Provisional.
  */
 export const PART_LIKELY = PART_RECORDS * 0.7;
+
+/**
+ * The most parts that what one answer leaves is asked for in, however many records they are likely to hold: a section that opens with many facts may go on with few,
+ * and costs no more calls than these to find it. Provisional.
+ */
+export const PARTS_OF_ONE = 8;
 
 /**
  * How much of the text an answer went through rests a record, at the least, for what it passed over there to be asked for again: where less does, as in a manual
@@ -149,7 +152,7 @@ export type RecordCounts = {
     /** Fields of no field of the type, or of no value its type takes; participants of no tag the source shows, or past a role's bound. */
     readonly fieldsDropped: number;
     readonly participantsDropped: number;
-    /** Evidence given and set NULL: no exact substring of its passage's text, or past its bound. */
+    /** Evidence given and set NULL: words that stand nowhere in its passage, whatever white space stands between them, or past its bound. */
     readonly evidenceNull: number;
     /** Values of a field that no text of the source holds as written, kept: a value the model wrote otherwise or added. */
     readonly valuesNotInSource: number;
@@ -264,45 +267,49 @@ const restsOn = ({ passage, words }: Read, stretch: Stretch): boolean => words !
 const tableOf = ({ passage }: Stretch): number | null => (passage.isTable ? passage.lines[0]?.tableNo ?? -passage.ordinal : null);
 
 /**
- * What an answer leaves of its part. Of one that stopped at the records it was asked for (`room`, none): every piece past its last record; what that one rests on,
- * which may state more, unless `again` says that it has no more to give; and what it passed over on the way, of its prose or of a table, where records rest on
- * STATED_SHARE of what it went through of it. Of any answer, a table it gave nothing of, where the lines are
- * more than it still had room for: asked for a number of records, a model may leave out a table that would pass it, and go on to what follows.
- * In as many parts as the records to come are likely to fill, by what each line of its tables and each sentence of its prose gave so far; a line of a table, where
- * none gave any, is likely one, and what was passed over or stopped on none. With each part, how many it is likely to give. None where no record of an answer
- * that stopped rests on words of the part: what it left is not known.
+ * What an answer leaves of its part. Of one that stopped at the records it was asked for (`room`, none): every piece past where it stood; what its last record rests
+ * on, which may state more; what one rests on whose words its passage says more than once, which does not say where it was read; and what it passed over on the
+ * way, of its prose or of a table, where records rest on STATED_SHARE of what it went through of it. Where none rests on words of the part, what it read is not
+ * known, and all of it is left. With `again` not, since it has no more to give, nothing that a record rests on. Of any answer, a table it gave nothing of, where the
+ * lines are more than it still had room for: asked for a number of records, a model may leave out a table that would pass it, and go on to what follows.
+ * In as many parts as the records to come are likely to fill, by what each line of its tables and each sentence of its prose gave so far, PARTS_OF_ONE at the most; a
+ * line of a table, where none gave any, is likely one, and what was passed over or has a record none. With each part, how many it is likely to give.
  */
 export function leftBy(part: Part, read: readonly Read[], room = 0, again = true): ReadonlyArray<{ readonly part: Part; readonly likely: number }> {
     const pieces = piecesOf(part);
-    const last = read.findLast((record) => pieces.some((piece) => restsOn(record, piece)));
-    if (last === undefined && room <= 0) return [];
-    // An answer that had room went through the whole of its part.
-    const end = room > 0 ? pieces.length - 1 : pieces.findIndex((piece) => restsOn(last!, piece));
-    const stated = (piece: Stretch): boolean => read.some((record) => restsOn(record, piece));
+    const placed = read.filter((record) => pieces.some((piece) => restsOn(record, piece)));
+    if (room <= 0 && placed.length === 0) return again ? [{ part, likely: PART_LIKELY }] : [];
+    // An answer that had room went through the whole of its part. One that stopped stood at its last record, or at the one before it where that is earlier: one record
+    // may look ahead. What each line gave is weighed on all that any rests on.
+    const all = pieces.length - 1;
+    const stood = room > 0 ? all : Math.min(...placed.slice(-2).map((record) => pieces.findIndex((piece) => restsOn(record, piece))));
+    const furthest = room > 0 ? all : pieces.findLastIndex((piece) => placed.some((record) => restsOn(record, piece)));
+    const told = (piece: Stretch): boolean => placed.some((record) => restsOn(record, piece));
+    const known = (piece: Stretch): boolean => placed.some((record) => record.places.length === 1 && restsOn(record, piece));
+    const gave = new Set(pieces.filter(told).map(tableOf));
+    const untold = (piece: Stretch): boolean => tableOf(piece) !== null && !gave.has(tableOf(piece));
     const kinds = new Map<number | null, { lines: number; length: number; stated: number }>();
-    for (const piece of pieces.slice(0, end + 1)) {
+    for (const piece of pieces.slice(0, stood + 1)) {
         const [kind, length] = [kinds.get(tableOf(piece)) ?? { lines: 0, length: 0, stated: 0 }, wordsOf(piece).trim().length];
-        kinds.set(tableOf(piece), { lines: kind.lines + 1, length: kind.length + length, stated: kind.stated + (stated(piece) ? length : 0) });
+        kinds.set(tableOf(piece), { lines: kind.lines + 1, length: kind.length + length, stated: kind.stated + (told(piece) ? length : 0) });
     }
-    const untold = (piece: Stretch): boolean => tableOf(piece) !== null && (kinds.get(tableOf(piece))?.stated ?? 0) === 0;
     const leaves = (piece: Stretch, at: number): boolean => {
-        if (stated(piece)) return again && room <= 0 && restsOn(last!, piece);
-        if (at > end) return true;
-        const kind = kinds.get(tableOf(piece))!;
-        return untold(piece) ? kind.lines > room : room <= 0 && kind.stated >= STATED_SHARE * kind.length;
+        if (room > 0) return untold(piece) && kinds.get(tableOf(piece))!.lines > room;
+        if (told(piece)) return again && (!known(piece) || restsOn(placed.at(-1)!, piece));
+        const kind = kinds.get(tableOf(piece));
+        return at > stood || untold(piece) || kind!.stated >= STATED_SHARE * kind!.length;
     };
     const left = pieces.filter(leaves);
     if (left.length === 0) return [];
-    const given = (isTable: boolean): number => {
-        const of = [...kinds].filter(([table, kind]) => (table !== null) === isTable && (!isTable || kind.stated > 0)).reduce((sum, [, kind]) => sum + kind.lines, 0);
-        return of === 0 ? (isTable ? 1 : 0) : read.filter((record) => record.words !== null && record.passage.isTable === isTable).length / of;
+    const each = (isTable: boolean): number => {
+        const lines = pieces.slice(0, furthest + 1).filter((piece) => piece.passage.isTable === isTable && !untold(piece)).length;
+        return lines === 0 ? (isTable ? 1 : 0) : placed.filter((record) => record.passage.isTable === isTable).length / lines;
     };
-    const each = { table: given(true), prose: given(false) };
-    const past = new Set(pieces.slice(end + 1));
-    const likely = (piece: Stretch): number => (!past.has(piece) || stated(piece) ? 0 : piece.passage.isTable ? each.table : each.prose);
+    const [line, sentence, past] = [each(true), each(false), new Set(pieces.slice(stood + 1))];
+    const likely = (piece: Stretch): number => (!past.has(piece) || told(piece) ? 0 : piece.passage.isTable ? line : sentence);
     const whole = left.reduce((sum, piece) => sum + likely(piece), 0);
     if (whole === 0) return [{ part: joined(left), likely: 1 }];
-    const parts = evenly(left, Math.ceil(whole / PART_LIKELY), likely);
+    const parts = evenly(left, Math.min(Math.ceil(whole / PART_LIKELY), PARTS_OF_ONE), likely);
     return parts.map((one) => ({ part: one, likely: whole / parts.length }));
 }
 
@@ -543,7 +550,8 @@ export type Read = {
     readonly passage: SourcePassage;
     /** Where the words it rests on stand in its passage's text, in the text's own units; null where they stand nowhere in it. */
     readonly words: Words | null;
-    readonly evidence: { readonly text: string; readonly start: number; readonly end: number } | null;
+    /** Every place where they may: `words`, and the others where what was asked for says them more than once. */
+    readonly places: readonly Words[];
     readonly tags: readonly string[];
     /** The model's attribution as it wrote it, read once the masker answered (subjects.ts, modelAttribution): its subjects retyped then. */
     readonly attribution: unknown;
@@ -591,11 +599,25 @@ function squeezed(text: string): Squeezed {
     return { text: at.map((i) => text[i]).join(''), at };
 }
 
-/** Where words without their white space stand in a text, whatever white space stands between them there, at `from` or past it; null where they do not. */
-function wordsFrom({ text, at }: Squeezed, words: string, from: number): Words | null {
-    const first = at.findIndex((place) => place >= from);
-    const found = first < 0 ? -1 : text.indexOf(words, first);
-    return found < 0 ? null : { start: at[found]!, end: at[found + words.length - 1]! + 1 };
+const IN_A_WORD = /^[\p{L}\p{N}]{2}$/u;
+
+/**
+ * Every place where words without their white space stand in a text, whatever white space stands between them there; where they stand apart from the letters and the
+ * digits beside them, as `Lot 1` does and not in `Lot 12`, those places alone.
+ */
+function placesOf(written: string, { text, at }: Squeezed, words: string): readonly Words[] {
+    const out: Words[] = [];
+    for (let found = words === '' ? -1 : text.indexOf(words); found >= 0; found = text.indexOf(words, found + 1)) out.push({ start: at[found]!, end: at[found + words.length - 1]! + 1 });
+    const apart = out.filter(({ start, end }) => !IN_A_WORD.test(written.slice(Math.max(0, start - 1), start + 1)) && !IN_A_WORD.test(written.slice(end - 1, end + 1)));
+    return apart.length > 0 ? apart : out;
+}
+
+/** A record's evidence: its passage's own text where its words stand, and where that is, in code points; null for words that stand nowhere, or past their bound. */
+function evidenceOf({ passage, words }: Pick<Read, 'passage' | 'words'>): { readonly text: string; readonly start: number; readonly end: number } | null {
+    const text = words === null ? '' : passage.text.slice(words.start, words.end);
+    if (words === null || text === '' || erasableLength(text) > MAX_EVIDENCE) return null;
+    const start = codePoints(passage.text.slice(0, words.start));
+    return { text, start, end: start + codePoints(text) };
 }
 
 // ------------------------------------------------------------------------------------------------------------- after the masker
@@ -843,8 +865,8 @@ export type CallInput = SectionInput & {
     readonly types: readonly CatalogType[];
     readonly project: ProjectRef | null;
     readonly asked?: Asked;
-    /** The time the call may take, in milliseconds; RECORDS_TIMEOUT_MS unless given. */
-    readonly timeoutMs?: number;
+    /** The time the call may take, in milliseconds. */
+    readonly timeoutMs: number;
 };
 
 type Counts = { -readonly [k in keyof RecordCounts]: k extends 'subjects' ? { -readonly [n in keyof AttributionCounts]: number } : number };
@@ -886,7 +908,7 @@ export async function askForRecords(model: GeneratingModel, input: CallInput): P
         const { prompt, breaks } = recordsPrompt(section, input.brief, [...types.values()], input.asked);
         // The schema names every passage of the section, whichever part is asked: the provider reads it before the prompt, whose start the parts share.
         const call: ModelCall = {
-            caller: `${RECORDS_CALLER}${input.documentId}`, purpose: 'extraction', prompt, cacheBreaks: breaks, model: null, temperature: null, timeoutMs: input.timeoutMs ?? RECORDS_TIMEOUT_MS, callerGoesOn: true,
+            caller: `${RECORDS_CALLER}${input.documentId}`, purpose: 'extraction', prompt, cacheBreaks: breaks, model: null, temperature: null, timeoutMs: input.timeoutMs, callerGoesOn: true,
             schema: recordsAnswerSchema([...types.values()], section.map((p) => p.ordinal)), ...(input.project === null ? {} : { project: input.project }),
         };
         const raw = exactNumbers(await model.completeJson(call));
@@ -895,22 +917,25 @@ export async function askForRecords(model: GeneratingModel, input: CallInput): P
 
     // Each record held to its type and to the section, before the masker.
     const read: Read[] = [];
-    // Where a record's words stand: a model gives them as they come, so they are looked for from where the record before it in the passage began, past that one
-    // where it cites the same ones -- a sentence that stands twice states two --, then from the first place the call was asked for, then anywhere.
     const texts = new Map<SourcePassage, Squeezed>();
-    const placeOf = (passage: SourcePassage, evidence: string): Words | null => {
-        const words = squeezed(evidence).text;
-        if (words === '' || !wellFormed(evidence)) return null;
+    /** Where a record's words may stand: wherever what was asked for of its passage says them, or the whole of it where that does not. */
+    const mayStand = (passage: SourcePassage, evidence: unknown): readonly Words[] => {
+        if (typeof evidence !== 'string' || !wellFormed(evidence)) return [];
         const text = texts.get(passage) ?? squeezed(passage.text);
         texts.set(passage, text);
-        const before = read.findLast((r) => r.passage === passage && r.words !== null)?.words;
-        const same = before !== undefined && before !== null && squeezed(passage.text.slice(before.start, before.end)).text === words;
-        const asked = input.asked?.part?.find((stretch) => stretch.passage === passage)?.start ?? 0;
-        for (const from of [...(same ? [before!.start + 1] : []), ...(before ? [before.start] : []), asked, 0]) {
-            const found = wordsFrom(text, words, from);
-            if (found !== null) return found;
-        }
-        return null;
+        const everywhere = placesOf(passage.text, text, squeezed(evidence).text);
+        const asked = everywhere.filter((place) => input.asked?.part?.some((stretch) => stretch.passage === passage && place.start < stretch.end && place.end > stretch.start) ?? true);
+        return asked.length > 0 ? asked : everywhere;
+    };
+    /**
+     * The one of its places that is taken for it: a model gives its records as the text states them, so the first from where the record before it in the passage
+     * stands, past one where a record that states the same stands already -- a sentence that stands twice states two.
+     */
+    const placed = (record: Omit<Read, 'words'>): Read => {
+        const before = read.findLast((one) => one.passage === record.passage && one.words !== null)?.words!.start ?? 0;
+        const free = record.places.filter((place) => !read.some((one) => meets(one, { ...record, words: place }) && alike(one, { ...record, words: place })));
+        const first = (places: readonly Words[]): Words | undefined => places.find(({ start }) => start >= before) ?? places[0];
+        return { ...record, words: first(free) ?? first(record.places) ?? null };
     };
     const records = Array.isArray(answer.records) ? answer.records : [];
     counts.answered = records.length;
@@ -962,21 +987,17 @@ export async function askForRecords(model: GeneratingModel, input: CallInput): P
             if (participants.some((q) => q.tag === tag && q.role === role)) continue;
             participants.push({ tag, role, from: textOf((p as Record<string, unknown>).from, BOUND_TEXT), to: textOf((p as Record<string, unknown>).to, BOUND_TEXT) });
         }
-        // Its evidence the passage's own text where its words stand, its place in code points: null for words that stand nowhere, or past their bound.
-        const words = typeof raw.evidence === 'string' ? placeOf(passage, raw.evidence) : null;
-        const cited = words === null ? '' : passage.text.slice(words.start, words.end);
-        const start = words === null ? 0 : codePoints(passage.text.slice(0, words.start));
-        const evidence = cited === '' || erasableLength(cited) > MAX_EVIDENCE ? null : { text: cited, start, end: start + codePoints(cited) };
-        if (evidence === null && typeof raw.evidence === 'string') counts.evidenceNull += 1;
         const event: Record<string, unknown> = isPlain(raw.event) ? raw.event : {};
         const { wrong, ...mark } = markOf(raw.mark, type);
-        read.push({
-            type, passage, words, tags: participants.map((p) => p.tag), attribution: raw.attribution, evidence, mark,
+        const record = placed({
+            type, passage, places: mayStand(passage, raw.evidence), tags: participants.map((p) => p.tag), attribution: raw.attribution, mark,
             generated: {
                 statement, fields, participants: participants.map(({ role, from, to }) => ({ role, from, to })),
                 event: { from: textOf(event.from, BOUND_TEXT), to: textOf(event.to, BOUND_TEXT), label: textOf(event.label, MAX_ROLE) }, wrong,
             },
         });
+        if (typeof raw.evidence === 'string' && evidenceOf(record) === null) counts.evidenceNull += 1;
+        read.push(record);
     }
 
     return { read, passages: Array.isArray(answer.passages) ? answer.passages : [], counts, typed };
@@ -985,46 +1006,69 @@ export async function askForRecords(model: GeneratingModel, input: CallInput): P
 // ------------------------------------------------------------------------------------------------------------- a section's answers together
 
 /** What a record states, by name: what it asserts, its fields, its event's bounds and the identities that take part in it, white space aside. */
-const statedBy = ({ mark, tags, generated: { fields, event } }: Read): ReadonlyMap<string, string> => new Map([
+const statedBy = ({ mark, tags, generated: { fields, event } }: Omit<Read, 'words'>): ReadonlyMap<string, string> => new Map([
     ...Object.entries(fields).map(([name, value]) => [`field ${name}`, squeezed(JSON.stringify(Array.isArray(value) ? [...value].sort(byCodePoint) : value)).text] as const),
     ...Object.entries({ from: event.from, to: event.to }).flatMap(([name, bound]) => (bound === null ? [] : [[`event ${name}`, bound] as const])),
     ...tags.map((tag) => [`who ${tag}`, ''] as const),
     ['asserts', mark.asserts],
 ]);
 
+/** Whether the words of two records meet in one passage, or may, either's standing nowhere in it. */
+const meets = (one: Read, other: Read): boolean => one.passage.ordinal === other.passage.ordinal
+    && (one.words === null || other.words === null || (one.words.start < other.words.end && other.words.start < one.words.end));
+
+const sameStatement = (one: Read, other: Read): boolean => squeezed(one.generated.statement).text === squeezed(other.generated.statement).text;
+
+/** Whether a record states all that another of its type does; beside its mark, which every record has, it states something, or is told by its statement alone. */
+function states(one: Read, other: Read): boolean {
+    const [all, some] = [statedBy(one), statedBy(other)];
+    return one.type === other.type && [...some].every(([name, value]) => all.get(name) === value) && (some.size > 1 || sameStatement(one, other));
+}
+
+/** Whether two records state the same, each in its own statement. */
+const alike = (one: Read, other: Read): boolean => states(one, other) && states(other, one);
+
 /**
- * Of two records of one type whose words meet in one passage, the one that states all that the other does: one fact given twice. Of words found nowhere the place is
- * not known: only records that state the same are one, the one whose words are found where either's are. Null for two facts.
+ * Of two records that tell one fact, the one that states more: they make the same statement of words that meet, and one states all that the other does. Another
+ * statement of the same words may be another fact, which the fields of its type do not hold. Of words found nowhere the place is not known, and two that state the
+ * same are one, the one whose words are found where either's are. Null for two facts.
  */
 function fuller(one: Read, other: Read): Read | null {
-    if (one.type !== other.type || one.passage.ordinal !== other.passage.ordinal) return null;
-    const [a, b] = [statedBy(one), statedBy(other)];
-    // Beside its mark, which every record has, a record states something, or is told by its statement alone.
-    const told = one.generated.statement === other.generated.statement;
-    const within = (x: typeof a, y: typeof a): boolean => [...x].every(([name, value]) => y.get(name) === value) && (x.size > 1 || told);
-    const placed = one.words !== null && other.words !== null;
-    if (placed ? one.words!.start >= other.words!.end || other.words!.start >= one.words!.end : a.size !== b.size) return null;
-    return within(b, a) && (one.words !== null || other.words === null) ? one : within(a, b) ? other : null;
+    if (!meets(one, other)) return null;
+    if (one.words === null || other.words === null) return !alike(one, other) ? null : one.words === null ? other : one;
+    return !sameStatement(one, other) ? null : states(one, other) ? one : states(other, one) ? other : null;
 }
 
 const entriesIn = (value: unknown): readonly unknown[] => (Array.isArray(value) ? value : []);
 
 /**
  * Another answer of a section with those it had: every record of both, in the text's order, one that both give once -- the one that states more, or the first,
- * whose values are whoever's either says --, and counted once; and all that either says of its passages.
+ * whose values are whoever's either says --, and counted once; and all that either says of its passages. And whether it `brought` anything: a record that none before it
+ * on those words was alike to.
  */
-export function gather(held: Answered | null, answer: Answered): Answered {
-    if (held === null) return answer;
+export function gather(held: Answered | null, answer: Answered): { readonly answered: Answered; readonly brought: boolean } {
+    if (held === null) return { answered: answer, brought: answer.read.length > 0 };
     const read = [...held.read];
     const again: Read[] = [];
+    let brought = false;
     for (const record of answer.read) {
-        const at = held.read.findIndex((_, k) => fuller(read[k]!, record) !== null);
-        if (at < 0) read.push(record);
-        else {
+        // Of words that the passage says more than once, the first place where none states the same: a sentence that stands twice states two, and a third is one again.
+        // Where its like make each a statement of their own, as of the lots of a tender, the same statement is the same one's.
+        const may = record.places.length < 2 ? [record] : [record.words, ...record.places].map((words): Read => ({ ...record, words }));
+        const like = may.length < 2 ? [] : [...held.read, ...answer.read].filter((one) => may.some((here) => meets(one, here)) && alike(one, record));
+        const own = like.some((one) => !sameStatement(one, record)) && held.read.some((one) => like.includes(one) && sameStatement(one, record));
+        const free = own ? undefined : may.find((here) => !read.some((one) => fuller(one, here) !== null || (meets(one, here) && alike(one, here))));
+        const twinOf = (one: Read): Read | null => may.map((here) => fuller(one, here)).find((twin) => twin !== null) ?? null;
+        const at = free !== undefined ? -1 : held.read.findIndex((_, k) => twinOf(read[k]!) !== null);
+        if (at < 0) {
+            brought ||= free !== undefined;
+            read.push(free ?? record);
+        } else {
             again.push(record);
-            read[at] = { ...fuller(read[at]!, record)!, attribution: [...entriesIn(read[at]!.attribution), ...entriesIn(record.attribution)] };
+            read[at] = { ...twinOf(read[at]!)!, attribution: [...entriesIn(read[at]!.attribution), ...entriesIn(record.attribution)] };
         }
     }
+    // In the text's order, one whose words stand nowhere after the others of its passage.
     const place = ({ passage, words }: Read): readonly [number, number] => [passage.ordinal, words?.start ?? passage.text.length];
     read.sort((a, b) => place(a)[0] - place(b)[0] || place(a)[1] - place(b)[1]);
     const typed = new Map(held.typed);
@@ -1033,15 +1077,17 @@ export function gather(held: Answered | null, answer: Answered): Answered {
     const sum = (why: Exclude<keyof RecordCounts, 'subjects'>): number => held.counts[why] + answer.counts[why];
     const names = Object.keys(held.counts).filter((why): why is Exclude<keyof RecordCounts, 'subjects'> => why !== 'subjects');
     return {
-        read, passages: [...held.passages, ...answer.passages], typed,
-        counts: { ...held.counts, ...Object.fromEntries(names.map((why) => [why, sum(why)])), answered: sum('answered') - again.length },
+        answered: {
+            read, passages: [...held.passages, ...answer.passages], typed,
+            counts: { ...held.counts, ...Object.fromEntries(names.map((why) => [why, sum(why)])), answered: sum('answered') - again.length },
+        }, brought,
     };
 }
 
-/** The statements of the records a section's answers gave that rest on a part of it, or on words found nowhere in a passage it holds: what its next call is told of (Asked, `written`). */
+/** The statements of the records a section's answers gave that a part of it may have given: whose words it says, or stand nowhere in a passage of it. What its next call is told of (Asked, `written`). */
 export const writtenOf = (held: Answered | null, part: Part): string[] =>
-    (held?.read ?? []).filter((record) => part.some((stretch) => restsOn(record, stretch) || (record.words === null && record.passage.ordinal === stretch.passage.ordinal)))
-        .map(({ generated }) => generated.statement);
+    (held?.read ?? []).filter((record) => part.some((stretch) => record.passage.ordinal === stretch.passage.ordinal
+        && (record.words === null || record.places.some(({ start, end }) => start < stretch.end && end > stretch.start)))).map(({ generated }) => generated.statement);
 
 /**
  * The records of a section's answers together (gather): their generated texts masked in derived writes within the masker's bounds and of
@@ -1127,7 +1173,8 @@ export async function maskRecords(maskDerived: MaskDerived, input: SectionInput,
             m.statement, ...Object.values(fields).flatMap(textsIn), ...Object.values(markFields ?? {}).filter((v): v is string => v !== null), ...participants.map((p) => p.role),
             ...(eventPeriod === null ? [] : [eventPeriod.label]), ...participants.flatMap((p) => (p.rolePeriod === null ? [] : [p.rolePeriod.label])),
         ];
-        const found = handlesOf([...stored, ...(r.evidence === null ? [] : [r.evidence.text])]);
+        const evidence = evidenceOf(r);
+        const found = handlesOf([...stored, ...(evidence === null ? [] : [evidence.text])]);
         // Its Tier 3 values, each of its derived write's namespace or of a write the core sent as its source, by the namespace the core
         // registered, never one the record or the job declares, which would let a value of another version or another document pass:
         // one of any other namespace refuses the record, which is never cut.
@@ -1149,11 +1196,11 @@ export async function maskRecords(maskDerived: MaskDerived, input: SectionInput,
         }
         add(counts.subjects, attributed.counts);
         const own = keysOfStored(m, results, stored);
-        const copied = r.evidence === null ? [] : [r.passage];
+        const copied = evidence === null ? [] : [r.passage];
         rows.push({
             memoryType: type.typeName, typeVersion: type.version, documentId: input.documentId, passageOrdinal: r.passage.ordinal,
-            statement: m.statement, fields, evidence: r.evidence === null ? null : r.evidence.text,
-            evidenceSpan: r.evidence === null ? null : { start: r.evidence.start, end: r.evidence.end }, eventPeriod, unitKey,
+            statement: m.statement, fields, evidence: evidence === null ? null : evidence.text,
+            evidenceSpan: evidence === null ? null : { start: evidence.start, end: evidence.end }, eventPeriod, unitKey,
             valueSubjects: attributed.valueSubjects, tags, tier3Ns: write.namespace,
             erasureKeys: unionOf([own.erasureKeys, ...copied.map((p) => p.erasureKeys)]), pieceKeys: unionOf([own.pieceKeys, ...copied.map((p) => p.pieceKeys)]),
             vectorText: recordVectorText(m.statement, fields),
@@ -1189,11 +1236,12 @@ export async function maskRecords(maskDerived: MaskDerived, input: SectionInput,
 
 /**
  * Whose each value of a passage is, off all that the readings of its section said of it, together: the persons any of them gave it to, nobody's only where none
- * gives it to one, and one that none says as the passage's persons alone give it; a page's own marks among them.
+ * gives it to one and the section was read `whole`, since what no call read may say whose it is; and one that none says as the passage's persons alone give it; a
+ * page's own marks among them.
  */
-export function subjectsOf(passage: SourcePassage, heard: readonly PassageSaid[]): ValueSubjects {
+export function subjectsOf(passage: SourcePassage, heard: readonly PassageSaid[], whole: boolean): ValueSubjects {
     const model = new Map<string, Said>();
-    for (const { said } of heard) for (const [value, subjects] of said) model.set(value, saidTogether(model.get(value), subjects));
+    for (const { said } of heard) for (const [value, subjects] of said) if (whole || subjects !== 'nobody') model.set(value, saidTogether(model.get(value), subjects));
     const { valueSubjects, pastTheBound } = attribute({
         values: handlesOf([passage.text]).tier3.map((t) => t.tag), persons: passage.tags.filter(isPersonTag), model, personal: new Set(heard.flatMap(({ personal }) => [...personal])),
     });
