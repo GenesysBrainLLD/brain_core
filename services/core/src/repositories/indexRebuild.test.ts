@@ -1,6 +1,7 @@
 // An index of core rebuilt over the rows that are there (indexRebuild.ts), on a database made from the delivered DDL: the same index, valid and
 // by its name, its constraint its own; begun only once the transactions that hold its table or a snapshot have ended, put off past their wait,
-// and never beside what a rebuild cut short left. And what Postgres makes of a write meanwhile: two writes of one operation at once, the second
+// and once what a rebuild cut short left on its table is gone, by the function that drops that and no other index (services/core/db/index_leftover.sql),
+// waiting no more than a moment for whoever is at the table. And what Postgres makes of a write meanwhile: two writes of one operation at once, the second
 // past the check of its ON CONFLICT when the first is written, end in a unique violation of the index the rebuild is making, which the
 // product's client meets by sending the write again, and a transaction of it by being tried again: one row, each write answered. Needs a server.
 
@@ -15,7 +16,7 @@ import { writeConversation } from './conversations.ts';
 import { rebuildIndex } from './indexRebuild.ts';
 import { inTransaction, postgresError } from './postgresError.ts';
 import { sessionProof } from './testing/classesWorld.ts';
-import { held } from './testing/held.ts';
+import { answersHeld, held, soon } from './testing/held.ts';
 import { createScratchDatabase, maintenanceUrl, twinOf, type ScratchDatabase } from './testing/scratchDatabase.ts';
 import { AT, lockWaits, stageWorld, WAITS, watched, type StageWorld } from './testing/stageWorld.ts';
 
@@ -63,13 +64,73 @@ test('an index is rebuilt as it was, another file under its name, its constraint
     assert.equal(await rebuildIndex(s.db, 'no_index_of_core'), 'gone');
 });
 
-// @lesson -- red with an index taken for what a rebuild left beside another by its name alone (indexRebuild.ts, isLeftover): no start drops a valid one, so that the one it is named
-// after was never rebuilt.
-test('a valid index named as a rebuild names what it leaves holds no rebuild of the one it is named after', WAITS, async (t) => {
+/** What the function that drops a rebuild's leftover came to for `name`, as the product asks it. */
+const dropped = async (name: string) => (await s.sql<Array<{ dropped: boolean }>>`SELECT core.index_leftover_dropped(${name}::text) AS dropped`)[0]!.dropped;
+
+/** An index under `name` on core's table `table`, as a rebuild cut short leaves it: invalid, and still written or not, still there for its readers or not. */
+async function invalid(name: string, table = 'conversations', { ready = true, live = true } = {}): Promise<void> {
+    await s.sql.unsafe(`CREATE INDEX "${name}" ON core.${table} (project_id)`);
+    await s.sql.unsafe(`UPDATE pg_catalog.pg_index SET indisvalid = false, indisready = ${ready}, indislive = ${live} WHERE indexrelid = 'core."${name}"'::pg_catalog.regclass`);
+}
+
+// @lesson -- red with an index dropped that no rebuild left (index_leftover.sql): a valid one, whatever its name; one somebody is still making, or left half made, under a name of its own;
+// another schema's; or a table. And red with a rebuild that waits for one of those, or takes it for a leftover (indexRebuild.ts, isLeftover).
+test('no index but what a rebuild cut short left is dropped: not a valid one named so, nor an invalid one of another name, nor another schema\'s, nor one that is not there; none holds a rebuild', WAITS, async (t) => {
     await s.sql.unsafe(`CREATE INDEX ${RULE}_ccnew ON core.conversations (conversation_id)`);
-    t.after(() => s.sql.unsafe(`DROP INDEX core.${RULE}_ccnew`));
+    await invalid(`${RULE}_other`);
+    await invalid(`${RULE}_ccnewer`);
+    await s.sql.unsafe('CREATE TABLE public.lesson_of_theirs (id int); CREATE INDEX lesson_of_theirs_ccnew ON public.lesson_of_theirs (id)');
+    await s.sql.unsafe("UPDATE pg_catalog.pg_index SET indisvalid = false WHERE indexrelid = 'public.lesson_of_theirs_ccnew'::pg_catalog.regclass");
+    await s.sql.unsafe('CREATE TABLE core.lesson_table_ccnew (id int)');
+    t.after(() => s.sql.unsafe(`DROP INDEX core.${RULE}_ccnew, core.${RULE}_other, core.${RULE}_ccnewer; DROP TABLE public.lesson_of_theirs, core.lesson_table_ccnew`));
+    const names = [`${RULE}_ccnew`, `${RULE}_other`, `${RULE}_ccnewer`, 'lesson_of_theirs_ccnew', 'lesson_table_ccnew', RULE, 'not_there_ccnew', ''];
+    for (const name of names) assert.equal(await dropped(name), false, name);
     assert.equal(await rebuildIndex(s.db, RULE), 'rebuilt');
-    assert.deepEqual((await beside()).map((one) => [one.name, one.valid]), [[RULE, true], [`${RULE}_ccnew`, true]]);
+    const there = (await s.sql<Array<{ name: string }>>`SELECT relname AS name FROM pg_catalog.pg_class WHERE relname = ANY (${names}::text[]) ORDER BY 1`).map(({ name }) => name);
+    assert.deepEqual(there, names.filter((name) => name !== '' && name !== 'not_there_ccnew').sort(), 'each still there');
+    assert.deepEqual((await beside()).find(({ name }) => name === `${RULE}_ccnew`)?.valid, true);
+});
+
+// @lesson -- red with what a rebuild cut short left kept until somebody takes it away (indexRebuild.ts, rebuildIndex, leftoversDropped): every write kept it up, it held what the rebuild was to
+// take, and no index of its table was rebuilt again; red with one of its states not taken for a leftover.
+test('what rebuilds cut short left on a table, at whichever of their steps, goes as an index of that table is rebuilt next, the same or another', WAITS, async (t) => {
+    // One cut where it waits for an older snapshot, its new index built; and its other states, as Postgres names and marks them.
+    const older = await snapshotHeld(t);
+    const session = await s.sql.reserve();
+    await session`SET lock_timeout = '100ms'`;
+    const cut = await session.unsafe(`REINDEX INDEX CONCURRENTLY core.${RULE}`).then(() => 'rebuilt', (error: unknown) => postgresError(error)?.code);
+    await session`RESET lock_timeout`;
+    session.release();
+    await older();
+    assert.deepEqual([cut, (await beside()).map((one) => [one.name, one.valid])], ['55P03', [[RULE, true], [`${RULE}_ccnew`, false]]], 'the control: cut, and its new index left');
+    await invalid(`${RULE}_ccnew1`, 'conversations', { ready: false });
+    await invalid(`${RULE}_ccold`);
+    await invalid(`${RULE}_ccold1`, 'conversations', { ready: false, live: false });
+    await invalid('users_pk_ccnew_of_no_table_here_ccnew', 'apps');
+    assert.equal(await rebuildIndex(s.db, 'conversations_owner_idx'), 'rebuilt');
+    assert.deepEqual((await beside()).map((one) => one.name), [RULE], 'all four gone with another index of the table');
+    assert.equal(await dropped('users_pk_ccnew_of_no_table_here_ccnew'), true, 'the control: one of another table is there still, and its own rebuild\'s to take');
+});
+
+// @lesson -- red with the drop of a leftover waiting for whoever is at its table without bound, or longer than a moment (index_leftover.sql, lock_timeout): a statement that came meanwhile waited
+// behind it; red with its refusal thrown, or taken for done (indexRebuild.ts, leftoversDropped): the next rebuild made one more beside it; and red with one dropped while its rebuild runs.
+test('a leftover whose table is not still is kept, the rebuild not begun, and whoever comes meanwhile waits a moment at the most; one whose rebuild still runs is not dropped', WAITS, async (t) => {
+    await invalid(`${RULE}_ccnew`);
+    let letGo!: () => Promise<void>;
+    const client = watched(answersHeld(s.db, 'AS "others"', async () => { letGo = await held(t, s.sql, (q) => q`UPDATE core.conversations SET private = private WHERE false`); }));
+    const rebuilding = rebuildIndex(client.db, RULE);
+    await lockWaits(t, s, 1, 'the drop, on a write', rebuilding);
+    const begun = performance.now();
+    await s.sql`UPDATE core.conversations SET private = private WHERE false`;
+    assert.ok(performance.now() - begun < 900, `another write, behind the drop: ${Math.round(performance.now() - begun)} ms`);
+    assert.deepEqual([await rebuilding, client.sent.includes('REINDEX'), (await beside()).map((one) => one.name)], ['leftover_held', false, [RULE, `${RULE}_ccnew`]]);
+    await letGo();
+    // A rebuild still at work holds its table as this does: nothing is waited for, and nothing dropped.
+    const running = await held(t, s.sql, (q) => q`LOCK TABLE core.conversations IN SHARE UPDATE EXCLUSIVE MODE`);
+    assert.equal(await soon(dropped(`${RULE}_ccnew`)), false);
+    await running();
+    assert.equal(await rebuildIndex(s.db, RULE), 'rebuilt');
+    assert.deepEqual((await beside()).map((one) => one.name), [RULE]);
 });
 
 // @lesson -- red with a vacuum of the table waited for as a transaction that holds it, or as another rebuild of it (indexRebuild.ts, NO_VACUUM): one the server began by itself gives
