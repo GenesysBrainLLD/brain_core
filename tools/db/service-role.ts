@@ -426,10 +426,10 @@ async function leftBeside(session: Session, index: string): Promise<boolean> {
 
 /**
  * Whether the role may cut short a session of its own that holds core's table `table` as a vacuum does, for a Space's making that waits for it, and then takes the upkeep's turn there behind
- * that making, which looks that nobody else is at its tables.
+ * that making, which waits for a search that it finds at its tables to end.
  */
 async function sharedWithAMaking(db: Database, session: Session, table: string): Promise<boolean> {
-    const [holder, waiter] = [session(), session()];
+    const [holder, waiter, searcher] = [session(), session(), session()];
     const until = async (seen: () => Promise<boolean>): Promise<boolean> => {
         for (let looks = 0; looks < 500; looks += 1) {
             if (await seen()) return true;
@@ -446,9 +446,17 @@ async function sharedWithAMaking(db: Database, session: Session, table: string):
             await tx.execute(sql`LOCK TABLE core.${sql.identifier(table)} IN SHARE UPDATE EXCLUSIVE MODE`);
             making = waiter.db.transaction(async (other) => {
                 await heldForSpace(other, () => 20_000);
-                const alone = await othersGone(other, () => 20_000, 0);
+                let alone = Promise.resolve(false);
+                const found = await searcher.db.transaction(async (search) => {
+                    await search.execute(sql`SELECT 1 FROM core.passage_lexicon LIMIT 1`);
+                    return new Promise<boolean>((ends) => {
+                        alone = othersGone(other, () => { ends(true); return 20_000; }, 0);
+                        alone.then(() => { ends(false); }, () => { ends(false); });
+                    });
+                });
+                const gone = await alone;
                 await over;
-                return alone;
+                return found && gone;
             });
             return until(() => vacuumWaitedFor(db, pid, table, true));
         });
@@ -459,7 +467,7 @@ async function sharedWithAMaking(db: Database, session: Session, table: string):
         return cut && behind && await making;
     } finally {
         made();
-        await Promise.all([holder.close(), waiter.close()]);
+        await Promise.all([holder.close(), waiter.close(), searcher.close()]);
     }
 }
 
