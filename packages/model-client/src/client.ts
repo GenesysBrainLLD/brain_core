@@ -7,7 +7,7 @@
 
 import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 import {
-    identifierOf, isFinalReplay, ModelCallFailure, ModelCallRefused, ModelCallRetryable, ModelCallTimedOut, failureOfAnswer, minuteWhole, systemCodeOf, takenBefore, wasCut,
+    identifierOf, isFinalReplay, ModelCallFailure, ModelCallRefused, ModelCallRetryable, ModelCallTimedOut, failureOfAnswer, largerThanItsMinute, systemCodeOf, takenBefore, wasCut,
 } from './outcomes.ts';
 import { retryAfterMs, waitBeforeRetry } from './retry.ts';
 import { KEY_RUN, holdsRun, type ApiKey, type ChatSettings, type HeaderNames } from './settings.ts';
@@ -465,7 +465,7 @@ export class ModelClient {
             const ok = response.status >= 200 && response.status < 300;
             // A success that carries an error object is no success, and is read as its error says; an error past the bound is
             // read by its status alone.
-            if (!ok || error !== null) return failureOfAnswer(response.status, error, this.#waitOf(response.headers, withheld), model, withheld, minuteWhole(response.headers));
+            if (!ok || error !== null) return failureOfAnswer(response.status, error, this.#waitOf(response.headers, withheld), model, withheld, largerThanItsMinute(response.headers, payload.length));
             if (answer === null) return new ModelCallRetryable({ status: response.status }, { cause: new Error(text === null ? 'an answer past its bound' : 'an answer that could not be read') });
             return { body: answer, status: response.status };
         } catch (error) {

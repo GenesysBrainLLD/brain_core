@@ -158,9 +158,11 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   return. A `500` or a dropped connection, which may be the text's own doing, is waited for from half a day to a day. A write whose first
   stage fails meanwhile is still sent again.
 - **A document whose request no minute of the model account can hold is not waited for a week.** An account, or a gateway, that grants fewer
-  tokens a minute than one request takes refuses it each time, with the `429` of any other, and the document stayed `queued`, with no brief or
-  no records. Where the provider's answer says that the whole of the minute was left, by the headers that OpenAI documents, the stage now
-  ends `failed` within some thirty hours, with `rate_limit_exceeded`. A document that waits its turn on a small account waits on, as before.
+  tokens a minute than one request takes refuses it each time, with the `429` of any other, and the document stayed `queued`, with no brief
+  or no records. Where the provider's answer says that the whole of the minute was left, by the headers that OpenAI documents, and names no
+  time after which to ask again, and the request is larger than that minute by its own length, the stage now ends `failed` within some
+  thirty hours, with `rate_limit_exceeded`. A document that waits its turn on a small account, or for the end of a day's limit, waits on, as
+  before.
 - **A version that is closed takes no record of a document that was being read as it closed.** `closeType` said so, and the records of a
   document whose types had been chosen before were written all the same. They are left out now, or, where the type has a later version open,
   read under that one.
