@@ -295,9 +295,9 @@ the requests or the tokens of a minute may refuse some, a `429`: each is asked a
 doubles up to 30 seconds, for as long as those minutes last, and the records of the others are written whatever becomes of it. An account
 of ten requests a minute reads such a document in some four minutes, and one of four in seven; with three or fewer some parts are left
 unread, which the records tool says. And an account, or a gateway with a limit of its own, that grants some fifteen thousand tokens a minute
-or fewer never takes the largest of these requests ([Limits](../docs/guide/limits.md#writes)). An import meets the tokens of a minute first: on an account of a million, with a model that writes 90
-tokens a second, twenty documents of eight sections are written in some three minutes where each section states ten facts, in seven and a
-half where it states thirty, and in ten where it states fifty.
+or fewer never takes the largest of these requests ([Limits](../docs/guide/limits.md#writes)). An import meets the tokens of a minute first:
+on an account of a million, with a model that writes 90 tokens a second, twenty documents of eight sections are written in some three
+minutes where each section states ten facts, in seven and a half where it states thirty, and in ten where it states fifty.
 
 **An empty database.** An installation starts from an empty database: no row of a development database is carried into it. From then
 on, the schema's step evolves the schema of its database at each upgrade, its rows kept (section 6).

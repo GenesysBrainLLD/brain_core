@@ -1,9 +1,9 @@
 # Agents working together
 
-This page first follows two agents that hand a ticket to each other, step by step. Then it covers what lets agents work on one memory:
-the types they share, and who fills each; the typed writes that put records of those types into it; the feed that tells each agent what
-changed; and what an agent's text does to what the chat's model remembers. An agent is an app of the project calling with its keys ([Projects, Spaces and
-keys](spaces-and-keys.md)).
+This page first follows two agents that hand a ticket to each other, step by step. Then it covers what lets agents work on one memory: the
+types they share, and who fills each; the typed writes that put records of those types into it; the feed that tells each agent what
+changed; and what an agent's text does to what the chat's model remembers. An agent is an app of the project calling with its keys
+([Projects, Spaces and keys](spaces-and-keys.md)).
 
 ## Two agents and one ticket, step by step
 

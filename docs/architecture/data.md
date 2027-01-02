@@ -777,11 +777,11 @@ The registry's writes refuse with `raise_gb`:
 
 A project's catalogue of types is `core.record_types`, a row a version: its primary key is `(project_id, type_name, version)`, its id
 `type_id` (`typ_` and 24 lowercase hex, unique with the version by `record_types_id_uq`), its origin `standard`, `auto` or `declared`, its
-state `open` or `closed`, and whether typed writes alone fill its type, `typed_writes_only`. A type's contract -- its fields, its unit's key, its subject, its succession, its personal values, its period --
-is held by `record_types_contract_chk`, which calls `core.type_contract_ok`, the rendering of `services/core/src/catalog/contractRule.ts`;
-the schema step holds a proposed type to the same rule (`contractFault.ts`), and `contractRule.test.ts` and gate 13's `type-contract.sql` hold
-both to `contract-vectors.json`. The base vocabulary is ten types aligned to schema.org (`services/core/src/catalog/base-vocabulary.json`),
-which a project's catalogue starts from.
+state `open` or `closed`, and whether typed writes alone fill its type, `typed_writes_only`. A type's contract -- its fields, its unit's
+key, its subject, its succession, its personal values, its period -- is held by `record_types_contract_chk`, which calls
+`core.type_contract_ok`, the rendering of `services/core/src/catalog/contractRule.ts`; the schema step holds a proposed type to the same
+rule (`contractFault.ts`), and `contractRule.test.ts` and gate 13's `type-contract.sql` hold both to `contract-vectors.json`. The base
+vocabulary is ten types aligned to schema.org (`services/core/src/catalog/base-vocabulary.json`), which a project's catalogue starts from.
 
 | Origin | Written by | Its id |
 | --- | --- | --- |
