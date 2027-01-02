@@ -72,8 +72,30 @@ test('the tables a Space\'s making holds first are those that its commit locks a
     assert.ok(locked.length > 1, 'the control: more than one');
 });
 
-/** The vacuum of core's table `table`, as a runner serves one it has claimed. */
-const vacuumOf = (table: string) => runUpkeep(s.db, { kind: 'table', target: table, at: Date.now(), asked: 1, horizon: '1', attempts: 1, leaseId: hex(8) });
+// @lesson -- red with a Space's commit left to lock its tables by itself (creations.ts, writeSpace), which takes the partitioned ones first, and with the two locked in another order
+// (spaceReservation.ts, lockedForPartitions): a making that waited for a stage held what the stage was to ask for next, a deadlock, and every search and every other write waited behind them.
+test('a making that waits for a document\'s stage holds nothing that the stage has yet to ask for, be it the first or the last', WAITS, async (t) => {
+    const w = await stageWorld(s);
+    for (const [at, ...next] of [['passages', 'passage_lexicon'], ['memories', 'record_vectors', 'passages', 'passage_lexicon']]) {
+        const stage = await s.sql.reserve();
+        try {
+            const takes = (table: string, orNot = '') => stage.unsafe(`LOCK TABLE ONLY core.${table} IN ROW EXCLUSIVE MODE ${orNot}`).then(() => 'let in', (error: unknown) => failureCode(error));
+            await stage`BEGIN`;
+            await takes(at!);
+            const [made] = await making(w);
+            await lockWaits(t, s, 1, `the making, on the stage at ${at}`, made!);
+            for (const table of next) assert.equal(await takes(table, 'NOWAIT'), 'let in', `${table}, after ${at}`);
+            await stage`COMMIT`;
+            assert.equal(await made, 'created');
+        } finally {
+            await stage`ROLLBACK`;
+            stage.release();
+        }
+    }
+});
+
+/** The vacuum of core's table `table`, as a runner whose own connection is `db` serves one it has claimed. */
+const vacuumOf = (table: string, db: Database = s.db) => runUpkeep(db, { kind: 'table', target: table, at: Date.now(), asked: 1, horizon: '1', attempts: 1, leaseId: hex(8) });
 
 // @lesson -- red with an upkeep that goes for its table without passing by the first of those a making holds (upkeep.ts, runUpkeep; spaceReservation.ts, afterSpaces): a making that had
 // waited for one target met the next on the second table, and waited for both; and red with a target on any other table held up by a making.
@@ -96,8 +118,8 @@ test('a making that waits for what the upkeep is at goes before the next it woul
 });
 
 // @lesson -- red with an upkeep that takes its turn behind the makings once (spaceReservation.ts, afterSpaces): a process puts its makings in line two at a time (creations.ts, placeInLine), and
-// of eight asked for at once each pair waited for one target more than the pair before it; red with one of them in line alone; and red with a place in line kept until its making has ended,
-// not until it is let in.
+// of eight asked for at once each pair waited for one target more than the pair before it; red with one of them in line alone; red with a place in line kept until its making has ended,
+// not until it is let in; and red with the time they have to go first counted from before its first turn (SPACES_FIRST_MS), which what they wait for may outlast.
 test('as many Spaces as are asked for at once while the upkeep is at a table of theirs are made before its next target, two of their process in line behind the one being made', WAITS, async (t) => {
     const w = await stageWorld(s);
     const letGo = await upkeepAt(t, 'memories');
@@ -111,22 +133,30 @@ test('as many Spaces as are asked for at once while the upkeep is at a table of 
     await lockWaits(t, s, 2, 'the first two, on the upkeep', made[0]!);
     const following = vacuumOf('passages').then((run) => order.push(run));
     await lockWaits(t, s, 3, 'the upkeep of passages, on the makings', following);
+    await new Promise((resolve) => { setTimeout(resolve, 2_100); });
     await letGo();
     await Promise.all([...made, following]);
     assert.deepEqual([behindTheFirst, order], ['two and the upkeep', [...Array.from({ length: 8 }, () => 'created'), 'served']]);
 });
 
-// @lesson -- red with a making that leaves the line where its commit is refused (creations.ts, makeSpace, its pause after its end and not before its next try; spaceReservation.ts, LINE_LOOK_MS): the
-// upkeep's next target began there, and the making, which had waited for one, waited for another.
-test('a making whose commit is refused, somebody at its table for longer than it waits there, is made before the upkeep\'s next target all the same', WAITS, async (t) => {
+// @lesson -- red with a making that leaves the line where somebody is at its table for longer than it waits there (creations.ts, makeSpace, its pause after its end and not before its next try):
+// the upkeep's next target began there, and the making, which had waited for one, waited for another.
+test('a making refused its table, somebody writing there for longer than it waits, is made before the upkeep\'s next target all the same', WAITS, async (t) => {
     const w = await stageWorld(s);
     const letGo = await upkeepAt(t, 'memories');
     const written = await held(t, s.sql, (q) => q`LOCK TABLE core.passages IN ROW EXCLUSIVE MODE`);
     const order: string[] = [];
     let tries = 0;
+    // The upkeep looks at the line again, its turn over, once the making has asked again: that it looks no sooner is a margin of time (spaceReservation.ts, LINE_LOOK_MS).
+    const looksLater = new Proxy(s.db, {
+        get: (target, key) => (key !== 'transaction' ? Reflect.get(target, key) : async (work: Parameters<Database['transaction']>[0]) => {
+            await target.transaction(work);
+            while (order.length === 0 && tries < 2) await new Promise((resolve) => { setTimeout(resolve, 5); });
+        }),
+    });
     const made = (await making(w, answersHeldWithin(s.db, 'INSERT INTO core.clusters', async () => { tries += 1; })))[0]!.then((kind) => order.push(kind));
     await lockWaits(t, s, 1, 'the making, on the upkeep', made);
-    const following = vacuumOf('memories').then((run) => order.push(run));
+    const following = vacuumOf('memories', looksLater).then((run) => order.push(run));
     await lockWaits(t, s, 2, 'the upkeep\'s next target, on the making', following);
     await letGo();
     while (tries < 2) {

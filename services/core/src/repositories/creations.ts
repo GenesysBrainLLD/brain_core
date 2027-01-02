@@ -21,7 +21,7 @@ import { insertEpochWrap, insertRootWrap } from './enclaveWraps.ts';
 import { errorChain, failureCode, triedAgain } from './postgresError.ts';
 import { type MaskingProfile } from '../../../../packages/masker-wire/src/index.ts';
 import { profileOf } from './maskingProfile.ts';
-import { heldForSpace } from './spaceReservation.ts';
+import { heldForSpace, lockedForPartitions } from './spaceReservation.ts';
 
 /** A creation's statement failed, reduced to a code: the first a cause under the failure carries, else none. */
 export class CreationFailure extends Error {
@@ -97,7 +97,7 @@ export type SpaceMade = {
 const LOCK_REFUSED = '55P03';
 
 /**
- * How long a Space's making waits at its commit for a transaction that holds a table it locks there, everyone who comes after waiting behind it: longer than a search or a stage holds one.
+ * How long a Space's making, its Space written, waits for a transaction that holds a table it is to lock, everyone who comes after waiting behind it: longer than a search or a stage holds one.
  */
 const LOCK_WAIT_MS = 2_000;
 
@@ -166,7 +166,7 @@ export async function makeSpace(db: Database, made: SpaceMade, subject: string, 
 /**
  * The Space `spaceId` of the project `projectId`, made by the administrator of the live project the session `proof` names, with its
  * first epoch key `epochKey`, epoch 0 -- in the transaction `tx`, which the caller opens and commits. The key's wrap is written only
- * once the Space is. A lock that its commit waits for past LOCK_WAIT_MS refuses it.
+ * once the Space is, and last it locks the tables that its commit is to. A lock that it or its commit waits for past LOCK_WAIT_MS refuses it.
  */
 export async function writeSpace(tx: Transaction, input: SpaceMade): Promise<Written> {
     const admin = administratorOf(tx, input.proof, input.projectId);
@@ -184,6 +184,7 @@ SELECT EXISTS (SELECT 1 FROM admin) AS admitted, (SELECT made.cluster_id FROM ma
     const written = writtenOf(row);
     if (written.kind === 'created') {
         await insertEpochWrap(tx, { projectId: input.projectId, clusterId: input.spaceId, epoch: 0, keyId: input.epochKey.keyId, ciphertext: input.epochKey.ciphertext });
+        await lockedForPartitions(tx);
     }
     return written;
 }

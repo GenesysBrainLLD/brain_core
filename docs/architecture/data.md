@@ -597,8 +597,13 @@ for (`services/core/src/repositories/spaceReservation.ts`):
   second, twice as long at each attempt, 8 s at the most (`vacuumWaitedFor`, `UPKEEP_PATIENCE_MS`), and is put off as where a lock is held; so
   it is for whoever asks for the table in a mode that holds its writes behind, and not for another worker's upkeep. A rebuild, which would
   leave an index half made, is waited for.
-- **At its commit** it waits for the transactions that hold either table then, those that come after behind it, two seconds at most; past them
-  it lets them pass and tries again in its request's time, holding the two tables as before, so that nothing of the upkeep's begins meanwhile.
+- **Its Space written, it locks the two tables against their writers, and then commits** (`lockedForPartitions`). The commit alone would lock the
+  partitioned tables first. A document's stages take the two tables and then those, and would meet it the other way round: each held what the
+  other was to ask for next, every search behind them, until Postgres ended one as a deadlock a second later. An erasure writes a document's
+  passages before its records, and may meet it so still: whichever is ended is tried again.
+- **There it waits for the transactions that hold either table**, those that come after behind it, two seconds for each at most; past them it
+  lets them pass and tries again in its request's time, holding the two tables as the upkeep does as before, so that nothing of the upkeep's
+  begins meanwhile.
 
 Each Space's vectors have an HNSW index of their own, in its partition, so that no other Space's vector decides what a Space's scan finds.
 A Space's branch of the search's vector channel (`passageSearch.ts`) and of the agent's `record_search` (`storeReads.ts`) keeps its index's

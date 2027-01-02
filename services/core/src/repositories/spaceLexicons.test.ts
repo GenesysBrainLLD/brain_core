@@ -20,7 +20,7 @@ import { makeSpace } from './creations.ts';
 import { rebuildLexicons, snapshotsBefore } from './spaceLexicons.ts';
 import { eraseDocument, erasePerson } from './storeErasure.ts';
 import { createScratchDatabase, maintenanceUrl, twinOf, type ScratchDatabase } from './testing/scratchDatabase.ts';
-import { answersHeld, held, soon } from './testing/held.ts';
+import { answersHeld, answersHeldWithin, held, soon } from './testing/held.ts';
 import { failureCode, postgresError } from './postgresError.ts';
 import { sessionProof } from './testing/classesWorld.ts';
 import { searchWorld } from './testing/searchWorld.ts';
@@ -617,20 +617,17 @@ test('@lesson a Space made has, at its commit, its partitions of the passages\' 
 });
 
 /**
- * A Space `w`'s owner makes by `operation`, by `db` unless another is given, its request's time left as `timeLeft` says it, `beforeCommit` run before each try's commit: what its making came
- * to, its failure's code; each failure a try of it ended by, by its code; and its key.
+ * A Space `w`'s owner makes by `operation`, by `db` unless another is given, its request's time left as `timeLeft` says it, `onceWritten` run at each try once its Space is written, before it
+ * locks the tables of its partitions: what its making came to, its failure's code; each failure a try of it ended by, by its code; and its key.
  */
-async function making(w: StageWorld, timeLeft: () => number, { db = s.db, operation = { keyDigest: hex(32), fingerprint: hex(32) }, beforeCommit }: {
-    readonly db?: Database; readonly operation?: { readonly keyDigest: string; readonly fingerprint: string }; readonly beforeCommit?: (tx: Transaction) => Promise<unknown>;
+async function making(w: StageWorld, timeLeft: () => number, { db = s.db, operation = { keyDigest: hex(32), fingerprint: hex(32) }, onceWritten }: {
+    readonly db?: Database; readonly operation?: { readonly keyDigest: string; readonly fingerprint: string }; readonly onceWritten?: (tx: Database) => Promise<unknown>;
 } = {}): Promise<{ readonly came: Promise<string>; readonly refused: ReadonlyArray<string | null>; readonly key: string }> {
     const proof = await sessionProof(s, w.owner, 'admin', Date.now());
     const spaceId = `space_${hex(12)}`;
     const refused: Array<string | null> = [];
-    const transaction = (work: (tx: Transaction) => Promise<unknown>) => db.transaction(async (tx) => {
-        const answer = await work(tx);
-        await beforeCommit?.(tx);
-        return answer;
-    }).catch((error: unknown) => {
+    const client = answersHeldWithin(db, 'INSERT INTO core.clusters', async (tx) => { await onceWritten?.(tx); });
+    const transaction = (work: (tx: Transaction) => Promise<unknown>) => client.transaction(work).catch((error: unknown) => {
         refused.push(failureCode(error));
         throw error;
     });
@@ -731,19 +728,19 @@ test('@lesson a Space\'s making waits for no other than the upkeep of its own ta
     await there();
 });
 
-// @lesson -- red with a deadlock not tried again (creations.ts, makeSpace, triedAgain): a write that holds one of the two tables asks for the other, which the making's commit holds while it
-// waits for the first: Postgres ends the one that looks first, the making, and its request was answered as a failure.
+// @lesson -- red with a deadlock not tried again (creations.ts, makeSpace, triedAgain): a write that holds the second of the two tables asks for the first, as an erasure's may, which the making
+// holds while it waits for the second: Postgres ends the one that looks first, the making, and its request was answered as a failure.
 test('@lesson a Space\'s making that Postgres ends as the victim of a deadlock with a write is made all the same', WAITS, async (t: TestContext) => {
     const w = await stageWorld(s);
     const writer = await s.sql.reserve();
     try {
         await writer`SET deadlock_timeout = '1min'`;
         await writer`BEGIN`;
-        await writer`LOCK TABLE core.memories IN ROW EXCLUSIVE MODE`;
+        await writer`LOCK TABLE core.passages IN ROW EXCLUSIVE MODE`;
         // The making looks for a deadlock past the write's own arrival there, and the write never.
-        const made = await making(w, ALL_ITS_TIME, { beforeCommit: (tx) => tx.execute(sql`SET LOCAL deadlock_timeout = '1500ms'`) });
-        await lockWaits(t, s, 1, 'the making\'s commit, on the write', made.came);
-        const other = writer`LOCK TABLE core.passages IN ROW EXCLUSIVE MODE`.then(() => 'written', (error: unknown) => failureCode(error) ?? String(error));
+        const made = await making(w, ALL_ITS_TIME, { onceWritten: (tx) => tx.execute(sql`SET LOCAL deadlock_timeout = '1500ms'`) });
+        await lockWaits(t, s, 1, 'the making, on the write', made.came);
+        const other = writer`LOCK TABLE core.memories IN ROW EXCLUSIVE MODE`.then(() => 'written', (error: unknown) => failureCode(error) ?? String(error));
         assert.equal(await other, 'written');
         await writer`COMMIT`;
         assert.deepEqual([await made.came, made.refused], ['created', ['40P01']]);
@@ -754,28 +751,28 @@ test('@lesson a Space\'s making that Postgres ends as the victim of a deadlock w
     }
 });
 
-// @lesson -- red with a Space's making that waits at its commit without bound, or for all its request's time (creations.ts, writeSpace, LOCK_WAIT_MS): behind a transaction that had written a
+// @lesson -- red with a Space's making that waits for its tables' writers without bound, or for all its request's time (creations.ts, writeSpace, LOCK_WAIT_MS): behind a transaction that had written a
 // record, every other write of the records waited for it to end; red with one tried again where its request's time is over before it could come to anything (makeSpace); and red with one
 // tried again at once (LOCK_PAUSE_MS): the writes of the table had no moment between two of its waits.
-test('@lesson a Space\'s making held at its commit by another\'s write lets the others go on past its wait, and is made once that write has ended, or refused with its request\'s time', WAITS, async (t: TestContext) => {
+test('@lesson a Space\'s making held by another\'s write lets the others go on past its wait, and is made once that write has ended, or refused with its request\'s time', WAITS, async (t: TestContext) => {
     const w = await stageWorld(s);
     const letGo = await held(t, s.sql, (q) => q`LOCK TABLE core.memories IN ROW EXCLUSIVE MODE`);
     const late = await making(w, timeOf(3_000));
-    await lockWaits(t, s, 1, 'the first making\'s commit, on the write', late.came);
-    const commits: number[] = [];
-    const made = await making(w, ALL_ITS_TIME, { beforeCommit: async () => { commits.push(performance.now()); } });
+    await lockWaits(t, s, 1, 'the first making, on the write', late.came);
+    const written: number[] = [];
+    const made = await making(w, ALL_ITS_TIME, { onceWritten: async () => { written.push(performance.now()); } });
     const behind = s.sql`UPDATE core.memories SET document_id = document_id WHERE false`.then(() => 'written');
     await lockWaits(t, s, 2, 'another write, behind it', behind);
     assert.equal(await within(behind, 8_000, 'waiting'), 'written', 'its wait past, the other goes on');
     assert.deepEqual([await late.came, late.refused], ['55P03', ['55P03']], 'no time left for another try: refused at its first');
-    assert.equal(await within(refusedTimes(t, made.refused, 1).then(() => 'refused'), 8_000, 'waiting'), 'refused', 'the next one\'s commit waits no longer, all its request\'s time left');
-    while (commits.length < 2) {
+    assert.equal(await within(refusedTimes(t, made.refused, 1).then(() => 'refused'), 8_000, 'waiting'), 'refused', 'the next one waits no longer, all its request\'s time left');
+    while (written.length < 2) {
         if (t.signal.aborted) throw new Error('the next one is not tried again');
         await new Promise((resolve) => { setTimeout(resolve, 5); });
     }
     await letGo();
     assert.deepEqual([await made.came, (await relations([recordVectorsOfSpace(made.key).partition])).length], ['created', 1]);
-    assert.ok(commits[1]! - commits[0]! > 2_200, `its wait, and a moment for the others: ${commits.join(', ')}`);
+    assert.ok(written[1]! - written[0]! > 2_200, `its wait, and a moment for the others: ${written.join(', ')}`);
 });
 
 // @lesson -- red with no upkeep of its Spaces asked by an erasure (storeErasure.ts, erasePerson, erasureUpkeep): a vector it cleared stays

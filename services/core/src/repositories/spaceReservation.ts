@@ -42,6 +42,15 @@ export async function heldForSpace(tx: Transaction, timeLeft: () => number): Pro
     }
 }
 
+/**
+ * The same tables locked by `tx` against whoever writes them, as its commit locks them to make the Space's partitions, before that commit locks the partitioned ones: a document's stages take
+ * them all in this order. A commit that met a stage between the two held what the stage was to ask for next, and everybody else behind them, until Postgres ended one of the two as a deadlock.
+ */
+export async function lockedForPartitions(tx: Transaction): Promise<void> {
+    const tables = PARTITIONS_REFER_TO.map((table) => sql`ONLY ${sql.identifier('core')}.${sql.identifier(table)}`);
+    await tx.execute(sql`LOCK TABLE ${sql.join(tables, sql`, `)} IN SHARE ROW EXCLUSIVE MODE`);
+}
+
 /** Whether a vacuum of core's table `table` is one that a Space's making may wait for. */
 export const sharedWithSpaces = (table: string): boolean => PARTITIONS_REFER_TO.includes(table);
 
