@@ -17895,7 +17895,7 @@
     ],
     "x-gb-idempotency": "none",
     "x-gb-mcp": false,
-    "x-gb-next-step": "A closed version takes no record: agents write under an open one (listTypes), and closeType with the state open opens it again. Which types typed writes alone fill, listTypes says, and closeType with typedWritesOnly false has texts fill one again.",
+    "x-gb-next-step": "A closed version takes no record: agents write under an open one (listTypes), closeType with the state open opens it again, and with typedWritesOnly false has texts fill a type again that was left to typed writes.",
     "x-gb-plane": "core",
     "x-gb-proof": "request",
     "x-gb-round-trips": "1 statement, 2 round trips: the caller read, then read again behind their lock, the state set with its audit line; with typedWritesOnly, 2 statements in a transaction: the caller read so with the type's lock taken, then the type's versions written with their audit lines",
