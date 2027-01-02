@@ -479,6 +479,32 @@ test('@lesson a failure says whether its provider took the call, answered or cut
     }
 });
 
+// A minute that is whole and a request refused for it, as an account answers one larger than all it grants in a minute; and each thing that makes a wait of it, which a job must be
+// left to wait for. @lesson -- red with the minute read whole off the account's tokens alone (outcomes.ts, minuteWhole): a job that waits its turn in a project with a limit of its own, or
+// for its requests, is ended within a day; red with a minute said whole by half of its headers, or by one that is no count.
+test('@lesson a rate is the request\'s own doing, and its provider not away, only where the answer says that the whole of a minute\'s tokens is left, its project\'s too where it has a limit, and some of its requests: any other says to wait', async () => {
+    const whole = { 'x-ratelimit-limit-tokens': '30000', 'x-ratelimit-remaining-tokens': '30000' };
+    const rated = (headers: Record<string, string>, error = openaiError(429, 'tokens', 'rate_limit_exceeded', 'TEST')): Answer => ({ ...(error as { status: number; body?: unknown }), headers });
+    const cases: ReadonlyArray<readonly [string, Answer, object]> = [
+        ['its tokens whole', rated(whole), UNSAID], ['and its requests left', rated({ ...whole, 'x-ratelimit-limit-requests': '500', 'x-ratelimit-remaining-requests': '499' }), UNSAID],
+        ['and its project\'s whole', rated({ ...whole, 'x-ratelimit-limit-project-tokens': '9000', 'x-ratelimit-remaining-project-tokens': '9000' }), UNSAID],
+        ['more left than the limit', rated({ ...whole, 'x-ratelimit-remaining-tokens': '30001' }), UNSAID],
+        ['no header', rated({}), AWAY], ['a token spent', rated({ ...whole, 'x-ratelimit-remaining-tokens': '29999' }), AWAY], ['none left', rated({ ...whole, 'x-ratelimit-remaining-tokens': '0' }), AWAY],
+        ['its requests spent', rated({ ...whole, 'x-ratelimit-remaining-requests': '0' }), AWAY], ['its project\'s spent', rated({ ...whole, 'x-ratelimit-limit-project-tokens': '9000', 'x-ratelimit-remaining-project-tokens': '12' }), AWAY],
+        ['its project\'s half said', rated({ ...whole, 'x-ratelimit-limit-project-tokens': '9000' }), AWAY], ['the limit alone', rated({ 'x-ratelimit-limit-tokens': '30000' }), AWAY], ['what is left alone', rated({ 'x-ratelimit-remaining-tokens': '30000' }), AWAY],
+        ['no limit at all', rated({ 'x-ratelimit-limit-tokens': '0', 'x-ratelimit-remaining-tokens': '0' }), AWAY], ['no count', rated({ 'x-ratelimit-limit-tokens': '30k', 'x-ratelimit-remaining-tokens': '30k' }), AWAY],
+        ['requests that are no count', rated({ ...whole, 'x-ratelimit-remaining-requests': '-1' }), AWAY],
+        ['a start too fast', rated(whole, openaiError(429, 'rate_limit_error', 'slow_down', 'TEST')), AWAY], ['a 429 of a front\'s own', rated(whole, { status: 429, body: 'TEST' } as never), AWAY], ['a 503', rated(whole, openaiError(503, 'server_error', null, 'TEST')), AWAY],
+    ];
+    for (const at of DOUBLES) {
+        for (const [what, answer, says] of cases) {
+            const { error } = await outcomeOf(at.make, () => answer);
+            assert.ok(exactly(error, ModelCallRetryable), `${at.name}, ${what}: ${String(error)}`);
+            assert.deepEqual(saysOf(error), says, `${at.name}, ${what}`);
+        }
+    }
+});
+
 // @lesson -- red with a call known by its last attempt alone (client.ts, #call, `taken`): one cut, and then refused as it is sent again, is taken for one never paid for.
 test('@lesson a call that its provider took once was taken, whatever its last attempt met; what it met is the call\'s all the same, its status, its wait and its cause', async (t) => {
     t.mock.method(performance, 'now', () => 0);

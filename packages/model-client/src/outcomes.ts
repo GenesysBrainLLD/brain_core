@@ -62,7 +62,8 @@ export type FailureFacts = {
     readonly taken: boolean;
     /**
      * Of a call another try may get past, whether its last request met a provider that takes none, whatever it is asked: a rate passed, an overload, a front that
-     * reaches nothing behind it, an address to which no connection is made. Where it did not the request itself may be why, for a 500 does not say.
+     * reaches nothing behind it, an address to which no connection is made. Where it did not the request itself may be why: a 500 does not say, and a rate whose
+     * minute the answer says is whole was passed by nobody's calls but this one, larger than all of it (minuteWhole).
      */
     readonly away: boolean;
 };
@@ -204,14 +205,34 @@ export const PROVIDER_CODES: readonly string[] = Object.freeze([
     'unknown_parameter', 'unsupported_value', 'invalid_value',
 ]);
 
+/** A count as one of the headers of a rate writes it. */
+const COUNT = /^[0-9]{1,15}$/;
+
+/**
+ * Whether the headers of an answer say that a minute's limit of tokens is whole, as OpenAI documents them: what is left of the account's is all of it, and of
+ * its project's too where the project has a limit of its own; and some of its requests are left. An answer that refuses for the rate beside them refuses a request
+ * that is larger than any minute, for which no wait makes room. A header left out of a pair, or that is no count, says nothing, and the minute is not said whole.
+ */
+export function minuteWhole(headers: Headers): boolean {
+    const said = (name: string): string | null => headers.get(`x-ratelimit-${name}`);
+    const count = (name: string): number | null => (COUNT.test(said(name)?.trim() ?? '') ? Number(said(name)) : null);
+    const whole = (of: string): boolean => {
+        const [limit, left] = [count(`limit-${of}`), count(`remaining-${of}`)];
+        return limit !== null && left !== null && limit > 0 && left >= limit;
+    };
+    const unsaid = (...names: string[]): boolean => names.every((name) => said(name) === null);
+    return whole('tokens') && (unsaid('limit-project-tokens', 'remaining-project-tokens') || whole('project-tokens')) && (unsaid('remaining-requests') || (count('remaining-requests') ?? 0) > 0);
+}
+
 /**
  * The failure an answer with an error status is, by its error object's `code` and `type`, then its status (the header); `model` is the
  * request's, for a model not found. A code, a type or a parameter that holds a run of what the call withholds (client.ts, Withheld) is
  * dropped, never written, but a word the reading acts on, the client's own: read by what it said all the same, no outcome changes. The provider
- * took a request it answers so where the status is a success's or says that the request was cut, and where one under its key had run already.
+ * took a request it answers so where the status is a success's or says that the request was cut, and where one under its key had run already; and
+ * it is away for any call alike where a rate was passed, but not by this request alone, its minute `whole` (minuteWhole).
  */
 export function failureOfAnswer(status: number, error: Readonly<Record<string, unknown>> | null, retryAfterMs: number | null, model: string,
-    withheld: { appearsIn(text: string): boolean }): ModelCallFailure {
+    withheld: { appearsIn(text: string): boolean }, whole = false): ModelCallFailure {
     const said = { code: identifierOf(error?.code), type: identifierOf(error?.type) };
     const kept = (value: string | null): string | null => (value !== null && !READ_CODES.has(value) && withheld.appearsIn(value) ? null : value);
     const taken = status < 300 || CUT_STATUSES.has(status) || said.code === 'idempotency_key_replayed';
@@ -224,7 +245,7 @@ export function failureOfAnswer(status: number, error: Readonly<Record<string, u
     // A request already run under this key: one still in flight says when to ask again; one finished does not, and its
     // answer is not given twice, but a new call under a new key may get past it (isFinalReplay).
     if (code === 'idempotency_key_replayed' || CUT_STATUSES.has(status)) return new ModelCallRetryable(facts);
-    if (code === 'rate_limit_exceeded' || AWAY_STATUSES.has(status)) return new ModelCallRetryable({ ...facts, taken: false, away: true });
+    if (code === 'rate_limit_exceeded' || AWAY_STATUSES.has(status)) return new ModelCallRetryable({ ...facts, taken: false, away: !(code === 'rate_limit_exceeded' && whole) });
     if (status === 402) return new ModelCallDeferred(facts);
     if (status === 401 || status === 403 || (status >= 300 && status < 400)) return new ModelCallMisconfigured(facts);
     if (status >= 400 && status < 500) return new ModelCallRefused(facts);

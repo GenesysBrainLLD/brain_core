@@ -4596,14 +4596,40 @@ test('@lesson a later stage whose provider always answers 500 ends failed at its
     assert.ok(pauses.slice(36).every((ms) => ms >= HOUR_MS / 2 && ms <= HOUR_MS), pauses.slice(36).join(' '));
 });
 
+/** A rate passed on an account of ten thousand tokens a minute, `left` of them left. */
+const ratedWith = (left: number): Answer => ({ ...(openaiError(429, 'tokens', 'rate_limit_exceeded', ITS_WORDS) as { status: number; body?: unknown }),
+    headers: { 'x-ratelimit-limit-tokens': '10000', 'x-ratelimit-remaining-tokens': String(left), 'x-ratelimit-remaining-requests': '499' } });
+
+// A request larger than all that an account grants in a minute: each of its refusals is the 429 of any other, but for what it says is left. @lesson -- red with what the answer says of its minute
+// read nowhere (packages/model-client, minuteWhole): the brief is asked for a week, its document `queued`, and nobody learns that it never comes.
+test('@lesson a later stage whose request no minute of the account can hold ends failed at its 39th try, within some thirty hours, its line with the provider\'s code', WAITS, async (t) => {
+    await emptyQueue();
+    const { w, double } = await onAProvider(t, (schema) => (schema === 'document_brief' ? ratedWith(10_000) : stageAnswerTo(schema)));
+    await w.worker.start();
+    const waiting = await triedOnce(w, job(await project(), 4_831), 2);
+    let at = 0;
+    for (; ; w.setNow(at), await endedFiring(t, w, w.endings.length + 1)) {
+        const row = await jobRow(waiting);
+        if (row.state !== 'queued') break;
+        at = row.available_at.getTime() - T0;
+    }
+    const row = await jobRow(waiting);
+    assert.deepEqual([row.state, row.attempts, row.deferrals, row.outcome], ['failed', 3, INGEST_JOB_DOUBTFUL_DEFERRALS, { ...UNTAKEN, code: 'rate_limit_exceeded' }]);
+    assert.ok(at > 12.5 * HOUR_MS && at < 30 * HOUR_MS, `${at / HOUR_MS} hours`);
+    const line = w.lines.filter((l) => l['message'] === 'job_attempt_ended').at(-1) as unknown as { state: string; outcome: { provider: { status: number; code: string } } };
+    assert.deepEqual([line.state, line.outcome.provider.status, line.outcome.provider.code], ['failed', 429, 'rate_limit_exceeded'], JSON.stringify(line));
+    assert.equal(double.requests.filter((r) => JSON.stringify(r).includes('document_brief')).length, 39, 'one request a try');
+});
+
 // @lesson -- red with the count read of every deferral, a busy masker's among them, or with a provider that was away held to it (ingestWorker.ts, failed, `counted`): a week's horizon is
 // what bounds the wait for a provider that takes nobody's call, whatever it has lasted.
-test('@lesson past thirty-six deferrals but a busy masker\'s a failure its own text may cause counts a later stage\'s attempt, a 500 or a connection made and dropped; a rate, an overload, a front that reaches nothing do not, on its last attempt as on its first', WAITS, async (t) => {
+test('@lesson past thirty-six deferrals but a busy masker\'s a failure its own text may cause counts a later stage\'s attempt, a 500, a connection made and dropped or a rate whose minute is whole; any other rate, an overload, a front that reaches nothing do not, on its last attempt as on its first', WAITS, async (t) => {
     const status = (code: number) => openaiError(code, 'server_error', null, ITS_WORDS);
     for (const [n, [what, answer, deferrals, busy, attempts, state]] of ([
         ['a 500, its thirty-sixth', status(500), 35, 0, 0, 'deferred'], ['a 500, past them', status(500), 36, 0, 0, 'retried'], ['a 500, seven of them a busy masker\'s', status(500), 42, 7, 0, 'deferred'],
         ['a 500, past them, on its last attempt', status(500), 36, 0, 2, 'failed'], ['a connection dropped', { drop: true }, 36, 0, 0, 'retried'], ['a front\'s own 5xx', status(520), 36, 0, 0, 'retried'],
         ['a 503', status(503), 36, 0, 2, 'deferred'], ['a 502', status(502), 200, 0, 2, 'deferred'], ['a rate', openaiError(429, 'requests', 'rate_limit_exceeded', ITS_WORDS), 200, 0, 2, 'deferred'],
+        ['a minute whole', ratedWith(10_000), 36, 0, 0, 'retried'], ['a minute that other calls have part of', ratedWith(9_999), 200, 0, 2, 'deferred'],
     ] as const).entries()) {
         await emptyQueue();
         let refusing = false;
