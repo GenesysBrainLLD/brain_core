@@ -16,6 +16,7 @@ import { runStageThree } from '../ingest/document/stageThree.ts';
 import { MaskerRefused, MaskerUnavailable } from '../masker/channel.ts';
 import { readingBook } from '../masker/testing/readingBook.ts';
 import { keptRow } from '../masker/testing/untold.ts';
+import { ACCOUNT_ROOTS } from '../repositories/accountErasure.ts';
 import { ERASURE_STEPS, stepsBefore, type ErasureStep } from '../repositories/erasureInventory.ts';
 import { writeClasses, type ClassesOperation } from '../repositories/identityClasses.ts';
 import { ErasureLeaseLost, claimPersonErasure, recordErasureStep, recordSpacesUpkept, releasePersonErasure, type ClaimedErasure } from '../repositories/personErasureRecord.ts';
@@ -229,19 +230,19 @@ test('a person\'s erasure ends asking the upkeep of every table that held her, w
     const handles = [...tags, ...tags.map((one) => lexicalText(one).trim()), HER_KEY, HER_PIECE];
     assert.deepEqual(await statisticsHolding(s, handles), [], 'no statistic of core holds a handle of hers, the operator\'s ANALYZE of every table and parent made');
     assert.ok((await heldWereItSampled(s, 'passage_lexicon', 'lexicon', handles)).length > 0, 'the reading\'s control: the parent\'s words sampled would hold her');
+    const ofAccounts = async () => [...await s.sql`SELECT target, asked FROM core.upkeep_asks WHERE kind = 'root' AND target = ANY (${[...ACCOUNT_ROOTS]}::text[]) ORDER BY target`];
+    const before = await ofAccounts();
     const { masker } = maskerDouble();
     const clock = { at: AT.getTime() + 10_000 };
     await untilEnded(t, w, erasureId, runner(t, masker, () => clock.at), clock);
+    assert.deepEqual(await ofAccounts(), before, 'no table of an account\'s asked, and so no round of the indexes that keep who wrote: none went with her');
     const asked = (await s.sql<Array<{ target: string }>>`SELECT target FROM core.upkeep_asks WHERE kind = 'root' AND asked > served ORDER BY target`).map((r) => r.target);
     for (const table of ['passages', 'memories', 'documents', 'entity_identity', 'identity_roots', 'audit_logs', 'person_erasures']) {
         assert.ok(asked.includes(table), `the upkeep of ${table} asked at the erasure's end: ${asked.join(', ')}`);
     }
     const upkeep = createUpkeepRunner({ database: { db: s.db } as DatabaseHandle });
     t.after(() => upkeep.close());
-    const rounds = async () => [...await s.sql`SELECT kind, target, asked FROM core.upkeep_asks WHERE kind IN ('round', 'index') ORDER BY kind, target`];
-    const before = await rounds();
     assert.ok(await upkeep.pass() > 0, 'the upkeep served');
-    assert.deepEqual(await rounds(), before, 'no round of the indexes that keep who wrote: no account went with her');
     await s.sql.unsafe('ANALYZE');
     assert.deepEqual(await statisticsHolding(s, handles), [], 'no statistic of core holds a handle of hers');
     const tables = (await s.sql<Array<{ relname: string }>>`SELECT relname FROM pg_catalog.pg_class WHERE relnamespace = 'core'::pg_catalog.regnamespace
