@@ -24,8 +24,9 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   fraction of a second for 200,000 documents: no row changes, and nothing is masked, read or embedded again.
 - **Look at your model account's limits of a minute where your documents are dense.** One whose sections state fewer than 25 facts each asks
   for its records as before, a call a section. What a section states past them is asked for in calls of its own: of eight sections of some
-  fifty facts, 24 calls and three times the input in the place of 8. So on an account of a million tokens a minute an import of such documents
-  takes up to a fifth longer. An account of three requests a minute or fewer leaves parts of one unread, and the records tool says so.
+  fifty facts, 24 calls and three times the input in the place of 8. On an account of a million tokens a minute an import of twenty such
+  documents ends when it did, and one of twenty whose sections state some thirty facts a fifth later. An account of three requests a minute
+  or fewer leaves parts of one unread, and the records tool says so.
 - **While the model provider is away, `laterStages` says `queued`, where it said `failed` within seconds**: `--wait-all`, and a program that
   polls it, may wait for as long, a week at the most, unless you bound the wait. The worker's lines say `deferred` of it, `NOTICE`, and not
   `failed`, `ERROR`: an alarm on failures alone stays silent. A document left with no brief or no records by an outage before is sent again.
