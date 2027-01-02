@@ -1829,8 +1829,8 @@ export async function documentsDeleted(tx: Transaction, projectId: string, typed
             .where(and(eq(urlWritings.projectId, projectId), anyOf(urlWritings.ns, writes)))));
     // The change rows of the documents no tombstone stands for deleted in the statement that deletes them; none asked where each has its tombstone.
     const untombstoned = ids.filter((id) => !tombstoned.includes(id));
-    // Their records named first in it: they rest on the passages, which the documents' delete takes by their key, and every writer of both takes them in that order
-    // (spaceReservation.ts, lockedForPartitions).
+    // Their records deleted in it: they rest on the passages, which the documents' key takes only as the statement ends, and every writer of both takes them in that
+    // order (spaceReservation.ts, lockedForPartitions).
     const records = tx.$with('records').as(tx.delete(memories).where(and(eq(memories.projectId, projectId), inArray(memories.documentId, ids))).returning({ memoryId: memories.memoryId }));
     const gone = await tx.with(records, named, tombstonesOf(tx, projectId, tombstoned), ...(untombstoned.length === 0 ? [] : [changesGone(tx, projectId, untombstoned)])).delete(documents)
         .where(and(eq(documents.projectId, projectId), anyOf(documents.documentId, ids)))
