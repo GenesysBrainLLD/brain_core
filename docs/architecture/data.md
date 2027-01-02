@@ -608,10 +608,10 @@ attempts than a job has. The pause doubles from a second to an hour on the provi
 five minutes, doubles on the same count; it is drawn in its upper half (`awayPauseMs`), for the stages that one outage or one rate put off
 together may be more than the provider takes at once, and would be refused together each time they came; and the wait that an answer says is
 waited whole where it is longer. Where the provider was away for any call alike (`away`: a rate, an overload, no connection made) the job's
-horizon alone bounds its waits. Where the stage's own text may be why -- a 500, a connection made and dropped, a rate whose answer says that
-the whole of its minute was left, which the request alone is then larger than --, the attempt counts once the job has had
-`INGEST_JOB_DOUBTFUL_DEFERRALS` (36), twelve and a half hours of them at the least. A first stage's attempt counts whatever its
-provider took, for whoever wrote waits for its end.
+horizon alone bounds its waits. Where the stage's own text may be why -- a 500, a connection made and dropped, a rate that the request alone
+passes, larger than all that the account grants in a minute --, the attempt counts once the job has had `INGEST_JOB_DOUBTFUL_DEFERRALS`
+(36), twelve and a half hours of them at the least. A first stage's attempt counts whatever its provider took, for whoever wrote waits for
+its end.
 
 The worker's `close()` waits for the claim pass in flight and its jobs, up to its drain, then hands every job it holds back in one
 statement. A pass still in flight past the drain can claim a job the close has just handed back, and hands it back itself after `close()`
@@ -680,16 +680,18 @@ under the key that sent the page, as every later stage is: where that key has en
 other write it is due at the first stage's commit. A job queued for later wakes a pass of the queue alone, without the recovery and its
 sweeps, which keep their own interval (`armAt` in `ingestWorker.ts`).
 
-**Which types take a text's records** is asked twice of the catalogue (`takesFromTexts` in `typeContract.ts`): a version that is closed takes
-none, nor does a type left to typed writes alone. The schema step chooses among the others. Of the types left to typed writes the prompt says
-the names, the descriptions and the fields' names, with what to do of them (`elsewhereText` in `schemaStep.ts`), since a type that the model is
-not told of it makes again under another name; a use of one all the same, or a proposal by its name, is left out and counted as no refusal,
-so that the text is not told as one not read whole. A catalogue with no such type has no word of it in the prompt. And minutes later the
-statement that inserts the stage's first records reads their versions again, held `FOR SHARE` to the commit (`typesNamed` in
-`documentChanges.ts`): where one takes none any more the stage writes nothing (`CatalogMoved`, `stopped`), reads the catalogue again and leaves
-those records out, asking the model for nothing -- of a type left to typed writes as no loss, of a version closed as records refused, `closed`
---, or, where the version closed has a later one open, reads for that type alone, under it, the sections that gave some. So no record of a
-text is written once an administrator was answered that the type takes none. A typed write's stage asks neither: its door admitted it.
+**Which types take a text's records** is asked twice of the catalogue (`takesFromTexts` in `typeContract.ts`): a version that is closed
+takes none, nor does a type left to typed writes alone. The schema step chooses among the others. Of the types left to typed writes the
+prompt says the names, the descriptions and the fields' names, with what to do of them (`elsewhereText` in `schemaStep.ts`), since a type
+that the model is not told of it makes again under another name; a use of one all the same, or a proposal by its name, however the answer
+writes it, is left out and counted as no refusal, so that the text is not told as one not read whole. A catalogue with no such type has no
+word of it in the prompt. And minutes later the statement that inserts the stage's first records reads their versions again, held `FOR
+SHARE` to the commit (`typesNamed` in `documentChanges.ts`): where one takes none any more the stage writes nothing (`CatalogMoved`,
+`stopped`), reads the catalogue again and leaves those records out, asking the model for nothing -- of a type left to typed writes as no
+loss, of a version closed as records refused, `closed` --, or, where the version closed has a later one open, reads for that type alone,
+under it, the sections that gave some. A version that is there no more, withdrawn by a deletion, has the stage choose its types again: the
+keys of the records to their types are looked at the commit alone, where a type made again under that name would pass for it. So no record
+of a text is written once an administrator was answered that the type takes none. A typed write's stage asks neither: its door admitted it.
 
 A third stage pays for its model's calls and its maskings before its single commit. It reads at most `MAX_RECORD_SECTIONS` (8) sections,
 each asked for whole, in one call, for its first `PART_RECORDS` (25) records: one that states fewer is read in that call. An answer of as
@@ -736,8 +738,10 @@ short. What is no part's own failure ends the attempt, and nothing more is maske
 masker's failure, the job's end. So does a failure where no section gave anything: the one that another attempt may get past, where a part
 met one. An attempt that fails, or runs past its job's deadline, loses what it paid, and the next pays again. Within one attempt no answer
 that came is paid for twice: a stage whose catalogue alone moved keeps what it extracted, and asks again only for the records of a type
-whose name another stage took, or of a base type a declared type took (`CatalogMoved`), of the sections that held some. A commit refused by
-`memories_type_fk` or `memories_type_id_fk` (23503) reads the catalogue again ([Types, records and versions](#types-records-and-versions)).
+whose name another stage took, of a base type a declared type took, or of a version closed since whose type has a later one open
+(`CatalogMoved`), of the sections that held some. One whose records name a version that is there no more reads the catalogue, chooses its
+types and reads its sections again, whether the insert finds it gone (`CatalogMoved`, `withdrawn`) or the commit is refused by
+`memories_type_fk` or `memories_type_id_fk` (23503) ([Types, records and versions](#types-records-and-versions)).
 
 A value of a record's key that a model read in a text is written as the text writes it. Where a pair of brackets or of quotation marks stands
 about the whole of a reference, or the mark that closes its sentence after it (`keyName.ts`: an identity's tag, or letters and a number), the
@@ -900,15 +904,16 @@ SHARE NOWAIT` in its write, so a turn in flight writes nothing a deletion took, 
 `maskedIngest.ts`). `services/core/src/repositories/derivedDeletions.test.ts` holds each pair in both orders.
 
 **Automatic types.** Because a deletion locks every automatic version its records name, deletions of documents naming one automatic type run
-one after the other; a third stage writing a record of it waits for each at its commit and, where the deletion withdrew the type, reads its
-catalogue again and chooses or creates again; a turn resting on it is refused while one runs (`FOR KEY SHARE NOWAIT`, 55P03). A stage holds
-the types of the records that a text gave it `FOR SHARE`, from the statement that inserts the first of them to its commit, in their ids'
-order, as a deletion locks them: neither waits for the other in a circle.
+one after the other; a third stage writing a record of it waits for each at the statement that inserts its first records and, where the
+deletion withdrew the type, reads its catalogue again and chooses or creates again; a turn resting on it is refused while one runs (`FOR KEY
+SHARE NOWAIT`, 55P03). A stage holds the types of the records that a text gave it `FOR SHARE`, from the statement that inserts the first of
+them to its commit, in their ids' order, as a deletion locks them: neither waits for the other in a circle.
 
-**Who fills a type, and a version's state.** An administrator who closes a version, or changes who fills a type, locks its rows `FOR UPDATE`, and
-so waits for each stage that is committing records of it: those are written before the answer. A stage that comes to its records meanwhile
-waits for the administrator's commit, and reads what it wrote. The rows are locked behind the caller's own lock and, for a declaration and a
-change of who fills the type, behind the type's (`typeLock` in `typeDeclarations.ts`), which no stage takes.
+**Who fills a type, and a version's state.** An administrator who closes a version, or says who fills a type, by itself or with its next
+version, locks its rows `FOR UPDATE`, in the order of their numbers, compares them as they are once locked, and so waits for each stage that
+is committing records of it: those are written before the answer. A stage that comes to its records meanwhile waits for the administrator's
+commit, and reads what it wrote. The rows are locked behind the caller's own lock and, for a declaration and a change of who fills the type,
+behind the type's (`typeLock` in `typeDeclarations.ts`), which no stage takes.
 
 **A reseal.** An erasure's reseal of a write locks the write's dictionary pieces in their order across its masker's call (`holdDictionary`),
 and inserting its new pieces needs the write's row (`replaceDictionary`). A deletion that retires the write holds that row and takes the

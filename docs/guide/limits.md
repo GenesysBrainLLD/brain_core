@@ -737,11 +737,13 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   answered a call, or cut it short, counts as one of the three, since the next pays for that call again: where the provider takes the call
   for the types of a document's records and none for the records, three times in a row, the document has no record until it is sent again.
 - **A request larger than all that the model account grants in a minute never goes through**, on an account or a gateway of some fifteen
-  thousand tokens a minute or fewer: a long document's brief or its records. The provider refuses it with the `429` of any other request
-  past the rate. Where its answer says that the whole of the minute was left, by the headers that OpenAI documents,
-  `x-ratelimit-limit-tokens` and `x-ratelimit-remaining-tokens` with those of a project's own limit, the stage ends failed within some
-  thirty hours, and its outcome and the worker's line hold the provider's code, `rate_limit_exceeded`. Where the answer does not say so, as
-  a gateway's may not, a stage that gets no call through waits a week. Have the account's limit raised, then send the document again.
+  thousand tokens a minute or fewer, more where the text is in a script such as Chinese: a long document's brief or its records. The
+  provider refuses it with the `429` of any other request past the rate. Where its answer says that the whole of the minute was left, by the
+  headers that OpenAI documents, `x-ratelimit-limit-tokens` and `x-ratelimit-remaining-tokens` with those of a project's own limit, and
+  names no time after which to ask again, and the request is larger than that minute by its own length, at five characters a token, the
+  stage ends failed within some thirty hours, and its outcome and the worker's line hold the provider's code, `rate_limit_exceeded`. Where
+  any of that is missing, as a gateway's answer may leave it out, a stage that gets no call through waits a week: so a limit of the day,
+  which leaves the minute whole, is waited for. Have the account's limit raised, then send the document again.
 - **How far a write's brief and records have come is told for as long as its job is kept**, a day past the job's own end. Where a stage
   waits longer than that, for a quota or for a provider that is away, the job is answered `404 job_not_found`, and `gb jobs get --wait-all`
   ends there; the feed (`readChanges`) still says when the document's stage comes.
@@ -779,7 +781,8 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   just been received or where a stage waits for the model provider, which [its job's `laterStages`](memory.md#how-a-document-enters) say;
   one whose brief or records failed; one written while its project's records were off; one for which no type was chosen -- a short memory
   that states no fact, or any that fits none of the catalog's types once its writer's documents have created [their 20](#types-and-agents)
-  --; and one whose every section is past the masker's budget. The worker's line of its third stage counts its sections unread.
+  --; one that speaks only of what a type [left to typed writes alone](agents-together.md#who-fills-a-type) holds; and one whose every
+  section is past the masker's budget. The worker's line of its third stage counts its sections unread.
 - **An end user writes no document of pages**: a page that names its document beside an end user is refused, `400 invalid_request`, by the
   core and by the clients before they send it. A page sent under an end user with no such name is written as a memory of that end user's
   alone, whatever its sealed provenance says.
