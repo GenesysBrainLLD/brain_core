@@ -1,8 +1,8 @@
 // A write followed to the end of its version's last stage (apps/cli/src/commands/jobs.ts): `--wait-all` on `gb memories ingest` and on `gb jobs
 // get`, by a key given ingest alone, through the real core, masker and worker; `--wait` beside it, which ends with the first stage and says
-// what may go on; and a core of 1.0.x, which refuses the list of fields that names a version's later stages. The paces, the lines and each way a
-// stage ends are held on a clock the lesson moves, over the job as the core answers it (services/core/src/http/jobStages.test.ts). Needs a
-// server: DATABASE_URL, or the pinned one (tools/db-up).
+// what may go on; and a core of 1.0.x, which refuses the list of fields that names a version's later stages. The paces, the lines, each way a
+// stage ends and each way a read fails are held on a clock the lesson moves, over the job as the core answers it
+// (services/core/src/http/jobStages.test.ts). Needs a server: DATABASE_URL, or the pinned one (tools/db-up).
 
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,6 +10,7 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Context } from '../../apps/cli/src/context.ts';
 import { followPages, followVersion } from '../../apps/cli/src/commands/jobs.ts';
+import { TO_ITS_RELEASE } from '../../apps/cli/src/output.ts';
 import { JOB_FIELDS } from '../../packages/masker-wire/src/index.ts';
 import { CACHE_ON_NO_FAST, TEST_LINEUP, providerDouble, type Outcome } from '../../packages/model-client/src/testing/transport.ts';
 import { GenesysBrainError, refusedHere, type GenesysBrain, type Job } from '../../packages/sdk/src/index.ts';
@@ -253,6 +254,93 @@ test('@lesson a document sent whole and refused whole is said once: why, that no
     assert.match(passed.err[0]!, /^gb: page 2's job job_TEST_1 ended refused \(credential_revoked\)/u);
     const failed = await following(t, Array(3).fill({ jobId: ID, state: 'failed', outcome: { failure: 'TEST' }, laterStages: [] as Stages }) as Job[], follow(true, () => { asked.push('the line'); return true; }));
     assert.deepEqual([failed.status, failed.err.length, asked], [1, 4, []], 'each page\'s own end, and no plan made again');
+});
+
+// @lesson -- red with a read that fails told alone (apps/cli/src/commands/jobs.ts, sayKnown): a page of a document sent whole is read refused, and nobody is told, nor which
+// pages are not read, nor the line that follows them. Red with a page sent alone said twice; with the version said refused whole, or its file to be sent again whatever became
+// of the pages not read, which a core of 1.0.x may write and a newer edition overtake; with a page in a state this CLI does not know said not written; with the document not to
+// be sent again where a page of it was refused (notFollowed); and with a line a page where hundreds are not known.
+test('@lesson where the read of a page\'s job fails, whatever ends it, --wait and --wait-all say first what was read of the document, sent whole or page by page: each page not written, once, by its number; which pages are not known, and the line that follows the first; and, where one ended otherwise, what to do once they are; then the failure as it came', async (t) => {
+    const sourceDoc = `pdf_${'0'.repeat(16)}`;
+    const follow = (whole: boolean, all: boolean, many = 3): Follow => (ctx, client) => followPages(ctx, client, 'prj_TEST', {
+        sourceDoc, version: whole ? { id: '0'.repeat(32), pages: `1-${many}` } : null, pages: Array.from({ length: many }, (_, i) => ({ number: i + 1, jobId: `job_TEST_${i + 1}` })),
+    }, all);
+    const job = (number: number, state: string, outcome?: object, ...laterStages: object[]): Job =>
+        ({ jobId: `job_TEST_${number}`, state, ...(outcome === undefined ? {} : { outcome }), laterStages }) as unknown as Job;
+    const stands = (number: number, ...laterStages: object[]) => job(number, 'succeeded', { written: 1 }, ...laterStages);
+    const refused = (number: number) => job(number, 'refused', { reason: 'masked_before_an_erasure' });
+    const overtaken = (number: number) => job(number, 'succeeded', { written: 0, unchanged: 'older_version' });
+    const isRefused = (number: number) => `gb: page ${number}'s job job_TEST_${number} ended refused (masked_before_an_erasure): nothing of it is written, and no later stage follows it`;
+    const isOvertaken = (number: number) => `gb: page ${number}'s job job_TEST_${number} changed nothing (older_version): no later stage follows it`;
+    const unread = (what: 'was sent' | 'is not written as it was sent', from: number, which: string) => `gb: the document ${what}, and what became of its ${which} is not known: `
+        + `gb jobs get job_TEST_${from} --wait follows page ${from}'s job, for whoever sent the page, until a day after its end, and the ingest's answer holds the jobId of each`;
+    const again = (whole: boolean) => `send the document again${whole ? ' with --whole, and' : ', with'} "sourceDoc": "${sourceDoc}" in its file, or its pages are a new document's.`;
+    const then = (whole: boolean) =>
+        `gb: next step: see what became of every page; where this file is still the edition to be read, put right what its outcome names, then ${again(whole)}`;
+    const failed = (code: string, action: 'retry' | 'reauthenticate' | 'none', status: number | null) =>
+        new GenesysBrainError({ code, action, retryable: action === 'retry', title: 'TEST', status });
+    const failures = [
+        failed('transport_failed', 'retry', null), failed('unavailable', 'retry', 503), failed('unauthorized', 'reauthenticate', 401), refusedHere('interrupted', 'none', 'TEST'),
+    ];
+    const notShown = failed('job_not_found', 'none', 404);
+    for (const whole of [true, false]) {
+        for (const all of [false, true]) {
+            for (const [read, said] of [
+                [[], [unread('was sent', 1, 'pages 1-3')]],
+                [[stands(1)], [unread('was sent', 2, 'pages 2-3')]],
+                [[refused(1)], [isRefused(1), unread('is not written as it was sent', 2, 'pages 2-3'), then(whole)]],
+                [[stands(1), refused(2)], [isRefused(2), unread('is not written as it was sent', 3, 'page 3'), then(whole)]],
+                [[overtaken(1)], [isOvertaken(1), unread('was sent', 2, 'pages 2-3')]],
+                // A newer edition came first: a page already refused keeps its reason. Of pages sent alone the refused one was said as it was read.
+                [[overtaken(1), refused(2)], [
+                    ...(whole ? [isOvertaken(1), isRefused(2)] : [isRefused(2), isOvertaken(1)]), unread('is not written as it was sent', 3, 'page 3'), then(whole),
+                ]],
+            ] as const) {
+                const which = `${whole ? 'whole' : 'alone'}, ${all ? '--wait-all' : '--wait'}, read: ${read.map(({ state, outcome }) => `${state} ${JSON.stringify(outcome)}`).join()}`;
+                for (const failure of failures) {
+                    const ended = await following(t, [...read, failure], follow(whole, all));
+                    assert.equal(ended.status, failure, which);
+                    assert.deepEqual([ended.err, ended.out], [said, read], `${which}, ${failure.code}`);
+                }
+                const ended = await following(t, [...read, notShown], follow(whole, all), 'json');
+                const { code, status, nextStep } = ended.status as GenesysBrainError;
+                const at = read.length + 1;
+                assert.deepEqual([code, status, ended.err, ended.out], ['job_not_found', 404, said, []], which);
+                const sendIt = said.at(-1) === then(whole) ? 'see what became of every page before you send it again' : 'do not send it again';
+                assert.equal(nextStep, `The document was sent, all 3 pages of it, as ${sourceDoc}: ${sendIt}. A page's job is shown to who sent the page, the same key, its heir or the `
+                    + `same person, until a day after its end: with the key that sent page ${at}, gb jobs get job_TEST_${at} --wait follows it.`, which);
+            }
+            const unknown = await following(t, [job(1, 'reviewing'), notShown], follow(whole, all));
+            assert.deepEqual([unknown.err.length, unknown.err.at(-1)], [3, unread('was sent', 2, 'pages 2-3')], 'the state said unknown, and nothing of the page');
+            assert.match((unknown.status as GenesysBrainError).nextStep ?? '', /: do not send it again\./u);
+            // Hundreds of pages are one line.
+            const many = await following(t, [refused(1), failures[0]!], follow(whole, all, 300));
+            assert.deepEqual(many.err, [isRefused(1), unread('is not written as it was sent', 2, 'pages 2-300'), then(whole)]);
+        }
+        // The list of fields refused, and the read without it failed.
+        const fell = await following(t, [refusal(PAST), failures[0]!], follow(whole, true));
+        assert.deepEqual([fell.status, fell.asked, fell.err], [failures[0], [EVERY, undefined], [unread('was sent', 1, 'pages 1-3')]]);
+    }
+    // Once every page is known there is nothing more to say of them: a page refused was said, and what to do.
+    const later = await following(t, [stands(1), refused(2), stands(3, open(2)), failures[0]!], follow(false, true));
+    assert.deepEqual([later.status, later.err], [failures[0], [
+        isRefused(2), `gb: next step: put right what its outcome names, then ${again(false)}`, 'gb: the write\'s job has succeeded, and its brief and its records go on',
+    ]]);
+});
+
+// @lesson -- red with a state this CLI does not know taken for an end otherwise than written (apps/cli/src/commands/jobs.ts, endedOtherwise): whoever waits is told to send
+// again what may be written.
+test('@lesson whoever waits on a write, or on a page of a document, whose job ends in a state this CLI does not know is not told to send it again: that state is said, and the release to bring the CLI to', async (t) => {
+    const unknown = { jobId: ID, state: 'reviewing', laterStages: [] as Stages } as unknown as Job;
+    const said = ['gb: the job is in a state this CLI does not know, and the core asks for no other read of it: it is taken for the job\'s end', `gb: next step: ${TO_ITS_RELEASE}.`];
+    const write = await following(t, [unknown], all());
+    assert.deepEqual([write.status, write.err], [1, said]);
+    for (const version of [null, { id: '0'.repeat(32), pages: '1' }]) {
+        for (const every of [false, true]) {
+            const page = await following(t, [unknown], (ctx, client) => followPages(ctx, client, 'prj_TEST', { sourceDoc: 'pdf_TEST', version, pages: [{ number: 1, jobId: ID }] }, every));
+            assert.deepEqual([page.status, page.err], [every ? 1 : 0, said]);
+        }
+    }
 });
 
 // @lesson -- red with an abort left as the platform throws it (apps/cli/src/commands/jobs.ts, readJob): the command line says that it has itself failed, and to run the line
