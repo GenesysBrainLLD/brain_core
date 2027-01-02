@@ -534,8 +534,9 @@ nothing changed: drop yours, start, and make it again once the product is up. An
 product's tables, as in a `psql` of yours.
 
 From any 1.0.x in which a person was erased, or a project or an end user deleted, the product then rebuilds, once and by itself, the indexes
-that may still hold an identifier of theirs. No write waits for it but the making of a Space: on ten million rows it takes some half a
-minute an index, and as much free disk, for as long as it lasts, as the largest of them.
+that may still hold an identifier of theirs. No read and no write waits for it, and the making of a Space waits for the index under way: on
+ten million rows it takes some half a minute an index, and, for as long as it lasts, one and a half times as much free disk as the largest of
+them.
 
 An upgrade leaves the masker's certificates as they are. Where they have ended, the start says so and nothing comes up: [renew
 them](#renewing-its-certificates), and the same block starts the product. A renewal is no part of an upgrade otherwise: make it once this

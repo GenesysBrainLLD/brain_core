@@ -155,6 +155,9 @@ guide](../../deploy/README.md), section 9). A deleted or erased datum stays in t
 unless the installation sets others, and up to a day more, until the first whole copy taken after its deletion is older than them --
 longer while its series is held back, and in a bucket that keeps versions by the versions' days besides --; and the bytes a deletion
 leaves in the database's pages until they are written over pass into the copies taken after it.
+The identifier of an erased account, or of an app's deleted end user, may stay in the files of the database's indexes for a day after the
+rest of theirs has gone, and for as long as their rebuild then lasts: they are rebuilt once a day at the most, for every such deletion by
+then, and no request reads it there ([Limits](limits.md#deletion-and-erasure)).
 A restore of the installation from its copies, to a point within their days, gives back its data as it stood at that point: one to a
 point before a deletion or an erasure brings back what it took, unless its operator asks it again, from a record of the operator's own,
 before the restored installation opens to its users (the installation's guide, section 10). No restore takes back one deletion alone.

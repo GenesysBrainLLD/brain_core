@@ -153,8 +153,8 @@ gate 15 runs it again.
 
 ## The functions of the schema
 
-A CHECK holds no subquery, so a rule over a list's elements calls a function. Such a function, like a trigger's and those the ingest's
-statements call, is SQL written by hand, in a file of its own under `services/core/db/` (`type_contract_ok.sql` aside, which
+A CHECK holds no subquery, so a rule over a list's elements calls a function. Such a function, like a trigger's and those the ingest's and the
+upkeep's statements call, is SQL written by hand, in a file of its own under `services/core/db/` (`type_contract_ok.sql` aside, which
 `./tools/emit-ddl` renders). A new one is listed twice: in `FUNCTIONS` (`tools/ddl/emit.ts`), for the DDL, and in `FUNCTION_INPUTS`
 (`tools/db/oracle.ts`) with its signature, for gate 13, which compares the installed function with its file, its body and its settings
 included (`FUNCTION_TREATMENT`).
@@ -206,7 +206,7 @@ an equality for one row in two hundred, and reads the index; a `NOT` or a `<>` i
 
 | Rule | Where it is written | What holds it |
 | --- | --- | --- |
-| Every column that may hold what someone wrote -- text, JSON, bytes, a list, a range, a vector -- declares what it holds, `holds(kind, column)`. `ANALYZE` samples none of what a person, a client or a model wrote, nor whoever wrote it (`UNSAMPLED_KINDS`: written, person, account, owner, secret, sealed, vector), and samples the product's own ids, an app's end users' among them, sets, digests, keys and counts (`SAMPLED_KINDS`) | `services/core/src/schema/columns.ts` | `columnKinds.test.ts`; the DDL's `SET STATISTICS 0` |
+| Every column that may hold what someone wrote -- text, JSON, bytes, a list, a range, a vector -- declares what it holds, `holds(kind, column)`. `ANALYZE` samples none of what a person, a client or a model wrote, nor whoever wrote it (`UNSAMPLED_KINDS`: written, person, account, end_user, owner, secret, sealed, vector), and samples the product's own ids, sets, digests, keys and counts (`SAMPLED_KINDS`) | `services/core/src/schema/columns.ts` | `columnKinds.test.ts`; the DDL's `SET STATISTICS 0` |
 | A column that may hold whoever writes says which: `account`, a subject or a key's lineage; `owner`, a row's owner or what names one; `end_user`, an app's end user's id. The indexes whose key reads one are those the upkeep rebuilds once a deletion took such a writer for good ([the upkeep](#deletion-and-erasure)), so a new index is among them by its columns' declarations | `columns.ts` (`WRITER_KINDS`), `declared.ts`, `services/core/src/repositories/writerIndexes.ts` | `columnKinds.test.ts`, `writerIndexes.test.ts`, `endUserDeletion.test.ts` |
 | A `written` column is one a person's erasure takes her names out of (`ERASURE_INVENTORY`), or one declared, with what it is, as holding no person's name (`WRITTEN_OF_NO_PERSON`) | `services/core/src/repositories/erasureInventory.ts`, `columnKinds.test.ts` | `columnKinds.test.ts` |
 | An actor's kind is one of `ACTOR_KINDS` (`subject`, `api_key`, `system`). A column whose name, in snake case, ends in `_kind` or `_kinds` is an actor column, closed by a CHECK of its own that `actorKindIn` writes from the list, unless it is declared another kind with why (`OTHER_KINDS`: `owner_kind`, `audience_owner_kind`, `created_by_kind`, `replace_kind`, `slot_kind`) | `columns.ts`, `actorKinds.test.ts` | `actorKinds.test.ts`; gate 13's `tools/db/actors.sql`, which writes each table with an actor column again by hand and proves each actor column closed |
@@ -573,10 +573,26 @@ is taken again after its pause (`services/core/src/repositories/spaceDeletion.te
 `SHARE UPDATE EXCLUSIVE` lock of its parent, which blocks no read or write, but Postgres detaches so only outside a transaction block.
 `space_lexicon_tidied` drops the invalid index a rebuild cut short leaves.
 
-Making a Space's partitions takes a `SHARE ROW EXCLUSIVE` lock of `core.passages` and `core.memories`, their foreign keys' tables, which a
-vacuum or a rebuild of either holds up, and behind which every write of the two then queues. So the commit that makes a Space waits for it
-two seconds at most, lets every writer pass and tries again within its request's time; past it the request is refused as one that may
-clear, 503 (`makeSpace` in `creations.ts`, `spaceLexicons.test.ts`).
+Making a Space's partitions takes a `SHARE ROW EXCLUSIVE` lock of `core.memories` and `core.passages`, the tables that their foreign keys
+refer to (`PARTITIONS_REFER_TO` in `declared.ts`). A vacuum or a rebuild of either holds that lock up for as long as it lasts, and every write
+of the two then queues behind whoever waits for it. So the making and the upkeep share the two tables by a lock that no read and no write waits
+for (`services/core/src/repositories/spaceReservation.ts`):
+
+- **A making first holds both tables as the upkeep does**, `SHARE UPDATE EXCLUSIVE`, before anything else of its transaction and until its
+  commit: it waits for what the upkeep is doing there, nobody waits for it meanwhile, and nothing else of the upkeep's begins there before it
+  has ended. Its wait has its request's time, past which it is refused as what may clear, 503: where one rebuild alone outlasts a request.
+- **It goes before the upkeep's next target.** Postgres gives a lock in the order it is asked for. Every making asks for the first of the two
+  tables first, and the upkeep passes by that one before each target on either (`afterSpaces`).
+- **It waits with no snapshot.** A concurrent rebuild waits for every snapshot older than its own, so one that waited for the rebuild with a
+  snapshot would make a deadlock, which Postgres ends by the rebuild. A `LOCK TABLE` takes a snapshot only to read a name that its session has
+  not read: the statement before each reads it. An advisory lock, asked for by a `SELECT`, waits with one.
+- **One making at a time a process waits on a connection** (`inTurn` in `creations.ts`), so that however many Spaces are asked for at once no
+  other request waits for the pool.
+- **A vacuum gives way**, for it leaves nothing behind: one of either table is cut once somebody has waited for its table for a quarter of a
+  second, twice as long at each attempt, 8 s at the most (`vacuumGivenUp`, `UPKEEP_PATIENCE_MS`), and is put off as where a lock is held. A
+  rebuild, which would leave an index half made, is waited for.
+- **At its commit** it waits for the transactions that hold either table then, those that come after behind it, two seconds at most; past them
+  it lets them pass and tries again in its request's time.
 
 Each Space's vectors have an HNSW index of their own, in its partition, so that no other Space's vector decides what a Space's scan finds.
 A Space's branch of the search's vector channel (`passageSearch.ts`) and of the agent's `record_search` (`storeReads.ts`) keeps its index's
@@ -977,24 +993,40 @@ identity-step lease and aborts a slice in flight: the identity runner counts tha
 length (`TOLD_AGAIN_MS`).
 
 **The upkeep.** Once a deletion or a person's erasure commits, the worker vacuums and analyses each table whose rows it took or rewrote,
-its indexes cleaned, and first rebuilds the words' index of each Space whose partitions it touched, so that no index entry, statistic or
-word keeps what it took (`core.upkeep_asks`, `upkeep.ts`). A B-tree's inner pages and the bounds of its leaves copy keys that no vacuum
-takes, and only a rebuild does: so where a deletion took whoever wrote for good -- an account by its erasure, an app's end user by their
-own deletion or their project's --, the worker also rebuilds each index whose key may hold such a writer, of the tables that deletion took rows
-from (`writerIndexes.ts`, `indexRebuild.ts`), each asked by its name, one rebuild for every deletion asked before it began. Which those are
-is read off the columns' declarations ([Columns](#columns)) and the catalog. A document's deletion asks none, its writer being there.
+its indexes cleaned, and first rebuilds the words' index of each Space whose partitions it touched, so that no index entry and no word keeps
+what it took (`core.upkeep_asks`, `upkeep.ts`). No statistic does either, for `ANALYZE` samples no column that holds what somebody wrote or
+whoever wrote it ([Columns](#columns)); a table left with no row keeps the last sample of its others, ids, digests, counts and instants, since
+an `ANALYZE` of an empty table writes none.
 
-- **How one is rebuilt.** `REINDEX INDEX CONCURRENTLY`, so that no write is held. While it runs on a unique index, Postgres may end an
+A B-tree's inner pages and the bounds of its leaves copy keys that no vacuum takes, and only a rebuild does: so where a deletion took whoever
+wrote for good -- an account by its erasure, an app's end user by their own deletion or their project's --, the worker also rebuilds each index
+whose key may hold such a writer, of the tables that deletion took rows from (`writerIndexes.ts`, `indexRebuild.ts`). Which those are is read
+off the columns' declarations ([Columns](#columns)) and the catalog. A document's deletion asks none, its writer being there.
+
+- **In rounds, one a day at the most**, for a round reads and writes each of those indexes whole (`beginRound`, `ROUND_MS`). One begins at the
+  first such deletion, or a day after the last began, once the tables of every such deletion asked by then are asked for their vacuums, and
+  serves them all; a deletion that comes while it runs is the next one's. So an identifier stays in an index's file for a day and a round's own
+  length at the most, where nothing holds the round up. A round is a row an index among the asks, gone once that index is rebuilt, and a row a
+  writer, which counts the deletions that a round has begun for and says when the next may begin, all written in one transaction: a worker that
+  ends loses no round and begins no other.
+- **What another release took is among them.** How many such deletions there have been is read off the asks of their roots, which every release
+  counts: so those of a release that rebuilds nothing, before this one or beside it, have their round. Such a release takes for a table each row
+  asked more than it is served, whatever its kind: an index's row and a writer's say as many served as asked (`upkeep_asks_round_chk`), and
+  only whoever rebuilt an index says that it is.
+- **How one is rebuilt.** `REINDEX INDEX CONCURRENTLY`, beside which the table's writes go on. While it runs on a unique index, Postgres may end an
   `INSERT … ON CONFLICT` that meets another of the same key in a unique violation, of that index or of the one being made: nothing was
   written and the other has committed, so the client sends the statement again, once, or the transaction that held it is tried again
   (`conflictOfARebuild` in `packages/db`, `triedAgain` in `postgresError.ts`).
 - **One at a time.** Two rebuilds of one table's indexes can end one another in a deadlock, so the whole database claims one index at a
-  time, and a rebuild begins only once every transaction that holds its table or an older snapshot has ended, five seconds at most; else it
-  is put off. It waits for nothing it would leave half made.
-- **One cut short** leaves an invalid index beside, `<index>_ccnew` or `<index>_ccold`. The service owns no table and cannot drop it: the
-  schema's step does, at each start of the core (`leftoversDropped` in `process/schema.ts`). Until then the index is not rebuilt again.
-- **Writers a release before took** are asked once a database, at the worker's first start, where its asks say there may have been any
-  (`askWritersTakenBefore`).
+  time. A rebuild waits, as it runs, for each transaction that holds its table or an older snapshot. Those there as it is claimed are waited for
+  before it begins, five seconds at most, past which it is put off with nothing made; one that comes later is waited for 15 minutes, and one
+  that outlasts them cuts the rebuild short.
+- **One cut short**, by that wait, its session's end or a full disk, leaves an invalid index beside, `<index>_ccnew` or `<index>_ccold`: no
+  read is given it, the table's writes keep it up, and it may hold what the rebuild was to take. The next rebuild on that table drops it first
+  (`leftoversDropped` in `indexRebuild.ts`). The service owns no table, so a function of the installer's does it,
+  `core.index_leftover_dropped`: an index of `core` that is invalid and named so, and no other, nor one whose rebuild still runs, which holds
+  the table in the mode that the function asks for first, waiting for nobody. A drop wants the table alone: it waits for whoever is at it half a
+  second at most, those who come after behind it. Refused, the index is put off with it, and both are tried again until it is gone.
 - **What is left.** A GIN keeps every value it ever held until it is rebuilt, and an index of identities' handles keeps handles in its
   bounds as another does: after a person's erasure their tag may stay there, a code that no row, registry or dictionary of the project gives
   a name any more.

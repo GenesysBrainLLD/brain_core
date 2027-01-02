@@ -16,17 +16,18 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 - **A program that reads `gb`'s help under a pseudo-terminal asks for `--format json`**: with no format asked, help is now a person's text
   there. Any other answer stays JSON at a terminal as well.
 - **Where a person was erased, or a project or an app's end user deleted, under 1.0.x, the worker rebuilds the indexes that may still hold
-  an account's or an end user's identifier**, once, after its first start. No write waits for it but the making of a Space (below). Keep free
-  as much disk as the largest of those indexes, for as long as it lasts, some half a minute for each on ten million rows: [the
-  installation's guide](deploy/README.md#9-what-an-installation-holds-and-its-copies) prints their sizes. Going back to 1.0.3 needs no copy
-  for it.
+  an account's or an end user's identifier**, once, after its first start, while everybody goes on reading and writing: the making of a
+  Space alone waits, for the index under way (below). Keep free one and a half times as much disk as the largest of those indexes, for as
+  long as it lasts, some half a minute for each on ten million rows: [the installation's
+  guide](deploy/README.md#9-what-an-installation-holds-and-its-copies) prints their sizes.
 - **Read `gb`'s exit status, never a line of its standard error, to know whether a command failed**: commands that succeed now say there
   what they did.
 - **Make the copy before you upgrade, and keep it: it is the one way back.** The schema moves, so 1.0.3 and older no longer start on the
   data once this release has. The guides make that copy at every upgrade, and put it back: [on a
   server](deploy/README.md#6-an-upgrade-and-the-schemas-evolution), [on a Mac](docs/guide/install-mac.md#11-upgrading). What is written after
-  it is not in it, and what is deleted, erased or revoked after it is there again. The move is one index, made at the first start, in a
-  fraction of a second for 200,000 documents: no row changes, and nothing is masked, read or embedded again.
+  it is not in it, and what is deleted, erased or revoked after it is there again. The move is an index of the documents and what the
+  clearing up after a deletion needs, made at the first start, in a fraction of a second for 200,000 documents and a second for every million
+  end users of your apps: no row changes, and nothing is masked, read or embedded again.
 - **Look at your model account's limits of a minute where your documents are dense.** One whose sections state fewer than 25 facts each asks
   for its records as before, a call a section. What a section states past them is asked for in calls of its own: of eight sections of some
   fifty facts, 24 calls and three times the input in the place of 8. On an account of a million tokens a minute an import of twenty such
@@ -188,9 +189,12 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   unit; the values of a fact and its history; paths among records; an identity's roles and forms; who takes part in a record; and equal
   passages in a search. Of the two tags a read gives the one by which its reader is shown the name in clear. Nothing stored changes, and
   nothing has to be done.
-- **No index keeps whom a deletion took.** An index copies some of its keys where no clean-up of the database reaches, so the identifier of an
-  erased account, or of a deleted end user, could stay there until somebody rebuilt that index by hand. The worker now rebuilds each index
-  that may hold one, after the deletion and by itself, while everybody goes on writing.
+- **No index keeps for good whom a deletion took.** An index copies some of its keys where no clean-up of the database reaches, so the
+  identifier of an erased account, or of a deleted end user, could stay there until somebody rebuilt that index by hand. The worker now
+  rebuilds each index that may hold one, by itself, while everybody goes on writing: at once after the first such deletion, and then once a
+  day at the most, for every one that has come by then. [How long one may stay](docs/guide/limits.md#deletion-and-erasure) is in the limits.
+- The database's own statistics hold no identifier of an end user any more. They kept some of each table's, a deleted one's too, until that
+  table was sampled again, and one left with no row never is.
 - **A record that a person shared with a company stays when the person is erased, though it writes the company as a place**, as one read off
   a card's line does: it loses the person alone, `[REDACTED]` where they stood. It went whole, unlike the same record with the company's own
   tag. A person written so keeps it too. What an earlier erasure took does not come back.
@@ -200,7 +204,8 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   row that names no other place or company; in what was written before too. Anywhere else it stays, for it may be another's. What an earlier
   erasure left is tied to no name any more, and stays as well.
 - Making a Space while the database clears up after a deletion no longer holds every other write of the installation until the clearing ends.
-  It alone waits, and where the clearing outlasts its request it is refused, `503`, as before: send it again.
+  It alone waits, for what is being cleared at that moment and for nothing after it. Where that one thing outlasts its request, as the rebuild
+  of an index of more than some nine million memories may, it is refused, `503`, as before: send it again.
 - The erasure of a person proposes what stands beside her on a card's line too, an e-mail or a telephone, where the line wrote her name as a
   company's or a place's; and it shows the passage that names her so. It reads those passages alone, not the rest of their page. Another
   contact's may stand in one, so check each before you confirm: nothing is erased that is not confirmed.
