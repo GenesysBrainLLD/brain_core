@@ -4,8 +4,8 @@
 // read and no write waits for: it waits for what the upkeep is doing there, and nothing else begins there until it has ended. Postgres gives a lock in
 // the order it is asked for, and every making asks for the first of them first; before whatever it does on any of them the upkeep takes its turn behind
 // the makings that are in line there, until there is none (afterSpaces), so that a making that has waited for one target of its waits for no other. A
-// vacuum, which leaves nothing behind where it is cut short, gives way to whoever waits for its table but another upkeep (vacuumGivenUp); a rebuild does
-// not, and is waited for.
+// vacuum, which leaves nothing behind where it is cut short, gives way to whoever waits for its table but another upkeep (vacuumWaitedFor); a rebuild
+// does not, and is waited for.
 
 import { sql, type SQL } from 'drizzle-orm';
 import type { Database, Executor, Transaction } from '../../../../packages/db/src/index.ts';
@@ -45,8 +45,11 @@ export async function heldForSpace(tx: Transaction, timeLeft: () => number): Pro
 /** Whether a vacuum of core's table `table` is one that a Space's making may wait for. */
 export const sharedWithSpaces = (table: string): boolean => PARTITIONS_REFER_TO.includes(table);
 
-/** The longest that the upkeep lets the Spaces made one upon another go before its next target: past some two hundred of them in line. */
+/** The longest that the upkeep lets the Spaces made one upon another go before its next target, from its first turn: past some two hundred of them in line. */
 const SPACES_FIRST_MS = 2_000;
+
+/** How long after its turn the upkeep looks at the line again: the next of a process is in it by then, and one whose commit was refused is back. */
+const LINE_LOOK_MS = 50;
 
 /**
  * Before an upkeep of core's table `table` on `maintenance`, a client in no transaction: where the table is one that the makings of Spaces hold, its turn taken behind those in line, and
@@ -54,25 +57,26 @@ const SPACES_FIRST_MS = 2_000;
  */
 export async function afterSpaces(maintenance: Database, table: string): Promise<void> {
     if (!sharedWithSpaces(table)) return;
-    for (const until = performance.now() + SPACES_FIRST_MS; performance.now() < until;) {
+    for (let until = Infinity; performance.now() < until;) {
         const [row] = await maintenance.execute<{ readonly inLine: boolean }>(sql`SELECT EXISTS (${MAKING_A_SPACE}) AS "inLine"`);
         if (row?.inLine !== true) return;
         await maintenance.transaction((tx) => heldAsUpkeep(tx, PARTITIONS_REFER_TO[0]!));
+        until = Math.min(until, performance.now() + SPACES_FIRST_MS);
+        await new Promise((resolve) => { setTimeout(resolve, LINE_LOOK_MS); });
     }
 }
 
 /**
- * The vacuum that the session `pid` runs on core's table `table` cut short, where a Space's making has waited for the table for `patienceMs`, or whoever asks for it in a mode that holds its
- * writes behind: whether it was. Not for another upkeep, which waits for its turn. Nothing where the session holds the table no more; the session is given no other statement until this has
- * answered.
+ * Whether anybody waits for core's table `table`, which the session `pid` vacuums: a Space's making, or whoever asks for it in a mode that holds its writes behind; not another upkeep, which
+ * waits for its turn. Where `cut`, the vacuum is cut short for them. Nobody does where the session holds the table no more; it is given no other statement until this has answered.
  */
-export async function vacuumGivenUp(db: Executor, pid: number, table: string, patienceMs: number): Promise<boolean> {
+export async function vacuumWaitedFor(db: Executor, pid: number, table: string, cut: boolean): Promise<boolean> {
     const rows = await db.execute(sql`WITH locks AS MATERIALIZED (
-    SELECT l.pid, l.granted, l.mode, l.waitstart FROM pg_catalog.pg_locks l WHERE l.locktype = 'relation' AND l.relation = pg_catalog.to_regclass(pg_catalog.format('core.%I', ${table}::pg_catalog.text))
+    SELECT l.pid, l.granted, l.mode FROM pg_catalog.pg_locks l WHERE l.locktype = 'relation' AND l.relation = pg_catalog.to_regclass(pg_catalog.format('core.%I', ${table}::pg_catalog.text))
         AND ${HERE}
 )
-SELECT pg_catalog.pg_cancel_backend(h.pid) AS cut FROM (SELECT DISTINCT l.pid FROM locks l WHERE l.pid = ${pid} AND l.granted AND l.mode = 'ShareUpdateExclusiveLock') AS h
-WHERE EXISTS (SELECT 1 FROM locks w WHERE NOT w.granted AND (w.mode <> 'ShareUpdateExclusiveLock' OR w.pid IN (${MAKING_A_SPACE}))
-    AND w.waitstart <= pg_catalog.clock_timestamp() - ${`${patienceMs} milliseconds`}::pg_catalog.interval)`);
+SELECT CASE WHEN ${cut}::pg_catalog.bool THEN pg_catalog.pg_cancel_backend(h.pid) END AS cut
+FROM (SELECT DISTINCT l.pid FROM locks l WHERE l.pid = ${pid} AND l.granted AND l.mode = 'ShareUpdateExclusiveLock') AS h
+WHERE EXISTS (SELECT 1 FROM locks w WHERE NOT w.granted AND (w.mode <> 'ShareUpdateExclusiveLock' OR w.pid IN (${MAKING_A_SPACE})))`);
     return rows.length > 0;
 }

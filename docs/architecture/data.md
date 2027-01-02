@@ -584,7 +584,7 @@ for (`services/core/src/repositories/spaceReservation.ts`):
 - **It goes before the upkeep's next target**, and so does every other that has come by then. Postgres gives a lock in the order it is asked
   for, and every making asks for the first of the two tables first. A making says what it is as its transaction begins, by an advisory lock
   that everyone is given at once; before each target on either table the upkeep looks for one, and while there is any it takes its turn on that
-  first table behind those in line (`afterSpaces`). Spaces made one upon another put its target off for two seconds at the most.
+  first table behind those in line (`afterSpaces`). Spaces made one upon another keep it from its target two seconds longer at the most.
 - **It waits with no snapshot.** A concurrent rebuild waits for every snapshot older than its own, so one that waited for the rebuild with
   a snapshot would make a deadlock, which Postgres ends by the rebuild, or by the making where that has only just come. A `LOCK TABLE`
   takes a snapshot to read what its session has not read yet of the table, its name and who may hold it; and a session keeps the snapshot
@@ -593,12 +593,12 @@ for (`services/core/src/repositories/spaceReservation.ts`):
   with a snapshot.
 - **Two makings of a process wait on a connection at once** (`placeInLine` in `creations.ts`), and another takes the place of each as it is let
   in, so that the line is never empty while one of them waits, and however many Spaces are asked for no other request waits for the pool.
-- **A vacuum gives way**, for it leaves nothing behind: one of either table is cut once a making has waited for its table for a quarter of a
-  second, twice as long at each attempt, 8 s at the most (`vacuumGivenUp`, `UPKEEP_PATIENCE_MS`), and is put off as where a lock is held; so it
-  is for whoever asks for the table in a mode that holds its writes behind, and not for another worker's upkeep. A rebuild, which would leave
-  an index half made, is waited for.
+- **A vacuum gives way**, for it leaves nothing behind: one of either table is cut once makings have waited for its table for a quarter of a
+  second, twice as long at each attempt, 8 s at the most (`vacuumWaitedFor`, `UPKEEP_PATIENCE_MS`), and is put off as where a lock is held; so
+  it is for whoever asks for the table in a mode that holds its writes behind, and not for another worker's upkeep. A rebuild, which would
+  leave an index half made, is waited for.
 - **At its commit** it waits for the transactions that hold either table then, those that come after behind it, two seconds at most; past them
-  it lets them pass and tries again in its request's time.
+  it lets them pass and tries again in its request's time, holding the two tables as before, so that nothing of the upkeep's begins meanwhile.
 
 Each Space's vectors have an HNSW index of their own, in its partition, so that no other Space's vector decides what a Space's scan finds.
 A Space's branch of the search's vector channel (`passageSearch.ts`) and of the agent's `record_search` (`storeReads.ts`) keeps its index's

@@ -1341,7 +1341,8 @@ nothing of them changed (`schema_refused`).
   which the watch's `deletions.erasures`, where it runs, tells after an hour. An erasure whose worker stops is taken over by another after
   its lease, 30 minutes (section 11, "Work put off"). The making of a Space waits for the upkeep of `core.memories` or of `core.passages`
   that is under way, and goes before the next: a vacuum gives way to it within a second, or within 8 s where it has given way before, and a
-  rebuild is waited for to its end. Where one rebuild outlasts the request, 20 s, the making is refused, 503.
+  rebuild is waited for to its end. Where one rebuild outlasts the request, 20 s, the making is refused, 503. A vacuum that gave way is taken
+  again after its pause: one that lasts more than 8 s comes to its end where no Space is made meanwhile.
 - **A person's bar.** Disabling a person at the issuer stops her next sign-in, not what she holds: a session lives to its end, an hour at
   most, and an API key to its own, 90 days unless its issuer set another, a year at most, and no request asks the issuer. When a person
   leaves, or her account is compromised, the operator bars her subject, the issuer's name for her:

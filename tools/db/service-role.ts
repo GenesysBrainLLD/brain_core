@@ -94,7 +94,7 @@ import { INGEST_JOB_LEASE_MARGIN_MS, INGEST_QUEUE_BATCH } from '../../services/c
 import { END_USER_KEPT_MS } from '../../services/core/src/worker/deletionRunner.ts';
 import { UPKEEP_STATEMENTS } from '../../services/core/src/worker/upkeepRunner.ts';
 import { askUpkeep, boundMaintenance, claimUpkeep, endUpkeep, nextUpkeepDue, releaseUpkeep, renewUpkeep, runUpkeep } from '../../services/core/src/repositories/upkeep.ts';
-import { heldForSpace, vacuumGivenUp } from '../../services/core/src/repositories/spaceReservation.ts';
+import { heldForSpace, vacuumWaitedFor } from '../../services/core/src/repositories/spaceReservation.ts';
 import { beginRound, nextRound } from '../../services/core/src/repositories/writerIndexes.ts';
 import { readApiKey } from '../../services/core/src/repositories/apiKeys.ts';
 import { markEndUserDeleted, readEndUserCreation, readEndUserDeletion, writeEndUser } from '../../services/core/src/repositories/endUsers.ts';
@@ -434,7 +434,7 @@ async function cutForAMaking(db: Database, session: Session, table: string): Pro
             await tx.execute(sql`LOCK TABLE core.${sql.identifier(table)} IN SHARE UPDATE EXCLUSIVE MODE`);
             waits = waiter.db.transaction((other) => heldForSpace(other, () => 20_000));
             for (let looks = 0; looks < 500; looks += 1) {
-                if (await vacuumGivenUp(db, pid, table, 0)) return true;
+                if (await vacuumWaitedFor(db, pid, table, true)) return true;
                 await new Promise((resolve) => { setTimeout(resolve, 10); });
             }
             return false;

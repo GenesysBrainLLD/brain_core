@@ -12,7 +12,7 @@ import { STATEMENT_POLICY, type DatabaseHandle } from '../../../../packages/db/s
 import {
     boundMaintenance, claimUpkeep, endUpkeep, nextUpkeepDue, releaseUpkeep, renewUpkeep, runUpkeep, UPKEEP_CHANNEL, type UpkeepBounds, type UpkeepClaim, type UpkeepRun,
 } from '../repositories/upkeep.ts';
-import { sharedWithSpaces, vacuumGivenUp } from '../repositories/spaceReservation.ts';
+import { sharedWithSpaces, vacuumWaitedFor } from '../repositories/spaceReservation.ts';
 import { beginRound, nextRound } from '../repositories/writerIndexes.ts';
 import { ERASURE_PAUSE_MS } from './erasureRunner.ts';
 import { INGEST_JOB_LEASE_MARGIN_MS, WORKER_SYSTEM_TIMER, type WorkerTimer } from './ingestWorker.ts';
@@ -50,8 +50,8 @@ export const UPKEEP_REBUILD: UpkeepBounds = Object.freeze({ statementTimeoutMs: 
 const UPKEEP_LOOK_MS = 250;
 
 /**
- * How long somebody waits for a table being vacuumed before the vacuum is given up: a moment at the first attempt, doubling at each one put off, so that Spaces made one upon another
- * do not keep a table from its vacuum for ever; at the most well within a request's life, so that no making is refused for one.
+ * How long a table being vacuumed is waited for, by one or by one after another, before the vacuum is given up: a moment at the first attempt, doubling at each one put off, so that a vacuum
+ * of some seconds comes to its end though Spaces are made all the while; at the most well within a request's life, so that no making is refused for one.
  */
 export const UPKEEP_PATIENCE_MS = { first: 250, most: 8_000 } as const;
 
@@ -122,8 +122,15 @@ export function createUpkeepRunner(options: UpkeepRunnerOptions): UpkeepRunner {
         if (options.maintenance === undefined) return runUpkeep(maintenance, claim);
         const pid = await boundMaintenance(maintenance, claim.kind === 'index' ? UPKEEP_REBUILD : UPKEEP_STATEMENTS);
         if (claim.kind !== 'table' || !sharedWithSpaces(claim.target)) return runUpkeep(maintenance, claim);
+        const patienceMs = pauseAfter(UPKEEP_PATIENCE_MS, claim.attempts + 1);
+        let waitedMs = 0;
         let givenUp = false;
-        const looked = every(UPKEEP_LOOK_MS, async () => (givenUp = await vacuumGivenUp(db, pid, claim.target, pauseAfter(UPKEEP_PATIENCE_MS, claim.attempts + 1))));
+        const looked = every(UPKEEP_LOOK_MS, async () => {
+            const enough = waitedMs >= patienceMs;
+            const waited = await vacuumWaitedFor(db, pid, claim.target, enough);
+            if (waited) waitedMs += UPKEEP_LOOK_MS;
+            return (givenUp = enough && waited);
+        });
         try {
             const run = await runUpkeep(maintenance, claim);
             return givenUp && run === 'statement_bound' ? 'lock_held' : run;
