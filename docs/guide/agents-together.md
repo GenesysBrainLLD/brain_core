@@ -362,7 +362,8 @@ change of it has its line in the audit log:
 
 - **A declaration that gives the choice sets it, whatever stood before**, one made again too, which is answered 200 and makes no new version.
   So an app that declares its type at each start, and gives the choice each time, undoes what an administrator chose meanwhile. Leave it out
-  of that declaration: a declaration, or a next version, that says nothing keeps what stands.
+  of that declaration, and make the choice once, with `gb --admin types state`: a declaration, or a next version, that says nothing keeps
+  what stands, and a new type is filled by texts until somebody chooses otherwise.
 - **To open a version and to give a type back to texts are two things.** `--type-version <n> --state open` does the first, and a type left to
   typed writes stays so; `--no-typed-writes-only` does the second.
 - **A type that a document's schema step created is adopted first**: an administrator declares its next version, `--type-id` in the place of
@@ -373,7 +374,8 @@ change of it has its line in the audit log:
 
 Once a type is left to typed writes:
 
-- **No text gives a record of it**, from the answer on: not even one that was being read as the administrator was answered.
+- **No text gives a record of it**, from the answer on: not even one that was being read as the administrator was answered, which is read
+  again whole, so that what it states goes under the other types.
 - **What a text says is kept, of that very ticket too.** Its passages are stored, searched and cited as any, and what it states is recorded
   under the types that are for texts. So where a ticket stands may be told twice, by the app under its type and by a note under an event or
   a finding: for the app's word, read the type's records ([What holds now](what-holds-now.md#what-a-reader-is-shown)).

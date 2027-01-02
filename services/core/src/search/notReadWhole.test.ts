@@ -1,7 +1,7 @@
 // What the records tool says of the text its records were not read from (tools.ts, unreadSaid; storeReads.ts, notReadWhole): of every document
 // within a read's reach that its third stage read only in part, or not at all since a type proposed for it was refused, how many they are, their
 // sections and the first of them, with what a reader does; and, where there is none, nothing, whatever else gave no record, nor of a type that
-// typed writes alone fill, which no document was to fill. On an invented project, a memory said a document, its residue written as a stage's.
+// typed writes alone fill, of which no document gives a record. On an invented project, a memory said a document, its residue written as a stage's.
 // Every value is invented. Needs a server.
 
 import { after, before, test } from 'node:test';

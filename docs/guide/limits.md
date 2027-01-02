@@ -579,8 +579,9 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
 - **Two types that mean one thing stay two**: a proposed type joins one only by its name and a contract that agrees, and no operation
   merges types.
 - **A type left to typed writes alone keeps what texts gave before, and lacks what they say meanwhile** ([Who fills a
-  type](agents-together.md#who-fills-a-type)): a record read before the choice stays until its document is sent again or deleted, and where
-  texts fill the type again, one that was read in between gives its records only once it is sent again.
+  type](agents-together.md#who-fills-a-type)): a record read before the choice stays until its document is sent again or deleted, and no set
+  of the type says any more that a document was read only in part for it. Where texts fill the type again, one that was read in between gives
+  its records only once it is sent again.
 - **What a text says of such a thing is recorded under another type**: a note that tells where a ticket stands may give an event or a finding
   that says so, beside the app's own record. The model that reads the text is told which types are not for it, and to make none that stands
   for one; should it make one that says much the same, nobody refuses it. And since it chooses a text's types knowing it, what the text states

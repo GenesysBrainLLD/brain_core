@@ -119,9 +119,10 @@ at the documents themselves. A search finds their passages, and the `read` tool 
 the ids and the note, and gives the counts of these documents alone.
 Every set that a read finds in those Spaces says so, of whatever type that texts fill, for as long as one document there is so: the reach is
 the documents that the reader may read in the read's Spaces, or those of them that the read names by their id, their writer, their source or
-their day. Of a type left to typed writes alone a set says nothing of it, for no document was to give a record of that type. Where there is no
-such document, the reply says nothing of it either. Nor does it tell of any other that nothing was read of, such as one whose records are
-still to come or a short memory for which no type was chosen: Limits says which.
+their day. Of a type left to typed writes alone a set says nothing of it, for no document gives a record of that type any more; the records
+that texts gave before the choice may still be short of some, and the set does not say it. Where there is no such document, the reply says
+nothing of it either. Nor does it tell of any other that nothing was read of, such as one whose records are still to come or a short memory
+for which no type was chosen: Limits says which.
 A unit's history lists every statement of it, latest first, a page at a time, each with where it stands today and what closed it; a
 cursor taken before the classes moved reads on, and says the unit may have changed.
 

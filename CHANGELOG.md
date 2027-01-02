@@ -105,12 +105,12 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   its place. A write refused before it was sent says that it was not made.
 - **A set of records says what was not read for it.** A long document's last sections may be left unread, and a section read in part: the
   facts they state are in no record, and a count or a list came short with nobody told. The records tool, for an agent as for the one that
-  answers, now says it on a set's first page and on its last: under `documents_not_read_whole`, how many documents in the read's reach were
-  read only in part, or not at all since a type proposed for them was refused, with their sections and the first five by their ids, and
-  under `unread_note` that nobody knows whether anything of the type is missing, and where to look. Of more than a thousand it says that they
-  are that many at the least, and names none; a reply that its rows fill has the counts alone. Documents that a 1.0 release read are told of
-  too. One that nothing was read of for another reason, as a short memory for which no type was chosen or a document whose records are still
-  to come, is not. Where there is none to tell of, a reply is as it was, and costs nothing more.
+  answers, now says it on a set's first page and on its last, of any type that texts fill: under `documents_not_read_whole`, how many
+  documents in the read's reach were read only in part, or not at all since a type proposed for them was refused, with their sections and the
+  first five by their ids, and under `unread_note` that nobody knows whether anything of the type is missing, and where to look. Of more than
+  a thousand it says that they are that many at the least, and names none; a reply that its rows fill has the counts alone. Documents that a
+  1.0 release read are told of too. One that nothing was read of for another reason, as a short memory for which no type was chosen or a
+  document whose records are still to come, is not. Where there is none to tell of, a reply is as it was, and costs nothing more.
 - **The worker's line says why the provider refused.** `job_attempt_ended` holds `outcome.provider`, the outcome, the status and the
   provider's code, one of a closed set, as a search's line does: of each attempt that an answer of the provider's ended, one put off for a
   quota or for a provider that is away among them. It said `unlisted` of a key refused. Of a document whose text was not read whole for its

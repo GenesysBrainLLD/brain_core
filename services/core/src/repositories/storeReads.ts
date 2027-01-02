@@ -3091,7 +3091,7 @@ export const decidedNotWhole = (stored: NotReadWholeStored | null, read: StoreRe
 // until its fronts weigh `walkMost`; where a participant, mention, role or document bounds them and nothing that holds is asked, how many
 // units match; and the records each period filter could not place. A type-wide read, and a filter of what holds, count no total. Where the
 // set starts and where it ends, the documents in its reach not read whole (notReadWhole), which a page between them reads no document for; and none
-// does of a type that typed writes alone fill: no document was to give a record of it, so that none is missing for one left unread.
+// does of a type that typed writes alone fill: no document gives a record of it any more, so that nobody is sent to look for one in those left unread.
 export async function readUnitPage(db: Executor, read: StoreRead & ClassRead & HoldsAt & UnitAsk & SaidAsked) {
     checkRead(read, [...recordNames(read), read.typeId, read.day, ...read.keyFields, ...[read.after, read.at].filter((k) => k !== undefined),
         ...periodNames(read.heldIn, read.day)]);
