@@ -108,15 +108,17 @@ const wordsIn = (part: Part): ReadonlyArray<readonly [number, string]> => part.m
 const textIn = (part: Part): string => wordsIn(part).map(([, text]) => text).join('\n');
 /** A table of `rows` lines under its heading, each one a fact. */
 const rowsOf = (ordinal: number, rows: number): SourcePassage => tablePassage(ordinal, 1, 1, [['Item', 'Price'], ...Array.from({ length: rows }, (_, k) => [`item ${k}`, String(k)])], 'Prices');
+/** A sentence that states nothing, long beside one that does. */
+const IDLE = 'It is well known in the village that whoever keeps a mill keeps it day after day, as those before did.';
 /** What a call answers of a section, or of a part of it, each record a finding that rests on the words given. */
 const answering = async (section: readonly SourcePassage[], cited: ReadonlyArray<readonly [passage: number, evidence: string, over?: Record<string, unknown>]>, part?: Part, passages: readonly unknown[] = []): Promise<Answered> =>
     askForRecords(modelDouble({ records: cited.map(([ordinal, evidence, over], k) => record('finding', { topic: 'notes', finding: evidence }, { evidence, passage: ordinal, statement: `TEST ${k}`, ...over })), passages }).model,
         { section, brief: BRIEF, briefWrite: BRIEF_WRITE, types: TYPES, documentId: DOCUMENT_ID, project: PROJECT, ...(part === undefined ? {} : { asked: { part } }) });
 
-// @lesson -- red with what an answer passed over left out (leftBy, `left`): the row it skipped is asked of nobody; red with what its last record rests on left
+// @lesson -- red with what an answer passed over left out (leftBy, `leaves`): the row it skipped is asked of nobody; red with what its last record rests on left
 // out: a row that states two facts gives one; red with prose cut at its lines alone (piecesOf): a sentence passed over in a paragraph that others were cited of
-// is lost.
-test('@lesson what a full answer leaves is every line of a table and every sentence of prose that none of its records rests on, passed over or past its end, and what the last one rests on', async () => {
+// is lost; red with what is passed over asked for whatever its like is: a manual's every sentence is asked of the model until it makes a record of it.
+test('@lesson what a full answer leaves is what follows its last record, what that one rests on, and what it passed over where records rest on STATED_SHARE of the text it went through, or of that table', async () => {
     const table = rowsOf(1, 6);
     const notes = passage(2, 1, 'The roof was mended. The gate was painted, and it was greased. Nobody came.\nThe lamp was lit. 灯がともった。門が閉まった。The well is dry.');
     const section = [table, notes];
@@ -124,12 +126,40 @@ test('@lesson what a full answer leaves is every line of a table and every sente
     const left = leftBy(wholeOf(section), answer.read);
     assert.deepEqual(left.flatMap(({ part }) => wordsIn(part)), [[1, 'Prices\nItem | Price'], [1, 'item 1 | 1'], [2, 'The gate was painted, and it was greased. Nobody came.\nThe lamp was lit. 灯がともった。門が閉まった。The well is dry.']]);
     // Nothing new came of it: the words it stops on are given up, and the rest is left.
-    assert.deepEqual(leftBy(wholeOf(section), answer.read, false).flatMap(({ part }) => wordsIn(part)).at(-1), [2, 'Nobody came.\nThe lamp was lit. 灯がともった。門が閉まった。The well is dry.']);
+    assert.deepEqual(leftBy(wholeOf(section), answer.read, 0, false).flatMap(({ part }) => wordsIn(part)).at(-1), [2, 'Nobody came.\nThe lamp was lit. 灯がともった。門が閉まった。The well is dry.']);
     // A part read on leaves of itself alone; where the last record rests on its last words, those; and where none rests on words of it, what it left is not known.
     const part = left[0]!.part;
     assert.deepEqual(leftBy(part, (await answering(section, [[1, 'item 1 | 1'], [2, 'Nobody came.']], part)).read).flatMap(({ part: each }) => textIn(each)),
-        ['Prices\nItem | Price\nThe gate was painted, and it was greased. Nobody came.\nThe lamp was lit. 灯がともった。門が閉まった。The well is dry.']);
+        ['Prices\nItem | Price\nNobody came.\nThe lamp was lit. 灯がともった。門が閉まった。The well is dry.']);
     assert.deepEqual(leftBy(part, (await answering(section, [[1, 'item 3 | 3'], [2, 'words of its own']], part)).read), [], 'records of other words than the part\'s');
+    // Where most state nothing, one passed over is as the others: of prose, and of a table of which a few lines do.
+    const rare = passage(3, 1, `The gate was painted. ${IDLE} It rained again. ${IDLE} The lamp was lit. The well is dry.`);
+    const sparse = await answering([rare, rowsOf(4, 9)], [[3, 'The gate was painted.'], [3, 'The lamp was lit.'], [4, 'item 0 | 0'], [4, 'item 5 | 5']]);
+    assert.deepEqual(leftBy(wholeOf([rare, rowsOf(4, 9)]), sparse.read).flatMap(({ part: each }) => wordsIn(each)), [[4, 'item 5 | 5\nitem 6 | 6\nitem 7 | 7\nitem 8 | 8']]);
+});
+
+// @lesson -- red with an answer that had room taken to have read all it was shown (leftBy, `untold`): asked for twenty-five records, a model leaves out a table of
+// twenty-six rows and goes on to what follows, and its facts are in no record, with nobody told; red with any table without a record asked for again: each list of
+// contents is a call more.
+test('@lesson a table of which an answer gave nothing is left where its lines are more than the answer had room for, in two passages as in one; where there was room for them, or some gave one, it is read', async () => {
+    const notes = passage(1, 1, `The roof was mended. ${IDLE} Nobody came. The lamp was lit.`);
+    const [table, other] = [rowsOf(2, 18), { ...rowsOf(3, 8), page: 2 }];
+    const section = [notes, table, other, passage(4, 1, 'The well is dry. It rained.')];
+    const answer = await answering(section, [[1, 'The roof was mended.'], [4, 'The well is dry.']]);
+    const lines = table.text.split('\n').length + other.text.split('\n').length;
+    for (const room of [1, lines - 1]) {
+        const left = leftBy(wholeOf(section), answer.read, room);
+        assert.deepEqual(left.map(({ part }) => textIn(part)), [`${table.text}\n${other.text}`], `room for ${room}`);
+    }
+    assert.deepEqual(leftBy(wholeOf(section), answer.read, lines), [], 'there was room for it');
+    const some = await answering(section, [[1, 'The roof was mended.'], [3, 'item 7 | 7'], [4, 'The well is dry.']]);
+    assert.deepEqual(leftBy(wholeOf(section), some.read, 3), [], 'the same table gave one');
+    assert.deepEqual(leftBy(wholeOf(section), some.read).flatMap(({ part }) => wordsIn(part)), [[4, 'The well is dry. It rained.']], 'nor in a full one, a line of its twenty-six');
+    assert.equal(leftBy(wholeOf(section), answer.read).flatMap(({ part }) => textIn(part)).join('\n').includes('item 0 | 0'), true, 'a full answer had no room');
+    // What another table gave a line is that one's alone.
+    const next = tablePassage(5, 2, 2, Array.from({ length: 20 }, (_, k) => [`next ${k}`, String(k)]));
+    const full = leftBy(wholeOf([table, next]), (await answering([table, next], Array.from({ length: 12 }, (_, k) => [5, `next ${k} | ${k}`] as const))).read);
+    assert.equal(full.reduce((sum, { likely }) => sum + likely, 0), 8);
 });
 
 // @lesson -- red with what is left asked in one part (leftBy, `evenly`): the seconds of a hundred records; red with a table's lines told as its prose's were

@@ -65,7 +65,7 @@ test('@lesson a dense section gives each fact once, its records\' ids their plac
     const three = await throughStages(s, w, written, 3, doubles);
     assert.deepEqual(await runStageThree(laterPorts(w, s.db, doubles), three), { kind: 'committed', written: 72 });
     assert.deepEqual(calls.map(({ whole, most }) => [whole, most]), [[true, PART_RECORDS], ...calls.slice(1).map(() => [false, PART_RECORDS])], 'whole, then what it left');
-    assert.ok(calls.length >= 4 && calls[1]!.passages.includes(1) && calls[1]!.passages.includes(3) && !calls.slice(2).some(({ passages }) => passages.includes(1)), 'from the third paragraph on, and the lines of no fact before it');
+    assert.ok(calls.length >= 4 && calls[1]!.passages.includes(3) && !calls.slice(1).some(({ passages }) => passages.includes(1)), 'from the third paragraph on');
     const order = new Map(stated.flat().map((_, k) => [recordMemoryId(written.documentId, 1, k), k]));
     const records = (await recordsOf(written.documentId)).sort((a, b) => order.get(a.memory_id)! - order.get(b.memory_id)!);
     assert.deepEqual(records.map(({ content }) => content), stated.flat());

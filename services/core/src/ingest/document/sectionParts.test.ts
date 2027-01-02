@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import {
     ModelCallDeferred, ModelCallMisconfigured, ModelCallRefused, ModelCallRetryable, ModelCallStopped, ModelCallTimedOut, UnusableModelOutput,
 } from '../../../../../packages/model-client/src/index.ts';
-import { PART_RECORDS } from './records.ts';
+import { PART_RECORDS, STATED_SHARE } from './records.ts';
 import { MOST_CALLS, PARTS_AT_ONCE, PART_LEAD_MS, PART_LONGEST_PAUSE_MS, PART_PAUSE_MS, PartTooLate, RecordsOutOfTime } from './sectionParts.ts';
 import { passage } from './testing/fixtures.ts';
 import { drawing, everyFact, importing, reading, type Call, type Fact, type Fails } from './testing/reading.ts';
@@ -54,6 +54,25 @@ test('@lesson what a full answer passed over is asked for with what follows it: 
     assert.deepEqual(calls[1]!.facts, everyFact(sections).slice(24), 'the five between them, and the last');
 });
 
+// @lesson -- red with an answer that had room taken to have read its section (take, `room`): asked for twenty-five records, a model leaves out the table that would
+// pass them, goes on to what follows, and its rows are in no record, with nobody told; red with a table that states nothing asked for for as long as there are calls.
+test('@lesson a table that a section\'s answer left out, of more rows than it had room for, is asked for on its own and read; one left out again states nothing, and is asked for no more', async () => {
+    const table = (ordinal: number, rows: number, name: string): SourcePassage => ({ ...passage(ordinal, 1, numbered(rows, name).join('\n')), isTable: true });
+    const text = [passage(1, 1, numbered(8, 'a').join('\n')), table(2, 30, 't'), passage(3, 1, numbered(6, 'b').join('\n'))];
+    const of = (...names: readonly string[]) => (shown: readonly Fact[]) => shown.filter(({ statement }) => names.includes(statement[0]!));
+    const whole = (gives: (shown: readonly Fact[]) => readonly Fact[], then: (shown: readonly Fact[]) => readonly Fact[]) => (shown: readonly Fact[], call: Call) => (call.whole ? gives(shown) : then(shown));
+    const read = await reading([text], { gives: whole(of('a', 'b'), of('t')) });
+    assert.deepEqual([read.read, read.value!.inPart, read.calls.map((call) => call.facts.length)], [everyFact([text]), [], [44, 30, 6]]);
+    for (const bound of [480, 16]) {
+        const none = await reading([text], { bound, gives: of('a', 'b') });
+        assert.deepEqual([none.read.length, none.value!.inPart, none.calls.length], [14, [], 2], `a bound of ${bound}`);
+    }
+    assert.equal((await reading([text], { gives: of() })).calls.length, 1, 'one that gave nothing at all went on to nothing');
+    // Rows that it had room for, and chose not to write, are none.
+    const few = [text[0]!, table(2, 11, 't'), text[2]!];
+    assert.deepEqual([(await reading([few], { gives: of('a', 'b') })).calls.length, (await reading([few], { gives: of('a') })).calls.length], [1, 1]);
+});
+
 // @lesson -- red with a line that half of an answer's records rest on begun past them (leftBy, `restsOn`): of the facts it states those the answer had no room
 // for are asked of nobody; red with them asked for and nobody told which are written: the model gives the first ones again.
 test('@lesson the line an answer stops on is asked for again whole, however many of its records rest there, its facts already written told: lines of more facts than an answer holds are read to their end', async () => {
@@ -82,7 +101,7 @@ test('@lesson a model that gives the records written already once more is not as
     const again = await reading([wide], { byLine: true, gives: (shown) => shown });
     assert.deepEqual([again.read, again.value!.inPart, again.calls.length], [[...numbered(PART_RECORDS, 'w'), 'x1', 'x2'], [0], 4]);
     // So too where the words it stops on are some of its part, and the rest is read to its end.
-    const some = lines(...numbered(20, 'a'), ...numbered(40, '- nothing '), numbered(30, 'w').join(' + '), 'x1', 'x2');
+    const some = lines(...numbered(20, 'a'), ...numbered(4, '- nothing '), numbered(30, 'w').join(' + '), 'x1', 'x2');
     const given = await reading([some], { byLine: true, gives: (shown) => shown.filter(({ statement }) => !statement.startsWith('-')) });
     assert.deepEqual([given.read, given.value!.inPart, given.calls.length], [[...numbered(20, 'a'), ...numbered(PART_RECORDS, 'w'), 'x1', 'x2'], [0], 4]);
     // Records that rest on no words of the text: where the answer stopped is not known, and its section is told.
@@ -329,12 +348,14 @@ test('@lesson whatever fails, whatever a model leaves out or gives again, and wh
     const drawn = drawing(17);
     const ended = { whole: 0, short: 0, failed: 0, again: 0, leftOut: 0 };
     for (let round = 0; round < 200; round += 1) {
-        const sections = Array.from({ length: 1 + drawn(6) }, (_, at) => Array.from({ length: 1 + drawn(4) }, (_passage, k) => passage(k + 1, 1, Array.from({ length: 1 + drawn(40) },
-            (_line, line) => Array.from({ length: 1 + drawn(drawn(20) === 0 ? 40 : 2) }, (_fact, fact) => `s${at}p${k}l${line}f${fact}`).join(' + ')).join('\n'))));
+        const sections = Array.from({ length: 1 + drawn(6) }, (_, at) => Array.from({ length: 1 + drawn(4) }, (_passage, k): SourcePassage => ({ ...passage(k + 1, 1, Array.from({ length: 1 + drawn(40) },
+            (_line, line) => Array.from({ length: 1 + drawn(drawn(20) === 0 ? 40 : 2) }, (_fact, fact) => `s${at}p${k}l${line}f${fact}`).join(' + ')).join('\n')), isTable: drawn(3) === 0 })));
         // Of a hundred calls, as many as a round draws fail, each in one of the ways there are; and in some rounds the provider is out of reach for a while, or takes few a minute.
         const [failing, minute, from, until] = [drawn(2) * drawn(40), drawn(4) === 0 ? 5 + drawn(20) : Number.POSITIVE_INFINITY, drawn(200_000), drawn(2) * drawn(300_000)];
         // Of a hundred facts a call shows, as many as a round draws are left out of its answer, and as many of those written already given again, or of its section's others given beside them.
-        const [omits, repeats, strays] = [drawn(2) * drawn(30), drawn(2) * drawn(100), drawn(3) === 0 ? drawn(10) : 0];
+        const [omits, repeats, strays] = [drawn(2) * drawn(drawn(3) === 0 ? 95 : 30), drawn(2) * drawn(100), drawn(3) === 0 ? drawn(10) : 0];
+        // In some rounds a section's first answer leaves out a table it has no room for, or any.
+        const skips = drawn(3) === 0;
         const taken: number[] = [];
         // The facts a call that was not full was shown and did not give: its model's to answer for.
         const unsaid = new Set<string>();
@@ -342,11 +363,24 @@ test('@lesson whatever fails, whatever a model leaves out or gives again, and wh
             const first = (p: SourcePassage): string => p.text.split(/ \+ |\n/u)[0]!;
             const others = call.whole || drawn(100) >= strays ? [] : sections[call.section]!.filter((p) => drawn(2) === 0 && !call.facts.includes(first(p)))
                 .map((p): Fact => ({ at: call.section, statement: first(p), passage: p, start: 0, end: first(p).length }));
-            const facts = [...shown.filter(({ statement }) => (call.written.includes(statement) ? drawn(100) < repeats : drawn(100) >= omits)), ...others].slice(0, call.most);
-            // Nor, in one that was, beside another of the same line: a line that a record rests on is read.
+            const tables = new Set(skips && call.whole ? sections[call.section]!.filter((p) => p.isTable && drawn(2) === 0).map((p) => p.ordinal) : []);
+            const facts = [...shown.filter(({ statement, passage: p }) => (tables.has(p.ordinal) ? false : call.written.includes(statement) ? drawn(100) < repeats : drawn(100) >= omits)), ...others].slice(0, call.most);
+            // Nor, in one that was, beside another of the same line: a line that a record rests on is read. Nor where little of what it went through has a record.
             const line = ({ passage: p, start }: Fact): string => `${p.ordinal} ${p.text.slice(0, start).split('\n').length}`;
             const rested = new Set(facts.map(line));
-            for (const fact of shown) if (!facts.some(({ statement }) => statement === fact.statement) && (facts.length < call.most || rested.has(line(fact)))) unsaid.add(`${call.section} ${fact.statement}`);
+            const [room, lines] = [call.most - facts.length, [...new Map(shown.map((fact) => [line(fact), fact])).entries()]];
+            const through = lines.slice(0, room > 0 ? lines.length : lines.findLastIndex(([at]) => rested.has(at)) + 1);
+            const textOf = ({ passage: p, start }: Fact): number => p.text.slice(0, start).split('\n').length - 1;
+            const kind = ({ passage: p }: Fact): number => (p.isTable ? p.ordinal : 0);
+            const weigh = (of: number, all: boolean): number => through.filter(([at, fact]) => kind(fact) === of && (all || rested.has(at))).reduce((sum, [, fact]) => sum + fact.passage.text.split('\n')[textOf(fact)]!.trim().length, 0);
+            const news = facts.some(({ statement }) => !call.written.includes(statement));
+            for (const fact of shown) {
+                if (facts.some(({ statement }) => statement === fact.statement)) continue;
+                const [of, at] = [kind(fact), line(fact)];
+                const [passedOver, untold] = [through.some(([one]) => one === at), of !== 0 && weigh(of, false) === 0];
+                const again = untold ? (room === 0 || news) && through.filter(([, one]) => kind(one) === of).length > room : room === 0 && (!passedOver || weigh(of, false) >= STATED_SHARE * weigh(of, true));
+                if (rested.has(at) || (passedOver && !again)) unsaid.add(`${call.section} ${fact.statement}`);
+            }
             return facts;
         };
         const { value, error, left, calls, given, records } = await reading(sections, {

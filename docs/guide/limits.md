@@ -747,8 +747,9 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   again, the document is read again whole. Of a dense document of eight sections, some fifty facts in each, all is read at 90 tokens a second
   and at half that speed; at a quarter of it, half may be left. An account of ten calls a minute reads it in some four minutes, one of four
   in seven, and one of three or fewer may leave parts of it.
-- **What a model leaves out of an answer that ended is told by nobody.** What an answer passed over on its way to a full one is asked for
-  again; but of a section whose answer was not full, a fact it missed is in no record, and nothing says so.
+- **What a model itself leaves out is told by nobody.** A fact that it passes over as it reads a section is in no record, and nothing says so.
+  What is asked for again is a table that it gave nothing of, where it had no room for its rows, and, in a section of more than 25 records
+  whose text mostly states facts, each sentence and each row that it passed over.
 - **One line, or one sentence, is not cut**: where its facts are more than an answer holds it is asked for again, what was written of it told,
   for as long as an answer brings something new; where the call for it alone is cut, it is left. The section is then counted read in part.
 - **A reference that a text writes with marks around it is joined to an app's only where the app's was there first** ([What holds

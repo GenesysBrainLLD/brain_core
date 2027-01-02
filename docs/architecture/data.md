@@ -683,10 +683,14 @@ A third stage pays for its model's calls and its maskings before its single comm
 asked for whole, in one call, for its first `PART_RECORDS` (25) records: most sections state no more, and are read in that call. An answer of
 as many stops there, and what it leaves is asked for in parts, at once, each shown the section whole. `sectionParts.ts` says what is asked
 for, and when:
-- **what an answer leaves** (`leftBy` in `records.ts`): each line of a table and each sentence of prose that no record of it rests on, past
-  its last record or passed over on the way, and what that last one rests on, which may state more: its statement is told, not to be given
-  again. In as many parts as the records to come are likely to fill, seven tenths of an answer each (`PART_LIKELY`), by what each line and
-  each sentence gave so far. Words that an answer stops on twice, giving nothing new, are given up, and told;
+- **what an answer that stopped leaves** (`leftBy` in `records.ts`): each line of a table and each sentence of prose past its last record,
+  and what that one rests on, which may state more: its statement is told, not to be given again. What it passed over on the way too, where
+  records rest on a third of the text it went through (`STATED_SHARE`): where less does, as in a manual most of whose sentences are no
+  fact, one passed over is as the others are, and the model, asked for it again, makes a record of it all the same. In as many parts as the
+  records to come are likely to fill, seven tenths of an answer each (`PART_LIKELY`), by what each line and each sentence gave so far. Words
+  that an answer stops on twice, giving nothing new, are given up, and told;
+- **a table that an answer gave nothing of**, where its lines are more than the answer still had room for, whether it stopped or not: asked for
+  a number of records, a model may leave out the table that would pass it, and go on to what follows. It is asked for on its own, once;
 - **the version's bound** (`MAX_VERSION_RECORDS`, 480): each section has its share of it, and past that what the others turn out not to want;
 - `PARTS_AT_ONCE` (24) calls in flight at the most, and `MOST_CALLS` (144) in all. Where the address takes the provider's cache, the first
   of several parts asked at once goes `PART_LEAD_MS` (5 s) before the others, whose prompts then begin with what the provider holds. A

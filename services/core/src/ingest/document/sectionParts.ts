@@ -1,7 +1,7 @@
 // The calls of a version's records: what of its sections is asked for, when, and what becomes of a call that does not answer (stageThree.ts runs it, records.ts
 // makes each call and shapes its records). A SECTION IS ASKED FOR WHOLE, in one call, for its first records: one that states no more than that is read, as most
-// are. An answer of as many as it was asked for stops there, and what it leaves (records.ts, leftBy) is asked for in parts, at once, each shown the section whole,
-// until none stops. WHAT DOES NOT ANSWER costs its own part alone: one cut -- by its budget, by what stands between, or with an answer no JSON reads -- is asked
+// are. An answer of as many as it was asked for stops there, and what it leaves (records.ts, leftBy), as a table that any answer left out, is asked for in parts, at
+// once, each shown the section whole, until none stops. WHAT DOES NOT ANSWER costs its own part alone: one cut -- by its budget, by what stands between, or with an answer no JSON reads -- is asked
 // again in smaller parts, each for half as many; one refused for good is left unread; one the provider could not take -- a rate, an overload, a connection
 // refused -- is asked again whole after the wait it said, or a pause that doubles; and no answer that came is asked for twice. What ends the version's other
 // calls too ends the reading, as it ends any work: a quota spent, a key refused, a deletion, a worker that closes, the masker failing. So does a failure where
@@ -178,18 +178,18 @@ export function readSections(toRead: readonly ToRead[], ports: ReadingPorts, bou
             next();
         };
 
-        /** An answer taken: its records among its section's; and what it leaves, where it stopped at the `asked` records it was asked for. */
+        /** An answer taken: its records among its section's; and what it leaves, above all where it stopped at the `asked` records it was asked for. */
         const take = (ask: Ask, asked: number, answer: Answered, tookMs: number): void => {
             const one = ask.in;
             const had = one.answered?.read.length ?? 0;
             one.answered = gather(one.answered, answer);
-            if (answer.counts.answered < asked) return;
-            pace = Math.max(pace, tookMs / answer.counts.answered);
-            // One that brings nothing new would stop on the same words again: they are given up, told, and the rest asked for. So is what follows records that rest
-            // on no words of the part: where it stopped is not known.
+            const room = Math.max(0, asked - answer.counts.answered);
             const brought = one.answered.read.length > had;
-            const left = leftBy(ask.part ?? wholeOf(one.of.section), answer.read, brought);
-            if (!brought || left.length === 0) one.left = true;
+            // One that had room and brings nothing new has read its part. One that stopped and brings nothing new would stop on the same words again: they are given
+            // up, told, and the rest asked for. So is what follows records that rest on no words of the part: where it stopped is not known.
+            const left = room > 0 && !brought ? [] : leftBy(ask.part ?? wholeOf(one.of.section), answer.read, room, brought);
+            if (room === 0) pace = Math.max(pace, tookMs / answer.counts.answered);
+            if (room === 0 && (!brought || left.length === 0)) one.left = true;
             waiting.push(...left.map(({ part, likely }, k) => ({ ...ask, part, likely, failed: 0, last: false, among: left.length === 1 ? null : k })));
         };
 

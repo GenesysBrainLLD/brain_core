@@ -48,6 +48,12 @@ export const PART_RECORDS = 25;
  */
 export const PART_LIKELY = PART_RECORDS * 0.7;
 
+/**
+ * How much of the text an answer went through rests a record, at the least, for what it passed over there to be asked for again: where less does, as in a manual
+ * most of whose sentences are no fact, one passed over is as the others are, and asked for again it is made a record of all the same. Provisional.
+ */
+export const STATED_SHARE = 1 / 3;
+
 /** What a part whose call was cut is asked again in, where it is longer: as many parts as hold no more characters, or lines of a table, than these. Provisional. */
 export const CUT_CHARS = 3_000;
 export const CUT_ROWS = 20;
@@ -254,27 +260,46 @@ export function smallerThan(part: Part): Part[] | null {
 /** Whether a record's words stand, some of them, in a stretch. */
 const restsOn = ({ passage, words }: Read, stretch: Stretch): boolean => words !== null && passage.ordinal === stretch.passage.ordinal && words.start < stretch.end && words.end > stretch.start;
 
+/** The table a piece is a line of, by its number in its document; null for a sentence of prose. */
+const tableOf = ({ passage }: Stretch): number | null => (passage.isTable ? passage.lines[0]?.tableNo ?? -passage.ordinal : null);
+
 /**
- * What an answer that stopped at the records it was asked for leaves of its part: each piece that none of its records rests on, past its end or passed over on
- * the way, and what the last of them rests on, which may state more, unless `again` says that it has no more to give. In as many parts as the records to come are likely to fill, by what each
- * line of its tables and each sentence of its prose gave so far; a line of a table, where none was read yet, is likely one, and what was passed over or stopped on
- * none. With each part, how many it is likely to give. None where no record of it rests on words of the part: what it left is not known.
+ * What an answer leaves of its part. Of one that stopped at the records it was asked for (`room`, none): every piece past its last record; what that one rests on,
+ * which may state more, unless `again` says that it has no more to give; and what it passed over on the way, of its prose or of a table, where records rest on
+ * STATED_SHARE of what it went through of it. Of any answer, a table it gave nothing of, where the lines are
+ * more than it still had room for: asked for a number of records, a model may leave out a table that would pass it, and go on to what follows.
+ * In as many parts as the records to come are likely to fill, by what each line of its tables and each sentence of its prose gave so far; a line of a table, where
+ * none gave any, is likely one, and what was passed over or stopped on none. With each part, how many it is likely to give. None where no record of an answer
+ * that stopped rests on words of the part: what it left is not known.
  */
-export function leftBy(part: Part, read: readonly Read[], again = true): ReadonlyArray<{ readonly part: Part; readonly likely: number }> {
+export function leftBy(part: Part, read: readonly Read[], room = 0, again = true): ReadonlyArray<{ readonly part: Part; readonly likely: number }> {
     const pieces = piecesOf(part);
     const last = read.findLast((record) => pieces.some((piece) => restsOn(record, piece)));
-    if (last === undefined) return [];
-    const end = pieces.findIndex((piece) => restsOn(last, piece));
-    const seen = pieces.slice(0, end + 1);
+    if (last === undefined && room <= 0) return [];
+    // An answer that had room went through the whole of its part.
+    const end = room > 0 ? pieces.length - 1 : pieces.findIndex((piece) => restsOn(last!, piece));
+    const stated = (piece: Stretch): boolean => read.some((record) => restsOn(record, piece));
+    const kinds = new Map<number | null, { lines: number; length: number; stated: number }>();
+    for (const piece of pieces.slice(0, end + 1)) {
+        const [kind, length] = [kinds.get(tableOf(piece)) ?? { lines: 0, length: 0, stated: 0 }, wordsOf(piece).trim().length];
+        kinds.set(tableOf(piece), { lines: kind.lines + 1, length: kind.length + length, stated: kind.stated + (stated(piece) ? length : 0) });
+    }
+    const untold = (piece: Stretch): boolean => tableOf(piece) !== null && (kinds.get(tableOf(piece))?.stated ?? 0) === 0;
+    const leaves = (piece: Stretch, at: number): boolean => {
+        if (stated(piece)) return again && room <= 0 && restsOn(last!, piece);
+        if (at > end) return true;
+        const kind = kinds.get(tableOf(piece))!;
+        return untold(piece) ? kind.lines > room : room <= 0 && kind.stated >= STATED_SHARE * kind.length;
+    };
+    const left = pieces.filter(leaves);
+    if (left.length === 0) return [];
     const given = (isTable: boolean): number => {
-        const of = seen.filter(({ passage }) => passage.isTable === isTable).length;
+        const of = [...kinds].filter(([table, kind]) => (table !== null) === isTable && (!isTable || kind.stated > 0)).reduce((sum, [, kind]) => sum + kind.lines, 0);
         return of === 0 ? (isTable ? 1 : 0) : read.filter((record) => record.words !== null && record.passage.isTable === isTable).length / of;
     };
     const each = { table: given(true), prose: given(false) };
-    const past = new Set(pieces.slice(end).filter((piece) => !restsOn(last, piece)));
-    const likely = (piece: Stretch): number => (!past.has(piece) ? 0 : piece.passage.isTable ? each.table : each.prose);
-    const left = pieces.filter((piece) => (again && restsOn(last, piece)) || !read.some((record) => restsOn(record, piece)));
-    if (left.length === 0) return [];
+    const past = new Set(pieces.slice(end + 1));
+    const likely = (piece: Stretch): number => (!past.has(piece) || stated(piece) ? 0 : piece.passage.isTable ? each.table : each.prose);
     const whole = left.reduce((sum, piece) => sum + likely(piece), 0);
     if (whole === 0) return [{ part: joined(left), likely: 1 }];
     const parts = evenly(left, Math.ceil(whole / PART_LIKELY), likely);
