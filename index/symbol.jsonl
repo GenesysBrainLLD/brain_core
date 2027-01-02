@@ -4018,7 +4018,7 @@
 {"name":"GATEWAY","kind":"const","module":"packages/model-client/src/client.test.ts","file":"packages/model-client/src/client.test.ts","line":53,"exported":false}
 {"name":"GATEWAY_CODES","kind":"const","module":"packages/model-client/src/testing/gatewayDouble.ts","file":"packages/model-client/src/testing/gatewayDouble.ts","line":11,"exported":true}
 {"name":"GATEWAY_HEADERS","kind":"const","module":"packages/model-client/src/client.test.ts","file":"packages/model-client/src/client.test.ts","line":57,"exported":false}
-{"name":"GATE_MASKER","kind":"const","module":"tools/db/service-role.ts","file":"tools/db/service-role.ts","line":3197,"exported":false}
+{"name":"GATE_MASKER","kind":"const","module":"tools/db/service-role.ts","file":"tools/db/service-role.ts","line":3201,"exported":false}
 {"name":"GBC_FIXED_BYTES","kind":"const","module":"services/core/src/schema/masking-registry.ts","file":"services/core/src/schema/masking-registry.ts","line":28,"exported":true}
 {"name":"GBC_LEAST_BYTES","kind":"const","module":"services/core/src/ingest/contract.ts","file":"services/core/src/ingest/contract.ts","line":710,"exported":false}
 {"name":"GBC_VALUE_BYTES","kind":"const","module":"services/core/src/schema/masking-registry.ts","file":"services/core/src/schema/masking-registry.ts","line":31,"exported":true}
@@ -25552,7 +25552,7 @@
 {"name":"servesUntilTold","kind":"function","module":"tools/copies/main.ts","file":"tools/copies/main.ts","line":433,"exported":true}
 {"name":"service","kind":"function","module":"tools/release/server/run.test.ts","file":"tools/release/server/run.test.ts","line":90,"exported":false}
 {"name":"serviceOf","kind":"function","module":"tools/indexer/modules.ts","file":"tools/indexer/modules.ts","line":30,"exported":true}
-{"name":"serviceRole","kind":"function","module":"tools/db/service-role.ts","file":"tools/db/service-role.ts","line":3199,"exported":true}
+{"name":"serviceRole","kind":"function","module":"tools/db/service-role.ts","file":"tools/db/service-role.ts","line":3203,"exported":true}
 {"name":"serviceRoleControls","kind":"function","module":"tools/db/check.ts","file":"tools/db/check.ts","line":539,"exported":true}
 {"name":"servicesOnDisk","kind":"function","module":"tools/grants/check.ts","file":"tools/grants/check.ts","line":98,"exported":true}
 {"name":"session","kind":"const","module":"tools/work/blocks.ts","file":"tools/work/blocks.ts","line":19,"exported":false}

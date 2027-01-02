@@ -680,7 +680,8 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
         // The records tool's pages of units: a type read whole from its first unit, and as an answer reads it, with where what its rows say is written, a period asked or none; bounded by every filter, a value's tested on each front
         // with the period it holds in, after a unit, which counts none; bounded by a key's field alone, at a unit; by a key's field with the
         // period it holds in, of a word, its fronts read by their addresses, and of a name, whose walk weighs what its fronts read through their
-        // tags; the type's units of the reader's own writes held in a period, no value asked. No record is of the type: no unit, none counted.
+        // tags; the type's units of the reader's own writes held in a period, no value asked; and a type that typed writes alone fill, whose page looks
+        // for no document not read whole. No record is of the type: no unit, none counted.
         const units = { ...read, generation: 0, day: '2026-06-30', typeId: `typ_${'0a'.repeat(12)}`, keyFields: ['role'], rows: 25, walkMost: WALK_US_MOST };
         const whole = await readUnitPage(db, units);
         const followed = await readUnitPage(db, { ...units, saidIn: true });
@@ -690,6 +691,7 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
         const keyHeld = await readUnitPage(db, { ...units, ...filter, heldIn: period });
         const nameHeld = await readUnitPage(db, { ...units, ...filter, fieldEquals: [{ field: 'role', value: PARTICIPANT }], heldIn: period });
         const heldAlone = await readUnitPage(db, { ...units, heldIn: period, filters: { writers: [MINE] } });
+        const typedAlone = await readUnitPage(db, { ...units, typedWritesOnly: true });
         wrong.push(
             none(whole.units), whole.counts.total === null && !whole.counts.anyOfType ? undefined : 'a type read whole counted a unit, or no total',
             none(followed.units), followed.counts.total === null && !followed.counts.anyOfType ? undefined : 'a type read whole with its ends counted a unit, or no total',
@@ -699,6 +701,8 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
             none(nameHeld.units), nameHeld.counts.total === null ? undefined : `a name's key field's page of what holds counted ${String(nameHeld.counts.total)}`,
             none(heldAlone.units), heldAlone.counts.total === null ? undefined : `a type's units held in a period counted ${String(heldAlone.counts.total)}`,
             none(keyed.units), keyed.counts.total === 0 ? undefined : `a page bounded by a key's field counted ${String(keyed.counts.total)}`,
+            none(typedAlone.units), typedAlone.counts.total === null && typedAlone.notWhole === null ? undefined
+                : `a page of a type that typed writes alone fill counted ${String(typedAlone.counts.total)}, or a document not read whole`,
         );
         return first(...wrong);
     });
