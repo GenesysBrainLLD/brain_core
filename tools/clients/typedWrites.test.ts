@@ -275,11 +275,13 @@ test('@lesson who fills a type, by each client: declared through gb by one flag 
     // A version with no state, a state with no version, or neither and no choice: refused by the flags it wants, before anyone is asked anything.
     const asked = world.provider.authorizations.length;
     for (const [flags, wants] of [[['--state', 'open'], /--type-version and --state go together/u], [['--type-version', '1', '--typed-writes-only'], /--type-version and --state go together/u],
-        [[], /gb types state takes --type-version and --state, or --typed-writes-only/u]] as const) {
+        [[], /gb types state takes --type-version and --state, or --typed-writes-only/u], [['--typed-writes-only', '--no-typed-writes-only'], /--typed-writes-only and --no-typed-writes-only say opposite things/u]] as const) {
         const refused = await world.gb(['--admin', 'types', 'state', declared.typeId, ...flags]);
         assert.deepEqual([refused.status, wants.test(refused.stderr), /gb types state --help/u.test(refused.stderr)], [2, true, true], refused.stderr);
     }
-    assert.equal(world.provider.authorizations.length, asked);
+    const opposite = await world.gb(['--admin', ...declaring({ ...SURVEY, name: 'both_ways', typedWritesOnly: true }), '--no-typed-writes-only']);
+    assert.deepEqual([opposite.status, /--typed-writes-only and --no-typed-writes-only say opposite things/u.test(opposite.stderr)], [2, true], opposite.stderr);
+    assert.deepEqual([world.provider.authorizations.length, (await only())['both_ways 1'], (await only())['survey_item 1']], [asked, undefined, true], 'nobody asked, nothing changed');
     assert.equal((await admin.closeType({ projectId, typeId: through.typeId, typedWritesOnly: false } as never) as Version).typedWritesOnly, undefined, 'through the SDK');
     // The local MCP hands the catalog on as the core answers it.
     const replies: string[] = [];

@@ -154,6 +154,8 @@ export type FlagSpec = {
     readonly syntax?: string;
     /** Taken on the line and never read, its input one the command makes by itself: a line that gives it is told so, and no help lists it. */
     readonly idle?: true;
+    /** A switch that a line gives one way: one that gives it both, `--x` and `--no-x`, is refused, where of any other switch the last one holds. */
+    readonly oneWay?: true;
 };
 
 /** The texts of a JSON list, or null for a value that is no such list. */
@@ -214,7 +216,9 @@ export function parseFlags(tokens: readonly string[], spec: ReadonlyMap<string, 
         if (flag === undefined) usage(`the argument ${atPlace(at[i]!)}, is no flag of this command`);
         if (flag.kind === 'switch') {
             if (inline !== undefined && inline !== 'true' && inline !== 'false') usage(`--${name} is true or false`);
-            flags.set(name, negated ? false : inline === undefined ? true : inline === 'true');
+            const given = negated ? false : inline === undefined ? true : inline === 'true';
+            if (flag.oneWay === true && flags.get(name) === !given) usage(`--${name} and --no-${name} say opposite things: give one of them`);
+            flags.set(name, given);
             continue;
         }
         const value = inline ?? tokens[i + 1];
@@ -277,12 +281,15 @@ const RIGHT_ONE: Readonly<Record<string, string>> = Object.freeze({
     subject: 'depot,tenant',
 });
 
+/** The inputs whose switch a line gives one way: who fills a type, for a script that adds the one to a line with the other would let in the texts that line keeps out. */
+const ONE_WAY: ReadonlySet<string> = new Set(['typedWritesOnly']);
+
 /** The flag an input is given by: a switch for a boolean, a list for an array of single values, a value for the rest, JSON where it holds objects or lists. */
 export function flagOf(input: ClientInput): FlagSpec {
     const type = typeOf(input.schema);
     if (type === 'array' && !isJsonList(input.schema)) return { input: input.name, kind: 'list' };
     if (type === 'array') return { input: input.name, kind: 'value', json: true, ...(listsOfSingles(input.schema) ? { lists: true, syntax: LISTS } : { syntax: JSON_LIST }) };
-    return { input: input.name, kind: type === 'boolean' ? 'switch' : 'value', ...(type === 'object' ? { json: true } : {}) };
+    return { input: input.name, kind: type === 'boolean' ? 'switch' : 'value', ...(ONE_WAY.has(input.name) ? { oneWay: true } : {}), ...(type === 'object' ? { json: true } : {}) };
 }
 
 /**
