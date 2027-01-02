@@ -1548,8 +1548,8 @@ export async function readWrittenAsOne(db: Executor, read: StoreRead & ClassRead
 
 /**
  * The versions of the types of the read's project's catalog, of `typeNames` or every one, by name and version: what a record of each
- * writes, and the write that created it, where one did. The catalog is the project's, read by every reader of it the gate admits; no row
- * of it is a writer's.
+ * writes, whether typed writes alone fill its type, and the write that created it, where one did. The catalog is the project's, read by every
+ * reader of it the gate admits; no row of it is a writer's.
  */
 export async function readTypes(db: Executor, read: StoreRead & { readonly typeNames?: readonly string[]; readonly take?: PageAsk<TypeKey> }) {
     const limits = limitsOf(read.take);
@@ -1560,6 +1560,7 @@ export async function readTypes(db: Executor, read: StoreRead & { readonly typeN
         typeId: recordTypes.typeId,
         fields: jsonbAsStored(recordTypes.fields),
         unitKey: jsonbAsStored(recordTypes.unitKey),
+        typedWritesOnly: recordTypes.typedWritesOnly,
         createdByKind: recordTypes.createdByKind,
         createdBy: recordTypes.createdBy,
         createdByClass: recordTypes.createdByClass,
@@ -1568,7 +1569,7 @@ export async function readTypes(db: Executor, read: StoreRead & { readonly typeN
             read.typeNames === undefined ? undefined : anyOf(recordTypes.typeName, read.typeNames),
             afterKey([recordTypes.typeName, recordTypes.version], read.take, TYPE_KEY)))
         .orderBy(asc(recordTypes.typeName), asc(recordTypes.version)).limit(limits.rows + 1);
-    return paged(rows as Array<{ typeName: string; version: number; typeId: string; fields: unknown; unitKey: unknown; createdByKind: string | null;
+    return paged(rows as Array<{ typeName: string; version: number; typeId: string; fields: unknown; unitKey: unknown; typedWritesOnly: boolean; createdByKind: string | null;
         createdBy: string | null; createdByClass: string | null }>,
         limits, (r): TypeKey => [r.typeName, r.version]);
 }
@@ -2994,10 +2995,11 @@ const frontMatches = (front: SQL, read: RecordFilter & Pick<HoldsAt, 'heldIn'>):
 
 /**
  * A read of a type's units: the filters of what a unit is about and of what holds, its type's id, where its page starts, how many it holds,
- * and what a filter of what holds may spend on the fronts it examines (WALK_US_MOST, the records tool's).
+ * and what a filter of what holds may spend on the fronts it examines (WALK_US_MOST, the records tool's); and whether typed writes alone fill its
+ * type, as its versions say (readTypes): not, where none is said.
  */
 export type UnitAsk = RecordFilter & { readonly typeId: string; readonly keyFields: readonly string[]; readonly after?: string; readonly at?: string;
-    readonly rows: number; readonly walkMost: number };
+    readonly rows: number; readonly walkMost: number; readonly typedWritesOnly?: boolean };
 /** The records of a front value a unit's row names, its newest first; the rest counted (search/tools.ts). */
 export const SAID_BY_SHOWN = 3;
 /**
@@ -3088,7 +3090,8 @@ export const decidedNotWhole = (stored: NotReadWholeStored | null, read: StoreRe
 // choose, what holds tested on each front, the units after the cursor's, one more than the page, a filter of what holds examining them
 // until its fronts weigh `walkMost`; where a participant, mention, role or document bounds them and nothing that holds is asked, how many
 // units match; and the records each period filter could not place. A type-wide read, and a filter of what holds, count no total. Where the
-// set starts and where it ends, the documents in its reach not read whole (notReadWhole), which a page between them reads no document for.
+// set starts and where it ends, the documents in its reach not read whole (notReadWhole), which a page between them reads no document for; and none
+// does of a type that typed writes alone fill: no document was to give a record of it, so that none is missing for one left unread.
 export async function readUnitPage(db: Executor, read: StoreRead & ClassRead & HoldsAt & UnitAsk & SaidAsked) {
     checkRead(read, [...recordNames(read), read.typeId, read.day, ...read.keyFields, ...[read.after, read.at].filter((k) => k !== undefined),
         ...periodNames(read.heldIn, read.day)]);
@@ -3167,7 +3170,7 @@ export async function readUnitPage(db: Executor, read: StoreRead & ClassRead & H
             sql`${documents.documentId} IN (SELECT r.value ->> 'documentId' FROM ${page} AS p CROSS JOIN LATERAL pg_catalog.jsonb_each(p.shown) AS r)`))
         .as('documents_of_set');
     const ends = sql`((SELECT pg_catalog.count(*) FROM ${page}) <= ${read.rows}::pg_catalog.int8 AND NOT ${walkLeft})`;
-    const notWhole = notReadWhole(db, read);
+    const notWhole = read.typedWritesOnly === true ? sql<NotReadWholeStored | null>`NULL::pg_catalog.jsonb` : notReadWhole(db, read);
     const counts = db.$with('counts').as(db.select({
         notWhole: (read.after === undefined && read.at === undefined ? notWhole : sql<NotReadWholeStored | null>`(CASE WHEN ${ends} THEN ${notWhole} END)`).as('not_whole'),
         total: total.as('total'), dayOrders: sql<Record<string, number> | null>`${dayOrderOfSet(pageDocuments)}`.as('day_orders'),

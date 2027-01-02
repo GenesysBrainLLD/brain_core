@@ -586,9 +586,9 @@ export function unknownNames(members: readonly string[], type: unknown, catalog:
 /** The writers of the versions of the types a reply names: the writes that created them, where any did. */
 const creatorsOf = (versions: ReadonlyArray<Parameters<typeof creatorOf>[0]>): Writer[] => versions.flatMap((version) => creatorOf(version) ?? []);
 
-/** A type's fields, each version's, by name: a field any version writes is a field of the type; and the writers of its versions. */
+/** A type's fields, each version's, by name: a field any version writes is a field of the type; whether typed writes alone fill it, which each says alike; and the writers of its versions. */
 async function typeFields(db: Executor, read: StoreRead, typeName: string): Promise<{ readonly typeId: string; readonly keyFields: readonly string[];
-    readonly fields: Map<string, string>; readonly creators: Writer[] } | null> {
+    readonly fields: Map<string, string>; readonly typedWritesOnly: boolean; readonly creators: Writer[] } | null> {
     const versions = await everyRow((after) => readTypes(db, { ...read, typeNames: [typeName], take: { after, rows: WHOLE } }));
     if (versions.length === 0) return null;
     const fields = new Map<string, string>();
@@ -598,7 +598,7 @@ async function typeFields(db: Executor, read: StoreRead, typeName: string): Prom
         }
     }
     const keyFields = [...new Set(versions.flatMap((v) => (Array.isArray(v.unitKey) ? v.unitKey.filter((f): f is string => typeof f === 'string') : [])))];
-    return { typeId: versions[0]!.typeId, keyFields, fields, creators: creatorsOf(versions) };
+    return { typeId: versions[0]!.typeId, keyFields, fields, typedWritesOnly: versions[0]!.typedWritesOnly, creators: creatorsOf(versions) };
 }
 
 
@@ -609,7 +609,7 @@ const rolesFragments = (roles: Awaited<ReturnType<typeof readRoles>>['roles'], s
 const UNIT_LISTS = ['challenged', 'earlier', 'corrected', 'proposed', 'planned', 'unplaced'] as const;
 const UNREAD_NOTE = 'some documents in reach were read only in part for their records, or not at all; nobody knows whether anything of this type is missing, and the '
     + 'counts are of the records there are: look with "search" and "read" before saying that a total is whole';
-/** What a reply says of the documents not read whole. */
+/** What a reply says of the documents not read whole, where its type is one that texts fill (readUnitPage). */
 type UnreadSaid = Pick<RecordsReply, 'documents_not_read_whole' | 'unread_note'>;
 /** The same in full -- their counts, the first of them, and what a reader does -- and, for a reply of no such room, by their counts alone. */
 function unreadSaid(short: NotReadWhole): readonly [UnreadSaid, UnreadSaid] {
@@ -785,7 +785,7 @@ export function records(db: Executor, read: StoreRead & ClassRead, call: ToolCal
             return { type, returned: 0, complete: false, day: today, reread: REREAD_NOTE, rows: [] } satisfies RecordsReply;
         }
         // The page of units, each front formed by the rule of proof, its counts and whether a unit is left after it, of one statement.
-        const page = await readUnitPage(db, { ...read, ...filter, generation, day: today, typeId: typed.typeId, keyFields: typed.keyFields, rows: RECORDS_PAGE,
+        const page = await readUnitPage(db, { ...read, ...filter, generation, day: today, typeId: typed.typeId, keyFields: typed.keyFields, typedWritesOnly: typed.typedWritesOnly, rows: RECORDS_PAGE,
             walkMost: options.walkMost ?? WALK_US_MOST, ...saidFor(options),
             ...(heldIn === undefined ? {} : { heldIn }),
             ...(resume === undefined ? {} : resume.part === undefined ? { after: resume.key[1] } : { at: resume.key[1] }) });

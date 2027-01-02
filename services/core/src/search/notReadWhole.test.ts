@@ -1,7 +1,8 @@
 // What the records tool says of the text its records were not read from (tools.ts, unreadSaid; storeReads.ts, notReadWhole): of every document
 // within a read's reach that its third stage read only in part, or not at all since a type proposed for it was refused, how many they are, their
-// sections and the first of them, with what a reader does; and, where there is none, nothing, whatever else gave no record. On an invented
-// project, a memory said a document, its residue written as a stage's. Every value is invented. Needs a server.
+// sections and the first of them, with what a reader does; and, where there is none, nothing, whatever else gave no record, nor of a type that
+// typed writes alone fill, which no document was to fill. On an invented project, a memory said a document, its residue written as a stage's.
+// Every value is invented. Needs a server.
 
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -248,6 +249,44 @@ test('@lesson records: a set of several pages says what was not read whole on it
     const three = await write(here, 'three', { left: { sections: 9, unread: 1 }, gates: 3 });
     const walk = await pages(reach([here]), { where: { doc: three, held_in: ['2026-11-01', '2026-11-30'] } }, { walkMost: 1 });
     assert.deepEqual(walk.map((page) => [page.returned, page.complete, page.documents_not_read_whole !== undefined]), [[1, false, true], [1, false, false], [1, true, true]]);
+});
+
+/** Leaves the facts' type to typed writes alone while `reading` runs, every version of it, and gives it back to texts. */
+async function leftToTypedWrites<T>(reading: () => Promise<T>): Promise<T> {
+    const only = (value: boolean) => s.sql`UPDATE core.record_types SET typed_writes_only = ${value}, origin = ${value ? 'declared' : 'standard'} WHERE project_id = ${PROJECT} AND type_name = ${FACT}`;
+    await only(true);
+    try {
+        return await reading();
+    } finally {
+        await only(false);
+    }
+}
+
+// @lesson -- red with the choice of the type left out of the page's read (tools.ts, records; storeReads.ts, readUnitPage, `typedWritesOnly`), or read of a statement of its own: an app's own
+// tickets come with "nobody knows whether anything of this type is missing", which sends its agent to look for tickets in documents that were to give none.
+test('@lesson records: a set of a type that typed writes alone fill says nothing of the documents not read whole, on its first page, on one between or on its last, and reads none of them, for no statement more; where texts fill it, each page says what it said', async () => {
+    const here = await space();
+    await many(here, 300, { sections: 2, unread: 1 });
+    await write(here, 'a long season', { left: { sections: 9, unread: 1 }, gates: 2 * RECORDS_PAGE + 1 });
+    const told = await pages(reach([here]));
+    assert.deepEqual(told.map((page) => page.documents_not_read_whole !== undefined), [true, false, true], 'the control: texts fill the type');
+    const left = await leftToTypedWrites(() => pages(reach([here])));
+    assert.deepEqual(left, told.map(lessTold), 'each page as it was, but for what it said of them');
+    const documentsRead = async () => {
+        const of: number[] = [];
+        for (const page of [0, 1, 2]) of.push((await rowsRead(s.db, 'documents', (tx) => records(tx, reach([here]), { type: FACT, ...(page === 0 ? {} : { cursor: told[page - 1]!.next_cursor }) }, { day: DAY }))).read);
+        return of as [number, number, number];
+    };
+    const [whole, alone] = [await documentsRead(), await leftToTypedWrites(documentsRead)];
+    assert.ok(alone[0] + 300 <= whole[0] && alone[1] <= whole[1] && alone[2] + 300 <= whole[2], `documents read a page: ${whole.join(', ')} where texts fill the type, ${alone.join(', ')} where they do not`);
+    assert.equal((await leftToTypedWrites(() => sentAllBy(s, (db) => records(db, reach([here]), { type: FACT }, { day: DAY })))).length, 2, 'the type\'s versions and the page');
+    // A set of none of its units says nothing of them either; and a type beside it, which texts fill, goes on saying it.
+    const none = { where: { participant: person(999) } };
+    await leftToTypedWrites(async () => {
+        assert.equal((await read(reach([here]), none)).documents_not_read_whole, undefined);
+        assert.ok((await read(reach([here]), { type: 'agreement' })).documents_not_read_whole !== undefined, 'another type, which texts fill');
+    });
+    assert.deepEqual(await pages(reach([here])), told, 'given back to texts, each page is what it was');
 });
 
 /** What the reply of a Space weighs, as it is written. */
