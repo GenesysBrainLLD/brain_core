@@ -629,6 +629,12 @@ test('@lesson who fills a type changes either way with no new version, for every
         const refused = await change(body);
         assert.deepEqual([...answerOf(refused), (refused.body as { issues: unknown }).issues], [400, 'invalid_request', issues], JSON.stringify(body));
     }
+    // A body that is no object is refused for that: what it gives is looked for in none (typeRoutes.ts, changeForm).
+    for (const [body, received] of [['closed', 'string'], [5, 'number'], [true, 'boolean'], [[1, 'closed'], 'array']] as const) {
+        const refused = await change(body);
+        assert.deepEqual([...answerOf(refused), (refused.body as { issues: unknown }).issues],
+            [400, 'invalid_request', [{ path: '', code: 'invalid_type', message: `Invalid input: expected object, received ${received}` }]], JSON.stringify(body));
+    }
     assert.deepEqual(answerOf(await change({ typedWritesOnly: false, version: 3, state: 'closed' })), [404, 'type_not_found'], 'a version the catalog does not hold');
     assert.deepEqual(answerOf(await setState(w.projectId, bearer, `typ_${'0'.repeat(24)}`, { typedWritesOnly: false })), [404, 'type_not_found']);
     assert.deepEqual([(await writersOf(w.projectId, 'survey_item')).only, (await catalog(w.projectId, 'survey_item')).audit.length], [['1 true', '2 true'], lines], 'a refusal writes nothing');
