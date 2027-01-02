@@ -488,7 +488,7 @@
 {"table":"record_types","module":"services/core/src/repositories/documentStageMarks.test.ts","mode":"write","file":"services/core/src/repositories/documentStageMarks.test.ts","line":232}
 {"table":"record_types","module":"services/core/src/repositories/documentStageRecords.test.ts","mode":"write","file":"services/core/src/repositories/documentStageRecords.test.ts","line":119}
 {"table":"record_types","module":"services/core/src/repositories/documentStageRecords.test.ts","mode":"write","file":"services/core/src/repositories/documentStageRecords.test.ts","line":319}
-{"table":"record_types","module":"services/core/src/repositories/documentStageReferences.test.ts","mode":"write","file":"services/core/src/repositories/documentStageReferences.test.ts","line":32}
+{"table":"record_types","module":"services/core/src/repositories/documentStageReferences.test.ts","mode":"write","file":"services/core/src/repositories/documentStageReferences.test.ts","line":33}
 {"table":"record_types","module":"services/core/src/repositories/documentStages.test.ts","mode":"write","file":"services/core/src/repositories/documentStages.test.ts","line":677}
 {"table":"record_types","module":"services/core/src/repositories/documentStores.test.ts","mode":"write","file":"services/core/src/repositories/documentStores.test.ts","line":71}
 {"table":"record_types","module":"services/core/src/repositories/erasureMarkInterleavings.test.ts","mode":"write","file":"services/core/src/repositories/erasureMarkInterleavings.test.ts","line":105}

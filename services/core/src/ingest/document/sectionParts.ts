@@ -1,11 +1,11 @@
-// The calls of a version's records: what of its sections is asked for, when, and what becomes of a call that does not answer (stageThree.ts runs it, records.ts
-// makes each call and shapes its records). A SECTION IS ASKED FOR WHOLE, in one call, for its first records: one that states no more than that is read, as most
-// are. An answer of as many as it was asked for stops there, and what it leaves (records.ts, leftBy), as a table that any answer left out, is asked for in parts, at
-// once, each shown the section whole, until none stops. WHAT DOES NOT ANSWER costs its own part alone: one cut -- by its budget, by what stands between, or with an answer no JSON reads -- is asked
-// again in smaller parts, each for half as many; one refused for good is left unread; one the provider could not take -- a rate, an overload, a connection
-// refused -- is asked again whole after the wait it said, or a pause that doubles; and no answer that came is asked for twice. What ends the version's other
-// calls too ends the reading, as it ends any work: a quota spent, a key refused, a deletion, a worker that closes, the masker failing. So does a failure where
-// nothing came at all: the job is then the queue's, to try again or to fail.
+// The calls of a version's records: what of its sections is asked for, when, and what becomes of a call that does not answer (stageThree.ts runs it,
+// records.ts makes each call and shapes its records). A SECTION IS ASKED FOR WHOLE, in one call, for its first records: one that states fewer is read. An
+// answer of as many as it was asked for stops there, and what it leaves (records.ts, leftBy), as a table that any answer left out, is asked for in parts,
+// at once, each shown the section whole, until none stops. WHAT DOES NOT ANSWER costs its own part alone: one cut -- by its budget, by what stands between,
+// or with an answer no JSON reads -- is asked again in smaller parts, each for half as many; one refused for good is left unread; one the provider could
+// not take -- a rate, an overload, a connection refused -- is asked again whole after the wait it said, or a pause that doubles; and no answer that came is
+// asked for twice. What ends the version's other calls too ends the reading, as it ends any work: a quota spent, a key refused, a deletion, a worker that
+// closes, the masker failing. So does a failure where nothing came at all: the job is then the queue's, to try again or to fail.
 // A SECTION'S ANSWERS ARE ONE READING, masked together once none of its calls is left: a section of many calls is derived writes as one of a single call is, and
 // a later masking that reads records -- an answer's, which names MAX_SOURCE_WRITES writes at the most -- reads those of as many documents.
 // THE TIME is the records', what their job has left less what the writing of them takes, looked at where a call begins, whatever was waited for before it: a part
@@ -30,7 +30,7 @@ export const PART_LONGEST_PAUSE_MS = 30_000;
 
 /**
  * How far the first of several parts asked at once goes before the others: each shows the same section first, which the provider's cache then holds for them, read
- * at a fraction of its price. The section's first call writes no cache, since most sections are read in that one. Provisional.
+ * at a fraction of its price. The section's first call writes none: a section read in that one would pay for what nobody reads. Provisional.
  */
 export const PART_LEAD_MS = 5_000;
 

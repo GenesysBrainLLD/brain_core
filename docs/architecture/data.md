@@ -679,9 +679,9 @@ under the key that sent the page, as every later stage is: where that key has en
 other write it is due at the first stage's commit. A job queued for later wakes a pass of the queue alone, without the recovery and its
 sweeps, which keep their own interval (`armAt` in `ingestWorker.ts`).
 
-A third stage pays for its model's calls and its maskings before its single commit. It reads at most `MAX_RECORD_SECTIONS` (8) sections, each
-asked for whole, in one call, for its first `PART_RECORDS` (25) records: most sections state fewer, and are read in that call. An answer of
-as many stops there, and what it leaves is asked for in parts, at once, each shown the section whole. `sectionParts.ts` says what is asked
+A third stage pays for its model's calls and its maskings before its single commit. It reads at most `MAX_RECORD_SECTIONS` (8) sections,
+each asked for whole, in one call, for its first `PART_RECORDS` (25) records: one that states fewer is read in that call. An answer of as
+many stops there, and what it leaves is asked for in parts, at once, each shown the section whole. `sectionParts.ts` says what is asked
 for, and when:
 - **what an answer that stopped leaves** (`leftBy` in `records.ts`): each line of a table and each sentence of prose past where it stood, the
   earlier of its last two records, since one may look ahead; and what its last record rests on, which may state more: its statement is told,
@@ -696,7 +696,7 @@ for, and when:
 - **the version's bound** (`MAX_VERSION_RECORDS`, 480): each section has its share of it, and past that what the others turn out not to want;
 - `PARTS_AT_ONCE` (24) calls in flight at the most, and `MOST_CALLS` (144) in all. Where the address takes the provider's cache, the first
   of several parts asked at once goes `PART_LEAD_MS` (5 s) before the others, whose prompts then begin with what the provider holds. A
-  section's first call writes no cache, since most sections are read in it;
+  section's first call writes no cache, which one read in that call would pay for and never read;
 - **a call that was cut**, or whose connection was dropped again after as long as `PART_LONGEST_PAUSE_MS` (30 s), or whose answer no JSON
   reads: its part again in smaller ones, of `CUT_CHARS` (3,000) characters or `CUT_ROWS` (20) lines of a table, two at the least, each for
   half as many records, and so on down to one line or sentence;

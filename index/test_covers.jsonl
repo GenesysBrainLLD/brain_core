@@ -1381,6 +1381,7 @@
 {"test_file":"services/core/src/repositories/documentStageReferences.test.ts","module":"services/core/src/repositories/testing/statementLog.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/documentStageReferences.test.ts","module":"services/core/src/repositories/writtenKeys.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/documentStageReferences.test.ts","module":"services/core/src/schema/index.ts","kind":"lesson"}
+{"test_file":"services/core/src/repositories/documentStageReferences.test.ts","module":"tools/tests/testing/within.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/documentStageVetoes.test.ts","module":"packages/masker-wire/src/index.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/documentStageVetoes.test.ts","module":"services/core/src/ingest/document/stageOne.ts","kind":"lesson"}
 {"test_file":"services/core/src/repositories/documentStageVetoes.test.ts","module":"services/core/src/ingest/document/stageTwo.ts","kind":"lesson"}
