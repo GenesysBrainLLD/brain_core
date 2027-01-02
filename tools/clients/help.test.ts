@@ -160,13 +160,15 @@ test('@lesson a command\'s help in text says its line, what it does, and of each
 });
 
 // @lesson -- red with the flag's own words out of the help (apps/cli/src/help.ts): the declaration's stand there, of a member that is true or false, and say of no form of it
-// what it does to what was read before.
-test('@lesson the help of the two commands that say who fills a type tells a person what each form of the flag does, and what it leaves as it is', async () => {
-    for (const [words, leaves] of [[['types', 'declare'], /a next version keeps what the type has/], [['types', 'state'], /What was read before stays as it is/]] as const) {
+// what it does to what was read before. Red with a version opened said to give its type back to texts, which the other flag does.
+test('@lesson the help of the two commands that say who fills a type tells a person what each form of the flag does, and what it leaves as it is; a version opened is not its type given back to texts', async () => {
+    for (const [words, leaves] of [[['types', 'declare'], /holds whatever the type had, in a declaration made again too; without it, the type keeps what it had/], [['types', 'state'], /What was read before stays as it is/]] as const) {
         const said = flagsSaid((await gb([...words, '--help', '--format', 'text'])).out).find(({ flags }) => flags.includes('typed-writes-only'));
-        assert.match(said!.says, /typed writes .*--no-typed-writes-only: texts fill it/, words.join(' '));
+        assert.match(said!.says, /typed writes .*, whoever sends them.*--no-typed-writes-only: texts fill it/, words.join(' '));
         assert.match(said!.says, leaves, words.join(' '));
     }
+    const state = flagsSaid((await gb(['types', 'state', '--help', '--format', 'text'])).out).find(({ flags }) => flags.includes('state'));
+    assert.match(state!.says, /open, it takes them again, a text's only where texts fill the type, which --no-typed-writes-only says and this does not/);
 });
 
 test('@lesson `gb --help` in text lists every command by its group, its first word, a line each within the terminal\'s width whatever it is, a star before an administrator\'s; words that begin commands, those alone', async () => {

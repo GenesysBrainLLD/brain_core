@@ -65,8 +65,8 @@ export const TypeDeclaration = component('TypeDeclaration', annotate(z.strictObj
     period: contract.period.optional(),
     typedWritesOnly: annotate(z.boolean(), {
         description: "Whether typed writes alone fill the type: true, no record of it is read out of a text -- a document, a memory, a turn of a chat --, whose "
-            + 'passages are stored and searched as any; false, texts fill it too, as they do where nobody says. It is the type\'s, the same for all its versions: '
-            + 'a next version that leaves it out keeps it, and closeType changes it with no new version.',
+            + 'passages are stored and searched as any, and whose facts are recorded under other types; false, texts fill it too, as they do where nobody says. It is '
+            + "the type's, the same for all its versions: given, it holds whatever stood before; left out, the one that stands is kept. closeType changes it with no new version.",
     }).optional(),
 }), { description: "A type an administrator declares: a new type by its name, or the next version of a type of the catalog by its id, and its contract." }));
 

@@ -48,15 +48,16 @@ export const declareType: Operation = {
         + 'holds a value is 422 type_holds_data, an issue for each of the words read so, by its text\'s path, where in it they stand and as what '
         + "they were read, never the words; then one statement writes the version, open, behind the caller's "
         + 'own lock, with its audit line, where the type stands as the first statement read it, else 409 type_moved. Asked again with the newest '
-        + "version's own declaration, 200 and that version, nothing written. typedWritesOnly says whether typed writes alone fill the type, for every "
-        + 'version of it: given here it is kept, with an audit line of its own where it changes what the type had, by a declaration asked again too, '
-        + "200 then and no new version; left out, a next version keeps the type's. Its body is 256 KiB at the most, a transport's choice a contract within "
+        + "version's own declaration, 200 and that version: no new version. typedWritesOnly says whether typed writes alone fill the type, for every version "
+        + 'of it. Given, it holds whatever stood before, with a new version or by a declaration asked again, and each change of it has a line of its own in the '
+        + 'audit log; left out, the one that stands is kept. So a program that declares its type at each start, and gives it each time, undoes what an '
+        + "administrator chose meanwhile, and one that leaves it out does not. Its body is 256 KiB at the most, a transport's choice a contract within "
         + 'its own bounds may pass, 413 body_too_large, which every client refuses before it sends it.',
     parameters: [param('ProjectId'), param('RequestProof')],
     requestBody: { required: true, content: json(TypeDeclaration) },
     responses: {
         '201': { description: 'The version declared.', content: json(TypeVersion) },
-        '200': { description: 'The newest version is this declaration already: nothing written, but for a typedWritesOnly other than the type\'s.', content: json(TypeVersion) },
+        '200': { description: 'The newest version is this declaration already: no new version, and the typedWritesOnly that it gives, where it gives one, is the type\'s.', content: json(TypeVersion) },
         ...problems('400', '401', '403', '404', '409', '413', '422', '503'),
         ...boundaryProblem(),
     },
@@ -66,8 +67,8 @@ export const declareType: Operation = {
     'x-gb-cli': 'gb types declare',
     'x-gb-mcp': false,
     'x-gb-round-trips': "2 statements, 4 round trips, 1 call from the core to the masker: the caller's session read with its administrator's facts, the type "
-        + "it names and what the masker's call carries; the type's texts masked; the version written behind the caller's own lock. A caller refused, "
-        + '1 statement and 2 round trips',
+        + "it names and what the masker's call carries; the type's texts masked; the version written behind the caller's own lock. Asked again, the first "
+        + "statement and the masker's call alone, and with typedWritesOnly closeType's 2 in a transaction more. A caller refused, 1 statement and 2 round trips",
     'x-gb-next-step': 'Agents write records of the version by its typeId and version (ingestMemory); its next version is declared by the same typeId, '
         + 'compatibly, and closeType closes a version or opens it again, and changes whether typed writes alone fill the type.',
     'x-gb-errors': [
@@ -107,8 +108,8 @@ export const closeType: Operation = {
     'x-gb-mcp': false,
     'x-gb-round-trips': "1 statement, 2 round trips: the caller read, then read again behind their lock, the state set with its audit line; with typedWritesOnly, "
         + "2 statements in a transaction: the caller read so with the type's lock taken, then the type's versions written with their audit lines",
-    'x-gb-next-step': 'A closed version takes no record: agents write under an open one (listTypes), and closeType with the state open opens it again, as it has texts '
-        + 'fill again a type that was left to typed writes.',
+    'x-gb-next-step': 'A closed version takes no record: agents write under an open one (listTypes); to open it again and to give a type back to texts are two '
+        + 'things, closeType with its version and the state open for the one, and with typedWritesOnly false for the other.',
     'x-gb-errors': ['invalid_request', ...ADMINISTERED, 'admin_session_required', 'type_not_found', 'type_not_declared', 'type_not_declarable'],
     'x-gb-session-use': 'admin',
 };

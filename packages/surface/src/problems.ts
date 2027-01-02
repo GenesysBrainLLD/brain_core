@@ -190,7 +190,8 @@ export const PROBLEMS = Object.freeze({
     type_closed: spec(409, 'fix_request', false, "The type's version is closed: it takes no new record",
         'Write the records under an open version of the type (listTypes), or ask an administrator to open this one again (closeType).'),
     type_not_declared: spec(409, 'fix_request', false, "No administrator declared the type's version: a typed write names a declared version, and a declared type alone is left to typed writes",
-        'Name a version an administrator declared, by its typeId and version as listTypes lists it, or ask an administrator to declare it (declareType), which says too who fills the type.'),
+        'To write records, name a version an administrator declared, by its typeId and version as listTypes lists it, or ask an administrator to declare one; to say who fills the type, '
+            + 'an administrator adopts it first, by its typeId, with its next version (declareType), which takes typedWritesOnly.'),
     selector_mismatch: spec(400, 'fix_request', false, "A typed write's payload names another type or version than its envelope's selector",
         "Seal the write again with its payload naming the type and version its envelope's selector names, as the clients seal a typed write."),
     records_invalid: spec(400, 'fix_request', false, "A typed write's records do not hold to its type's contract, pass a bound of the product's, or hold a datum that runs on from one value into the next: its issues name each value's path, a member the type does not hold by its place, never a value",

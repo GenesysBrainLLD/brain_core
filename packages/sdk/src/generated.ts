@@ -790,7 +790,7 @@ export const OPERATIONS: Readonly<Record<OperationId, ClientOperation>> = JSON.p
   "keyBinding": null,
   "mcp": null,
   "method": "POST",
-  "nextStep": "A closed version takes no record: agents write under an open one (listTypes), and closeType with the state open opens it again, as it has texts fill again a type that was left to typed writes.",
+  "nextStep": "A closed version takes no record: agents write under an open one (listTypes); to open it again and to give a type back to texts are two things, closeType with its version and the state open for the one, and with typedWritesOnly false for the other.",
   "operationId": "closeType",
   "path": "/v1/projects/{projectId}/types/{typeId}/state",
   "proof": "request",
@@ -2369,7 +2369,7 @@ export const OPERATIONS: Readonly<Record<OperationId, ClientOperation>> = JSON.p
     "python": "typed_writes_only",
     "required": false,
     "schema": {
-     "description": "Whether typed writes alone fill the type: true, no record of it is read out of a text -- a document, a memory, a turn of a chat --, whose passages are stored and searched as any; false, texts fill it too, as they do where nobody says. It is the type's, the same for all its versions: a next version that leaves it out keeps it, and closeType changes it with no new version.",
+     "description": "Whether typed writes alone fill the type: true, no record of it is read out of a text -- a document, a memory, a turn of a chat --, whose passages are stored and searched as any, and whose facts are recorded under other types; false, texts fill it too, as they do where nobody says. It is the type's, the same for all its versions: given, it holds whatever stood before; left out, the one that stands is kept. closeType changes it with no new version.",
      "type": "boolean"
     }
    },
@@ -19295,7 +19295,7 @@ export const SCHEMAS: Readonly<Record<string, TableJson>> = JSON.parse(`{
     "type": "string"
    },
    "typedWritesOnly": {
-    "description": "Whether typed writes alone fill the type: true, no record of it is read out of a text -- a document, a memory, a turn of a chat --, whose passages are stored and searched as any; false, texts fill it too, as they do where nobody says. It is the type's, the same for all its versions: a next version that leaves it out keeps it, and closeType changes it with no new version.",
+    "description": "Whether typed writes alone fill the type: true, no record of it is read out of a text -- a document, a memory, a turn of a chat --, whose passages are stored and searched as any, and whose facts are recorded under other types; false, texts fill it too, as they do where nobody says. It is the type's, the same for all its versions: given, it holds whatever stood before; left out, the one that stands is kept. closeType changes it with no new version.",
     "type": "boolean"
    },
    "unitKey": {
@@ -23548,7 +23548,7 @@ export const PROBLEMS: Readonly<Record<string, ProblemEntry>> = JSON.parse(`{
  },
  "type_not_declared": {
   "action": "fix_request",
-  "nextStep": "Name a version an administrator declared, by its typeId and version as listTypes lists it, or ask an administrator to declare it (declareType), which says too who fills the type.",
+  "nextStep": "To write records, name a version an administrator declared, by its typeId and version as listTypes lists it, or ask an administrator to declare one; to say who fills the type, an administrator adopts it first, by its typeId, with its next version (declareType), which takes typedWritesOnly.",
   "retryable": false,
   "status": 409
  },
@@ -26101,7 +26101,7 @@ export interface OperationMethodsOf<Options> {
     /**
      * Sets the state of a version of a type, or who fills the type, its owner or an administrator alone: a version closed takes no new record, and open takes them again; a type left to typed writes alone takes none from a text. (closeType: POST /v1/projects/{projectId}/types/{typeId}/state)
      *
-     * Next step: A closed version takes no record: agents write under an open one (listTypes), and closeType with the state open opens it again, as it has texts fill again a type that was left to typed writes.
+     * Next step: A closed version takes no record: agents write under an open one (listTypes); to open it again and to give a type back to texts are two things, closeType with its version and the state open for the one, and with typedWritesOnly false for the other.
      */
     readonly closeType: (input: Inputs["closeType"], options?: Options) => Promise<Outputs["closeType"]>;
     /**
