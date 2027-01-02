@@ -104,7 +104,7 @@ test('a deletion that leaves the writer there begins no round: a document\'s, a 
     await askUpkeep(s.db, { roots: ['end_users', NO_END_USER_TAKEN], spaces: [] });
     await passed();
     assert.ok((await asks('table')).some(([target, asked, served]) => target === 'table:documents' && asked === served), 'the control: its tables vacuumed');
-    assert.deepEqual([await asks('index', 'round'), await nextRound(s.db)], [[], null], 'no round begun, and none waited for');
+    assert.deepEqual([await asks('index', 'round'), await nextRound(s.db, Date.now())], [[], null], 'no round begun, and none waited for');
 });
 
 // @lesson -- red with a round for each deletion, or for those of a day before the day is over (writerIndexes.ts, beginRound, ROUND_MS): an app whose users leave one an hour had the
@@ -117,10 +117,10 @@ test('the indexes are rebuilt in rounds, one a day at the most: at the first del
     await erased();
     const all = await passed(at);
     assert.ok(all > 5, 'the first has them rebuilt at once');
-    assert.deepEqual([await passed(at + hour), await nextRound(s.db)], [0, null], 'none waits');
+    assert.deepEqual([await passed(at + hour), await nextRound(s.db, at + hour)], [0, null], 'none waits');
     await erased();
     const wakes: number[] = [];
-    assert.deepEqual([await passed(at + 2 * hour, wakes), await nextRound(s.db), wakes.at(-1)], [0, at + ROUND_MS, ROUND_MS - 2 * hour],
+    assert.deepEqual([await passed(at + 2 * hour, wakes), await nextRound(s.db, at + 2 * hour), wakes.at(-1)], [0, at + ROUND_MS, ROUND_MS - 2 * hour],
         'the second waits for a day after the first round began, and the worker wakes for it then');
     await erased();
     await endUserDeleted();
@@ -128,9 +128,9 @@ test('the indexes are rebuilt in rounds, one a day at the most: at the first del
     const both = await passed(at + ROUND_MS);
     assert.ok(both > all, 'the three together, an end user\'s indexes among them');
     await erased();
-    assert.deepEqual([await passed(at + ROUND_MS + hour), await nextRound(s.db)], [0, at + 2 * ROUND_MS], 'a day from the last round, not from the first');
+    assert.deepEqual([await passed(at + ROUND_MS + hour), await nextRound(s.db, at + ROUND_MS + hour)], [0, at + 2 * ROUND_MS], 'a day from the last round, not from the first');
     assert.equal(await passed(at + 2 * ROUND_MS), all);
-    assert.deepEqual([await passed(at + 2 * ROUND_MS + hour), await nextRound(s.db)], [0, null]);
+    assert.deepEqual([await passed(at + 2 * ROUND_MS + hour), await nextRound(s.db, at + 2 * ROUND_MS + hour)], [0, null]);
     await erased();
     assert.equal(await passed(at + 4 * ROUND_MS), all, 'days with none asked: the next has its own at once');
 });
@@ -142,7 +142,7 @@ test('a deletion made while a round runs is the next round\'s, and the round goe
     const at = Date.now() + 1_000;
     await erased();
     await beginRound(s.db, at);
-    assert.deepEqual([await asks('index', 'round'), await nextRound(s.db)], [[], null], 'none while the tables of the deletion are yet to be asked: their vacuums come first');
+    assert.deepEqual([await asks('index', 'round'), await nextRound(s.db, at)], [[], null], 'none while the tables of the deletion are yet to be asked: their vacuums come first');
     await askedOf(at);
     await beginRound(s.db, at);
     const asked = (await asks('index')).length;
@@ -152,7 +152,7 @@ test('a deletion made while a round runs is the next round\'s, and the round goe
     await endUpkeep(s.db, claim, at);
     await erased();
     assert.equal(await passed(at + 1), asked - 1, 'the rest of the round, and no more');
-    assert.deepEqual([await asks('index'), await nextRound(s.db)], [[], at + ROUND_MS]);
+    assert.deepEqual([await asks('index'), await nextRound(s.db, at)], [[], at + ROUND_MS]);
     assert.equal(await passed(at + ROUND_MS), asked, 'the next, for the one made meanwhile');
 });
 
@@ -183,7 +183,24 @@ test('an index still waiting a day later serves both rounds: a rebuild begun bef
     await endUpkeep(s.db, late, at + ROUND_MS);
     assert.equal((await asks('index')).length, before.length, 'the rebuild that began before the second round ends nothing');
     assert.equal(await passed(at + ROUND_MS + 1), before.length);
-    assert.deepEqual([await asks('index'), await nextRound(s.db)], [[], null]);
+    assert.deepEqual([await asks('index'), await nextRound(s.db, at)], [[], null]);
+});
+
+// @lesson -- red with the next round waited for to the instant that a clock long ahead set (writerIndexes.ts, setAhead), as the worker looks for when to wake (nextRound) or as it begins it
+// (beginRound), and with an index of that round left to the instant it was given (askWriterIndexes): a machine that started with a wrong year kept whoever was deleted after for as long.
+test('a round begun on a clock long ahead holds the next no longer than any other, nor an index that it left waiting', WAITS, async () => {
+    await forgotten();
+    const at = Date.now() + 1_000;
+    await erased();
+    await askedOf(at);
+    await beginRound(s.db, at + 400 * ROUND_MS);
+    const asked = (await asks('index')).length;
+    assert.ok(asked > 5);
+    assert.equal(await passed(at), 0, 'the control: none of them is due');
+    await erased();
+    assert.deepEqual([await passed(at), await asks('index')], [asked, []], 'every index, by the round of the next deletion');
+    await erased();
+    assert.deepEqual([await passed(at + 1), await nextRound(s.db, at + 1)], [0, at + ROUND_MS], 'a day from that one, as ever');
 });
 
 // @lesson -- red with a round begun by each of the workers that look at once (writerIndexes.ts, beginRound, the row's instant read again as it is written), or begun again, or lost, by one
@@ -215,7 +232,7 @@ test('a round is begun once, by however many workers at once, and ends with whoe
     assert.equal((await claimUpkeep(s.db, at, randomUUID(), 60_000))?.kind, 'index');
     assert.equal(await passed(at + 1), 0, 'its lease holds the indexes meanwhile');
     assert.equal(await passed(at + 60_001), asked.length, 'every index of it, by the one that goes on');
-    assert.deepEqual([await asks('index'), await nextRound(s.db)], [[], null]);
+    assert.deepEqual([await asks('index'), await nextRound(s.db, at)], [[], null]);
 });
 
 // @lesson -- red with a deletion that a release before this made left out of the rounds (writerIndexes.ts, WRITERS, counts): it asks its tables and nothing of an index, whatever it took,
@@ -226,7 +243,7 @@ test('a deletion that a release before made is among a round\'s: an erasure, an 
         await s.sql`INSERT INTO core.upkeep_asks (kind, target, horizon, asked, served) SELECT 'root', r, 3, 2, 2 FROM unnest(${[...roots]}::text[]) AS r`;
         const at = Date.now() + 1_000;
         assert.ok(await passed(at) > 5, `${roots[0]}: a round for what it took`);
-        assert.deepEqual([await passed(at + 2 * ROUND_MS), await nextRound(s.db)], [0, null], `${roots[0]}: counted once`);
+        assert.deepEqual([await passed(at + 2 * ROUND_MS), await nextRound(s.db, at + 2 * ROUND_MS)], [0, null], `${roots[0]}: counted once`);
     }
 });
 

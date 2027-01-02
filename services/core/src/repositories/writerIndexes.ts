@@ -58,10 +58,13 @@ owed AS (
  */
 const WAITED_FOR = sql`EXISTS (SELECT 1 FROM owed) AND (SELECT pg_catalog.bool_and(t.reached) FROM taken t)`;
 
-/** The instant the next round may begin, epoch milliseconds, long past where none has; none where no deletion waits for one. */
-export async function nextRound(db: Executor): Promise<number | null> {
+/** At `at`, a round's instant that a worker whose clock was wrong set: a day further ahead than any other may be. No round waits for it. */
+const setAhead = (round: string, at: number): SQL => sql`${sql.raw(round)}.available_at > ${dueAt(at + 2 * ROUND_MS)}`;
+
+/** The instant the next round may begin, as `at` is now, epoch milliseconds, long past where none has; none where no deletion waits for one. */
+export async function nextRound(db: Executor, at: number): Promise<number | null> {
     const [row] = await db.execute<{ due: string | null }>(sql`WITH ${TAKEN}
-SELECT (SELECT COALESCE(pg_catalog.max(d.available_at), 'epoch'::pg_catalog.timestamptz) FROM core.upkeep_asks d WHERE d.kind = 'round')::pg_catalog.text AS due
+SELECT (SELECT COALESCE(pg_catalog.max(d.available_at), 'epoch'::pg_catalog.timestamptz) FROM core.upkeep_asks d WHERE d.kind = 'round' AND NOT ${setAhead('d', at)})::pg_catalog.text AS due
 WHERE ${WAITED_FOR}`);
     return row?.due == null ? null : new Date(row.due).getTime();
 }
@@ -71,7 +74,7 @@ WHERE ${WAITED_FOR}`);
  * had begun for asked, due at `at`, its horizon this transaction. Of two workers at once the second waits for the first, and begins none.
  */
 export async function beginRound(db: Database, at: number): Promise<void> {
-    const due = await nextRound(db);
+    const due = await nextRound(db, at);
     if (due === null || due > at) return;
     await db.transaction(async (tx) => {
         const begun = await tx.execute<{ writer: string }>(sql`WITH ${TAKEN},
@@ -80,7 +83,7 @@ begun AS (
     SELECT 'round', t.writer, t.deletions, t.deletions, pg_catalog.pg_current_xact_id()::pg_catalog.text::pg_catalog.int8, ${dueAt(at + ROUND_MS)} FROM taken t
     WHERE ${WAITED_FOR} ORDER BY t.writer
     ON CONFLICT (kind, target) DO UPDATE SET asked = excluded.asked, served = excluded.served, horizon = excluded.horizon, available_at = excluded.available_at
-        WHERE a.available_at <= ${dueAt(at)}
+        WHERE a.available_at <= ${dueAt(at)} OR ${setAhead('a', at)}
     RETURNING a.target
 )
 SELECT b.target AS writer FROM begun b JOIN owed o ON o.writer = b.target ORDER BY 1`);
@@ -91,7 +94,8 @@ SELECT b.target AS writer FROM begun b JOIN owed o ON o.writer = b.target ORDER 
 /**
  * The indexes that may keep the writer `writer`, each asked of the round begun at `at`: of the tables its deletions' roots reach, each whose key, or the expression it is made
  * of, reads a column that may hold one; none that a rebuild left beside another. One that another writer, or a round before, still waits for serves both: its horizon the newer, its
- * asks counted both as asked and as served, as a release that knows no round must find them (schema/upkeep.ts), and a rebuild that began before this one ends it for neither.
+ * asks counted both as asked and as served, as a release that knows no round must find them (schema/upkeep.ts), and a rebuild that began before this one ends it for neither. It is due at `at`
+ * then, whatever it was put off to.
  */
 async function askWriterIndexes(tx: Executor, writer: string, at: number): Promise<void> {
     const { columns, roots } = WRITERS[writer]!;
@@ -105,5 +109,5 @@ WHERE NOT ${isLeftover(sql`x`, sql`i`)} AND (c.attnum = ANY (i.indkey::pg_catalo
     OR (i.indexprs IS NOT NULL AND EXISTS (SELECT 1 FROM pg_catalog.pg_depend d WHERE d.classid = 'pg_catalog.pg_class'::pg_catalog.regclass AND d.objid = x.oid
         AND d.refclassid = 'pg_catalog.pg_class'::pg_catalog.regclass AND d.refobjid = t.oid AND d.refobjsubid = c.attnum)))
 ORDER BY 2
-ON CONFLICT (kind, target) DO UPDATE SET asked = a.asked + 1, served = a.served + 1, horizon = excluded.horizon`);
+ON CONFLICT (kind, target) DO UPDATE SET asked = a.asked + 1, served = a.served + 1, horizon = excluded.horizon, available_at = excluded.available_at`);
 }

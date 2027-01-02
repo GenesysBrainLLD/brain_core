@@ -172,7 +172,7 @@ export function createUpkeepRunner(options: UpkeepRunnerOptions): UpkeepRunner {
 
     /** The next instant a target is due or a round may begin. */
     async function nextDue(): Promise<number | null> {
-        const instants = [await nextUpkeepDue(db), await nextRound(db)].filter((at) => at !== null);
+        const instants = [await nextUpkeepDue(db), await nextRound(db, now())].filter((at) => at !== null);
         return instants.length === 0 ? null : Math.min(...instants);
     }
 

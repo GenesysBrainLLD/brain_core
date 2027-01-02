@@ -182,7 +182,7 @@ test('an end user deleted: after the life of any request begun before, the worke
     const requests = await s.sql`SELECT request_id, state, owner_kind, owner_id FROM core.person_requests WHERE project_id = ${w.projectId} ORDER BY request_id`;
     assert.deepEqual(requests.map((r) => [r.request_id.slice(4, 5), r.state, r.owner_kind, r.owner_id]), [['1', 'open', 'app_end_user', null], ['2', 'open', 'app_end_user', other.as.owner.id]], 'her request stays, who asked gone');
     assert.ok(await upkeepServed(t, s) > 0, 'the upkeep served');
-    assert.equal(await nextRound(s.db), null, 'the round of the indexes that may keep her begun, and over');
+    assert.equal(await nextRound(s.db, Date.now()), null, 'the round of the indexes that may keep her begun, and over');
     await s.sql.unsafe('ANALYZE');
     assert.deepEqual(await statisticsHolding(s, [her.id, HER_WORD, diary.memoryId]), []);
     const tables = (await s.sql<Array<{ relname: string }>>`SELECT relname FROM pg_catalog.pg_class WHERE relnamespace = 'core'::pg_catalog.regnamespace

@@ -371,7 +371,7 @@ test('a project\'s deletion asks the round of the indexes that keep an app\'s en
         while (await purgeDeletedProject(s.db, due(), 2) !== null);
         assert.deepEqual([await rowsOfProject(w.projectId), await asked('projects'), await asked('end_users')], [{}, 1, endUsers === 0 ? 0 : 1], `${endUsers} end users`);
         await s.sql`UPDATE core.upkeep_asks SET served = asked`;
-        assert.equal(await nextRound(s.db) !== null, endUsers > 0, `${endUsers} end users: a round waited for, or none`);
+        assert.equal(await nextRound(s.db, Date.now()) !== null, endUsers > 0, `${endUsers} end users: a round waited for, or none`);
     }
     await beginRound(s.db, Date.now());
     const keeping = (await s.sql`SELECT DISTINCT t.relname AS name FROM core.upkeep_asks a JOIN pg_catalog.pg_class x ON a.kind = 'index' AND x.relname = a.target

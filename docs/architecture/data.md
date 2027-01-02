@@ -1024,7 +1024,7 @@ off the columns' declarations ([Columns](#columns)) and the catalog. A document'
   serves them all; a deletion that comes while it runs is the next one's. So an identifier stays in an index's file for a day and a round's own
   length at the most, where nothing holds the round up. A round is a row an index among the asks, gone once that index is rebuilt, and a row a
   writer, which counts the deletions that a round has begun for and says when the next may begin, all written in one transaction: a worker that
-  ends loses no round and begins no other.
+  ends loses no round and begins no other. An instant that only a clock gone wrong can have set, more than two days ahead, holds none.
 - **What another release took is among them.** How many such deletions there have been is read off the asks of their roots, which every release
   counts: so those of a release that rebuilds nothing, before this one or beside it, have their round. Such a release takes for a table each row
   asked more than it is served, whatever its kind: an index's row and a writer's say as many served as asked (`upkeep_asks_round_chk`), and

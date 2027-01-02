@@ -1435,7 +1435,7 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
         } finally {
             await maintenance.close();
         }
-        const due = [await nextUpkeepDue(db), await nextRound(db)];
+        const due = [await nextUpkeepDue(db), await nextRound(db, Date.now())];
         await putOffPurge(db, new PurgeStepFailure({ projectId: GONE_PROJECT, spaceId: null, endUserId: null }, 0, true, new DeletionFailure('57014')), Date.now() - 1);
         const steps = [await purgeDeletedProject(db, markDue(), INGEST_QUEUE_BATCH), await purgeDeletedProject(db, markDue(), INGEST_QUEUE_BATCH), await purgeDeletedProject(db, markDue(), INGEST_QUEUE_BATCH)];
         // No mark left due: the day's batch the document's deletion fed is the batch's, past its day.
