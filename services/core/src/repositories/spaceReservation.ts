@@ -56,47 +56,52 @@ export async function lockedForPartitions(tx: Transaction): Promise<void> {
 const oids = (tables: readonly string[]): string => tables.map((table) => `'core.${table}'::pg_catalog.regclass`).join(', ');
 
 /**
- * The transactions of others that are at a table which the commit of a Space's making locks, in a mode that it is not to share: in any at all where the table is a partitioned one, and where the keys
- * of the partitions refer to it, in any but a reader's.
+ * Whether a transaction of another's, begun `ms` milliseconds ago or more, is at a table which the commit of a Space's making locks, in a mode that it is not to share: in any at all where the table
+ * is a partitioned one, and where the keys of the partitions refer to it, in any but a reader's. Another role's, whose beginning the service is not told, as a backup's, counts as begun long ago.
  */
-const AT_ITS_TABLES = sql`SELECT DISTINCT l.virtualtransaction AS "other" FROM pg_catalog.pg_locks l WHERE l.locktype = 'relation' AND l.granted AND ${HERE}
-    AND l.pid <> pg_catalog.pg_backend_pid() AND (l.relation IN (${sql.raw(oids(Object.keys(PARTITIONED_BY)))})
-        OR l.relation IN (${sql.raw(oids(PARTITIONS_REFER_TO))}) AND l.mode NOT IN ('AccessShareLock', 'RowShareLock'))`;
+const atItsTables = (ms: number): SQL => sql`SELECT EXISTS (SELECT 1 FROM pg_catalog.pg_locks l
+    LEFT JOIN pg_catalog.pg_stat_activity a ON a.pid = l.pid AND a.xact_start > pg_catalog.clock_timestamp() - pg_catalog.make_interval(secs => ${sql.raw((ms / 1_000).toFixed(3))})
+    WHERE a.pid IS NULL AND l.locktype = 'relation' AND l.granted AND ${HERE} AND l.pid <> pg_catalog.pg_backend_pid() AND (l.relation IN (${sql.raw(oids(Object.keys(PARTITIONED_BY)))})
+        OR l.relation IN (${sql.raw(oids(PARTITIONS_REFER_TO))}) AND l.mode NOT IN ('AccessShareLock', 'RowShareLock'))) AS "there"`;
 
 /**
- * Whoever is at those tables as this begins waited for by `tx`, which holds them as the upkeep does, and in nobody's way: no lock is asked for meanwhile, so that nobody waits behind it while a
- * long search goes on, or a backup. Whether they are gone; not where `timeLeft`, in milliseconds, is over.
+ * Whoever has been at those tables for `ms` milliseconds or more waited for by `tx`, which holds them as the upkeep does, and in nobody's way: no lock is asked for meanwhile, so that nobody waits
+ * behind it while a long search goes on, or a backup. Whether none is there any more; not where `timeLeft`, in milliseconds, is over.
  */
-export async function othersGone(tx: Transaction, timeLeft: () => number): Promise<boolean> {
-    for (let there: readonly string[] | null = null; ;) {
-        const now = (await tx.execute<{ readonly other: string }>(AT_ITS_TABLES)).map((row) => row.other);
-        there = (there ?? now).filter((one) => now.includes(one));
-        if (there.length === 0) return true;
+export async function othersGone(tx: Transaction, timeLeft: () => number, ms: number): Promise<boolean> {
+    for (;;) {
+        const [row] = await tx.execute<{ readonly there: boolean }>(atItsTables(ms));
+        if (row?.there !== true) return true;
         if (timeLeft() <= 0) return false;
         await new Promise((resolve) => { setTimeout(resolve, LINE_LOOK_MS); });
+        // A transaction keeps to its end what it has read of the sessions: given up, or whoever came since the first look would have a beginning that this one is not told.
+        await tx.execute(sql`SELECT pg_catalog.pg_stat_clear_snapshot()`);
     }
 }
 
 /** Whether a vacuum of core's table `table` is one that a Space's making may wait for. */
 export const sharedWithSpaces = (table: string): boolean => PARTITIONS_REFER_TO.includes(table);
 
-/** The longest that the upkeep lets the Spaces made one upon another go before its next target, from its first turn: past some two hundred of them in line. */
-const SPACES_FIRST_MS = 2_000;
+/**
+ * The longest that the upkeep lets the Spaces made one upon another go before its next target, from its first turn: as long as a request lasts (http/server.ts, REQUEST_DEADLINE_MS), so that whoever
+ * waited for the target before has been made by then, or refused.
+ */
+export const SPACES_FIRST_MS = 20_000;
 
 /** How long after its turn the upkeep looks at the line again: the next of a process is in it by then, and one that was refused a table is back. */
 const LINE_LOOK_MS = 50;
 
 /**
  * Before an upkeep of core's table `table` on `maintenance`, a client in no transaction: where the table is one that the makings of Spaces hold, its turn taken behind those in line, and
- * again until none is there or SPACES_FIRST_MS are over, since a process puts its makings in line a few at a time (creations.ts, placeInLine).
+ * again until none is there or `longestMs` are over, since a process puts its makings in line a few at a time (creations.ts, placeInLine).
  */
-export async function afterSpaces(maintenance: Database, table: string): Promise<void> {
+export async function afterSpaces(maintenance: Database, table: string, longestMs: number = SPACES_FIRST_MS): Promise<void> {
     if (!sharedWithSpaces(table)) return;
     for (let until = Infinity; performance.now() < until;) {
         const [row] = await maintenance.execute<{ readonly inLine: boolean }>(sql`SELECT EXISTS (${MAKING_A_SPACE}) AS "inLine"`);
         if (row?.inLine !== true) return;
         await maintenance.transaction((tx) => heldAsUpkeep(tx, PARTITIONS_REFER_TO[0]!));
-        until = Math.min(until, performance.now() + SPACES_FIRST_MS);
+        until = Math.min(until, performance.now() + longestMs);
         await new Promise((resolve) => { setTimeout(resolve, LINE_LOOK_MS); });
     }
 }

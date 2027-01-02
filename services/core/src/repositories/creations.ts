@@ -97,17 +97,14 @@ export type SpaceMade = {
 const LOCK_REFUSED = '55P03';
 
 /**
- * How long a Space's making, its Space written, waits at first for a transaction that holds a table it is to lock, everyone who comes after waiting behind it: longer than most searches and stages
- * hold one, and half of what Postgres waits before it ends one of a deadlock (deadlock_timeout), so that of two that wait for each other it is the making that lets go.
+ * How long a Space's making, its Space written, waits in line for a transaction that holds a table it is to lock, everyone who comes after waiting behind it: longer than a search or a stage holds
+ * one. While one that has gone on for as long is there, a long search or a backup, it is not in line at all, but waits in nobody's way (othersGone): so none is waited for there twice.
  */
-const FIRST_WAIT_MS = 500;
-
-/** How long it waits once those who had it refused are gone (othersGone), everyone who comes after behind it again: whoever is there by then may be as long as they were. */
 const LOCK_WAIT_MS = 2_000;
 
 /**
  * How many makings of this process wait in the upkeep's line at once, each on a connection of the pool: the first, and the one that is there already as the first is let in, so that the next
- * takes its place while that one is made and the line is never left empty. The others wait on none, so that however many Spaces are asked for no other request waits for a connection.
+ * takes its place while that one is made and the line is never left empty. The others wait on none: however many Spaces are asked for, they hold three of the pool's at the most.
  */
 const IN_LINE = 2;
 
@@ -139,19 +136,19 @@ async function placeInLine(waitMs: number): Promise<() => void> {
  * The Space of writeSpace in a transaction of its own, which first holds the tables that its commit locks (spaceReservation.ts), and so waits for what the upkeep is doing there for the
  * milliseconds that `timeLeft` says its request still has, nobody behind it; an operation that `subject`, who asks it, asks again, its receipt kept, has nothing to write and waits for
  * nothing. Tried again while that time lasts where somebody at those tables had it refused one, and as any transaction is (triedAgain): at once, so that it is back in line before the upkeep
- * looks (afterSpaces), and there it waits for whoever it found.
+ * looks (afterSpaces), and there it waits for whoever had it refused.
  */
 export async function makeSpace(db: Database, made: SpaceMade, subject: string, timeLeft: () => number): Promise<Written> {
     const [asked] = await orFailure(db.execute<{ readonly again: boolean }>(sql`SELECT ${receipted('space', subject, made.operation.keyDigest)} AS "again"`));
     if (asked?.again === true) return { kind: 'operation_taken' };
-    for (let refused = false; ; refused = true) {
+    for (;;) {
         const letIn = await placeInLine(timeLeft());
         try {
             return await db.transaction(async (tx) => {
                 await heldForSpace(tx, timeLeft);
                 letIn();
-                if (refused && !await othersGone(tx, timeLeft)) throw new CreationFailure(LOCK_REFUSED);
-                return writeSpace(tx, made, Math.min(refused ? LOCK_WAIT_MS : FIRST_WAIT_MS, timeLeft()));
+                if (!await othersGone(tx, timeLeft, LOCK_WAIT_MS)) throw new CreationFailure(LOCK_REFUSED);
+                return writeSpace(tx, made, Math.min(LOCK_WAIT_MS, timeLeft()));
             });
         } catch (error) {
             if (!(failureCode(error) === LOCK_REFUSED || triedAgain(error)) || timeLeft() <= 0) throw error;

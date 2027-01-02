@@ -446,7 +446,7 @@ async function sharedWithAMaking(db: Database, session: Session, table: string):
             await tx.execute(sql`LOCK TABLE core.${sql.identifier(table)} IN SHARE UPDATE EXCLUSIVE MODE`);
             making = waiter.db.transaction(async (other) => {
                 await heldForSpace(other, () => 20_000);
-                const alone = await othersGone(other, () => 20_000);
+                const alone = await othersGone(other, () => 20_000, 0);
                 await over;
                 return alone;
             });
