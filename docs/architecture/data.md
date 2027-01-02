@@ -584,7 +584,8 @@ for (`services/core/src/repositories/spaceReservation.ts`):
 - **It goes before the upkeep's next target**, and so does every other that has come by then. Postgres gives a lock in the order it is asked
   for, and every making asks for the first of the two tables first. A making says what it is as its transaction begins, by an advisory lock
   that everyone is given at once; before each target on either table the upkeep looks for one, and while there is any it takes its turn on that
-  first table behind those in line (`afterSpaces`). Spaces made one upon another keep it from its target two seconds longer at the most.
+  first table behind those in line (`afterSpaces`). Spaces made one upon another keep it from its target for as long as a request lasts, 20 s:
+  by then whoever was there as it took its turn has been made, or refused.
 - **It waits with no snapshot.** A concurrent rebuild waits for every snapshot older than its own, so one that waited for the rebuild with
   a snapshot would make a deadlock, which Postgres ends by the rebuild, or by the making where that has only just come. A `LOCK TABLE`
   takes a snapshot to read what its session has not read yet of the table, its name and who may hold it; and a session keeps the snapshot
@@ -592,7 +593,8 @@ for (`services/core/src/repositories/spaceReservation.ts`):
   (`heldAsUpkeep`): the drop of what a rebuild cut short left would wait for such a lock. An advisory lock, asked for by a `SELECT`, waits
   with a snapshot.
 - **Two makings of a process wait on a connection at once** (`placeInLine` in `creations.ts`), and another takes the place of each as it is let
-  in, so that the line is never empty while one of them waits, and however many Spaces are asked for no other request waits for the pool.
+  in, so that the line is never empty while one of them waits. The others wait on none: however many Spaces are asked for, they hold three
+  of the pool's connections at the most.
 - **A vacuum gives way**, for it leaves nothing behind: one of either table is cut once makings have waited for its table for a quarter of a
   second, twice as long at each attempt, 8 s at the most (`vacuumWaitedFor`, `UPKEEP_PATIENCE_MS`), and is put off as where a lock is held; so
   it is for whoever asks for the table in a mode that holds its writes behind, and not for another worker's upkeep. A rebuild, which would
@@ -601,12 +603,14 @@ for (`services/core/src/repositories/spaceReservation.ts`):
   partitioned tables first. Whoever writes a document takes the records, the passages and then those, and would meet it the other way round: each
   held what the other was to ask for next, every search behind them, until Postgres ended one as a deadlock a second later. So whoever deletes
   passages deletes the records that rest on them first, which would go with them by their key, and so after them.
-- **There it waits for the transactions that hold one of the four tables**, those that come after behind it, for half a second a table at the
-  most. That is less than Postgres waits before it ends one of a deadlock: of two that wait for each other all the same, the making lets go.
-  Past it the making looks who is there, and waits until they have gone with no lock asked for, so that nobody waits behind it however long a
-  search or a backup lasts (`othersGone`); then it asks again, for two seconds at the most, in its request's time. All the while it holds the
-  two tables as the upkeep does, so that nothing of the upkeep's begins there. Where transactions longer than those two seconds come one upon
-  another for as long as its request, it is refused: let in, it would have everybody else wait for the longest of them.
+- **There it waits for the transactions that hold one of the four tables.** For those that have gone on for two seconds or more, a long search
+  or a backup, it waits with no lock asked for, looking until they have gone, so that nobody waits behind it however long they last
+  (`othersGone`). Then it asks for the tables and waits in line, whoever comes after behind it, for two seconds at the most: longer than a
+  search or a stage holds one. Past them it lets go and begins again, in its request's time, and whoever had it refused has by then gone on for
+  as long, so that it is waited for the first way. Of a making and a write that wait for each other all the same it is the making that lets go,
+  or that Postgres ends as a deadlock, for it has waited the longer: it is tried again. All the while it holds the two tables as the upkeep
+  does, so that nothing of the upkeep's begins there. Where transactions longer than two seconds come one upon another for as long as its
+  request, it is refused: let in, it would have everybody else wait for the longest of them.
 
 Each Space's vectors have an HNSW index of their own, in its partition, so that no other Space's vector decides what a Space's scan finds.
 A Space's branch of the search's vector channel (`passageSearch.ts`) and of the agent's `record_search` (`storeReads.ts`) keeps its index's
@@ -1039,8 +1043,8 @@ off the columns' declarations ([Columns](#columns)) and the catalog. A document'
   (`conflictOfARebuild` in `packages/db`, `triedAgain` in `postgresError.ts`).
 - **One at a time.** Two rebuilds of one table's indexes can end one another in a deadlock, so the whole database claims one index at a
   time. A rebuild waits, as it runs, for each transaction that holds its table or an older snapshot. Those there as it is claimed are waited for
-  before it begins, five seconds at most, past which it is put off with nothing made; one that comes later is waited for 15 minutes, and one
-  that outlasts them cuts the rebuild short.
+  before it begins, five seconds at most, past which it is put off with nothing made; one that comes later is waited for 15 minutes, or a
+  minute where a Space's making waits for the table too, and one that outlasts them cuts the rebuild short.
 - **One cut short**, by that wait, its session's end or a full disk, leaves an invalid index beside, `<index>_ccnew` or `<index>_ccold`: no
   read is given it, the table's writes keep it up, and it may hold what the rebuild was to take. The next rebuild on that table drops it first
   (`leftoversDropped` in `indexRebuild.ts`). The service owns no table, so a function of the installer's does it,
@@ -1049,7 +1053,8 @@ off the columns' declarations ([Columns](#columns)) and the catalog. A document'
   second at most, those who come after behind it. Refused, the index is put off with it, and both are tried again until it is gone.
 - **What is left.** A GIN keeps every value it ever held until it is rebuilt, and an index of identities' handles keeps handles in its
   bounds as another does: after a person's erasure their tag may stay there, a code that no row, registry or dictionary of the project gives
-  a name any more.
+  a name any more. And where a record type's name held a person's in clear, which their erasure changes, the bounds of the indexes by that
+  name may keep it as it was: no round takes it, but a rebuild by hand.
 
 A deletion asks the upkeep in its last statement (`upkeepAsk`). The identity step's
 publication asks the upkeep of each of its archives -- `core.identity_judgments`, `core.identity_proposals`, `core.identity_keys` -- that

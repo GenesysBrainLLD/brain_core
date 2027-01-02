@@ -1336,13 +1336,14 @@ nothing of them changed (`schema_refused`).
   erasure -- a Space's index rebuilt, its partitions vacuumed -- runs on a connection of its own, each statement bounded at 15 minutes
   and each wait for a lock at 5 s: a lock held puts a table off, and a statement cut short is put off and tried again, so a VACUUM whose
   own work runs past 15 minutes is put off at each pass and never done. The rebuild of an index that may hold an account or an end user
-  (section 9, "What a deletion leaves in the database's pages") has no bound on its run, and 15 minutes on each wait. A person's erasure
-  that touched a Space waits for its upkeep: a Space whose rebuild takes longer holds its erasure, and so do the rebuilds asked before it,
-  which the watch's `deletions.erasures`, where it runs, tells after an hour. An erasure whose worker stops is taken over by another after
-  its lease, 30 minutes (section 11, "Work put off"). The making of a Space waits for the upkeep of `core.memories` or of `core.passages`
-  that is under way, and goes before the next: a vacuum gives way to it within a second, or within 8 s where it has given way before, and a
-  rebuild is waited for to its end. Where one rebuild outlasts the request, 20 s, the making is refused, 503. A vacuum that gave way is taken
-  again after its pause: one that lasts more than 8 s comes to its end where no Space is made meanwhile.
+  (section 9, "What a deletion leaves in the database's pages") has no bound on its run, and 15 minutes on each wait, or one minute on
+  `core.memories` and `core.passages`. A person's erasure that touched a Space waits for its upkeep: a Space whose rebuild takes longer
+  holds its erasure, and so do the rebuilds asked before it, which the watch's `deletions.erasures`, where it runs, tells after an hour. An
+  erasure whose worker stops is taken over by another after its lease, 30 minutes (section 11, "Work put off"). The making of a Space waits
+  for the upkeep of either of those two tables that is under way, and goes before the next: a vacuum gives way to it within a second, or
+  within 8 s where it has given way before, and a rebuild is waited for to its end. Where one rebuild outlasts the request, 20 s, the making
+  is refused, 503. A vacuum that gave way is taken again after its pause: one that lasts more than 8 s comes to its end where no Space is
+  made meanwhile.
 - **A person's bar.** Disabling a person at the issuer stops her next sign-in, not what she holds: a session lives to its end, an hour at
   most, and an API key to its own, 90 days unless its issuer set another, a year at most, and no request asks the issuer. When a person
   leaves, or her account is compromised, the operator bars her subject, the issuer's name for her:
@@ -1674,12 +1675,19 @@ A btree index's inner pages and the bounds of its leaves copy keys of its entrie
 (`REINDEX INDEX CONCURRENTLY`), which no read and no write waits for. After any deletion the upkeep rebuilds so the index of the words of each
 Space it touched. Where an erasure took an account, or a deletion an app's end user or a project, whose end users go with it, it rebuilds each
 index whose key may hold whoever wrote, of the tables that deletion took rows from, one index at a time and in rounds, one a day at the most:
-a round begins at the first such deletion, or a day after the last one began, once those tables are vacuumed, and serves every such deletion
-by then.
+a round begins at the first such deletion, or a day after the last one began, once the vacuum of those tables is asked for, and serves every
+such deletion by then.
 
-So **the identifier of an erased account, or of a deleted end user, and nothing else of theirs, may stay in an index's file for a day, and for
-as long as a round lasts**, where no query reads it. It stays longer only while the round cannot go on: a transaction left open that holds
-a snapshot or one of those tables, a `pg_dump`'s too, puts the rebuilds off until it ends (section 11, "Work put off").
+So **the identifier of an erased account, or of a deleted end user, may stay in an index's file for a day, and for as long as a round
+lasts**, where no query reads it. It stays longer only while the round cannot go on: a transaction left open that holds a snapshot or one of
+those tables, a `pg_dump`'s too, puts the rebuilds off until it ends (section 11, "Work put off"). A person's name may stay there as well where
+the name of a record type held it in clear, which their erasure changes to `redacted_<n>`, and no round takes it. Once an erasure has named a
+type so, this does:
+
+```sh
+kubectl -n genesysbrain exec database-0 -c postgres -- psql -U postgres -d genesysbrain -c "REINDEX INDEX CONCURRENTLY core.memories_memory_type_idx" \
+  -c "REINDEX INDEX CONCURRENTLY core.record_types_pk" -c "REINDEX INDEX CONCURRENTLY core.vocabulary_units_type_uq"
+```
 
 A rebuild needs room for the new index, for its sorting and for its log, which stays on the database's volume until the archive takes it: of
 an index of 334 MB tried, 489 MB in all. Keep free one and a half times the size of the largest, which this prints first.

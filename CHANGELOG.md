@@ -194,7 +194,8 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 - **A page sent again and refused takes nothing from the write before it.** Where a page was sent alone twice before the core had written
   either, and the second was refused -- its key had ended, a veto had come, or the masking profile had begun to mask more --, the first was
   lost if the job of another page of the document ran first: it ended `older_version`, with nothing written, and a reader kept the page from
-  before both. The first is now written, whichever job runs first.
+  before both. The first is now written, whichever job runs first. Where the document's writes ask it to be published in two ways, the order
+  of their jobs decides, as before.
 - **No index keeps for good whom a deletion took.** An index copies some of its keys where no clean-up of the database reaches, so the
   identifier of an erased account, or of a deleted end user, could stay there until somebody rebuilt that index by hand. The worker now
   rebuilds each index that may hold one, by itself, while everybody goes on writing: at once after the first such deletion, and then once a
@@ -206,10 +207,12 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   tag. A person written so keeps it too. What an earlier erasure took does not come back.
 - Making a Space while the database clears up after a deletion no longer holds every other write of the installation until the clearing ends.
   It alone waits, for what is being cleared at that moment and for nothing after it. Where that one thing outlasts its request, as the rebuild
-  of an index of more than some nine million memories may, it is refused, `503`, as before: send it again.
-- Making a Space while documents are written and people search no longer stops them for a second or more, nor is refused because of them. It
-  locked the tables that they share in another order than theirs, and Postgres had to end one of the two as a deadlock. Beside a long search or a
-  backup it stops who comes after it for half a second, once, and not until either ends.
+  of an index of more than some seven million memories may, it is refused, `503`, as before: send it again.
+- Making a Space while documents are written and people search no longer meets them in a deadlock. It locked the tables that they share in
+  another order than theirs, and everybody waited until Postgres ended one of the two, a second later or more: the Space was refused, or the
+  document's work begun again.
+- Beside a long search or a backup, making a Space stops who comes after it for two seconds at the most, and not until either ends. It is
+  refused, `503`, where that outlasts its request, or where searches longer than two seconds come one upon another with no moment between.
 - The erasure of a person proposes what stands beside her on a card's line too, an e-mail or a telephone, where the line wrote her name as a
   company's or a place's; and it shows the passage that names her so. It reads those passages alone, not the rest of their page. Another
   contact's may stand in one, so check each before you confirm: nothing is erased that is not confirmed.

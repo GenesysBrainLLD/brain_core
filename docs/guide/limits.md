@@ -786,14 +786,17 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   writes nothing of it.
 - **Making a Space waits for what the database is clearing up at that moment after a deletion or an erasure**, one table or one index, and
   for nothing after it; every other write goes on. Where that one thing outlasts the request it is refused, `503`: send it again. The
-  clean-up of a table never does; the rebuild of an index may from some nine million memories on, at two seconds a million on the machine
-  tried. It waits for a search, a write or a backup that it finds at work there too, and is refused where that outlasts the request, or where
-  long ones come one upon another with no moment between; whoever comes after it waits behind it for half a second, or for two where they do so.
+  clean-up of a table never does; the rebuild of an index may from some seven million memories on, at some three seconds a million on the
+  machine tried, or for a minute where a transaction opened since holds it up.
+- **Making a Space waits for the search, the write or the backup that it finds at work too**, and whoever comes after waits behind it for two
+  seconds at the most, or not at all where what it waits for has gone on for as long already. It is refused, `503`, where that outlasts the
+  request, or where searches longer than those two seconds come one upon another with no moment between.
 - **The identifier of an erased account, or of an app's deleted end user, may stay in the files of the database's indexes for a day**, and for
   as long as their rebuild then lasts, some half a minute an index on ten million rows: an index copies some of its keys where no clean-up
-  reaches, and those that may hold one are rebuilt once a day at the most, for every such deletion by then. No request is given it, and
-  nothing else of theirs stays there. It stays longer only while something of the operator's holds the rebuild up ([the installation's
-  guide](../../deploy/README.md#9-what-an-installation-holds-and-its-copies) says what).
+  reaches, and those that may hold one are rebuilt once a day at the most, for every such deletion by then. No request is given it. It stays
+  longer only while something of the operator's holds the rebuild up. An erased person's name stays there too where the name of a record type
+  held it in clear, until the operator rebuilds the indexes by that name ([the installation's
+  guide](../../deploy/README.md#9-what-an-installation-holds-and-its-copies) says what holds a rebuild up, and how to make one by hand).
 - **A deletion leaves what another row still names**: an identity or a value the project still holds elsewhere, and a type a record still
   names, with the id of the document it was made of.
 - **The identities only a deleted document's rows named stay sealed in the project's registry** until the worker's batch retires them:
