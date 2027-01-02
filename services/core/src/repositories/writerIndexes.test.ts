@@ -259,7 +259,7 @@ test('no row of a round is asked more than it is served: a release that knows no
 });
 
 // @lesson -- red with an index that may hold a writer on a table in parts, as a Space's are: its upkeep is its Space's (spaceLexicons.ts), and the index of the whole, which has no file of
-// its own, is no index that the upkeep rebuilds (upkeep.ts, anIndex).
+// its own, is no index that the upkeep rebuilds (writerIndexes.ts, askWriterIndexes).
 test('no index of a table in parts, nor of a part, reads a column that may hold a writer', async () => {
     const holds = declared(Object.values(WRITER_KINDS).flat());
     const all = await indexes();
