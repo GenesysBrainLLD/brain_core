@@ -608,10 +608,9 @@ attempts than a job has. The pause doubles from a second to an hour on the provi
 five minutes, doubles on the same count; it is drawn in its upper half (`awayPauseMs`), for the stages that one outage or one rate put off
 together may be more than the provider takes at once, and would be refused together each time they came; and the wait that an answer says is
 waited whole where it is longer. Where the provider was away for any call alike (`away`: a rate, an overload, no connection made) the job's
-horizon alone bounds its waits. Where the stage's own text may be why -- a 500, a connection made and dropped, a rate that the request alone
-passes, larger than all that the account grants in a minute --, the attempt counts once the job has had `INGEST_JOB_DOUBTFUL_DEFERRALS`
-(36), twelve and a half hours of them at the least. A first stage's attempt counts whatever its provider took, for whoever wrote waits for
-its end.
+horizon alone bounds its waits. Where the stage's own text may be why -- a 500, a connection made and dropped --, the attempt counts once the
+job has had `INGEST_JOB_DOUBTFUL_DEFERRALS` (36), twelve and a half hours of them at the least. A first stage's attempt counts whatever its
+provider took, for whoever wrote waits for its end.
 
 The worker's `close()` waits for the claim pass in flight and its jobs, up to its drain, then hands every job it holds back in one
 statement. A pass still in flight past the drain can claim a job the close has just handed back, and hands it back itself after `close()`
@@ -683,15 +682,27 @@ sweeps, which keep their own interval (`armAt` in `ingestWorker.ts`).
 **Which types take a text's records** is asked twice of the catalogue (`takesFromTexts` in `typeContract.ts`): a version that is closed
 takes none, nor does a type left to typed writes alone. The schema step chooses among the others. Of the types left to typed writes the
 prompt says the names, the descriptions and the fields' names, with what to do of them (`elsewhereText` in `schemaStep.ts`), since a type
-that the model is not told of it makes again under another name; a use of one all the same, or a proposal by its name, however the answer
-writes it, is left out and counted as no refusal, so that the text is not told as one not read whole. A catalogue with no such type has no
-word of it in the prompt. And minutes later the statement that inserts the stage's first records reads their versions again, held `FOR
-SHARE` to the commit (`typesNamed` in `documentChanges.ts`): where one takes none any more the stage writes nothing (`CatalogMoved`,
-`stopped`), reads the catalogue again and leaves those records out, asking the model for nothing -- of a type left to typed writes as no
-loss, of a version closed as records refused, `closed` --, or, where the version closed has a later one open, reads for that type alone,
-under it, the sections that gave some. A version that is there no more, withdrawn by a deletion, has the stage choose its types again: the
-keys of the records to their types are checked at the commit alone, where a type made again under that name would pass for it. So no record
-of a text is written once an administrator was answered that the type takes none. A typed write's stage asks neither: its door admitted it.
+that the model is not told of it makes again under another name. What is left to typed writes is the type, and not what it is about: the
+model is to use none of them and to make none that stands for one, and to choose among the others for all that the text states, of the very
+same things too. So where a ticket stands may have a record under an `event` or a `finding` beside the app's, rather than none. It is told
+besides to choose a type whose subject the text names, since a fact that a type of wide words, a note's, would have held as it stands has to
+go elsewhere, and the records' call mostly writes none of a type whose subject the text leaves out. A use of such a type all the same, or a
+proposal by its name, however the answer writes it, is left out and counted as no refusal, so that the text is not told as one not read
+whole. A catalogue with no such type has no word of it in the prompt.
+
+And minutes later the statement that inserts the stage's first records reads their versions again, held `FOR SHARE` to the commit
+(`typesNamed` in `documentChanges.ts`): where one takes none any more the stage writes nothing (`CatalogMoved`, `stopped`), reads the
+catalogue again and leaves those records out, asking the model for nothing -- of a type left to typed writes as no loss, of a version closed
+as records refused, `closed` --, or, where the version closed has a later one open, reads for that type alone, under it, the sections that
+gave some. So no record of a text is written once an administrator was answered that the type takes none. A typed write's stage asks neither:
+its door admitted it.
+
+**A record goes under the type that its text was read under.** The catalogue that the stage reads gives each type's id, which no prompt
+shows, and the insert compares it, under the row's lock, with the id of the version that bears the name then (`readUnder` in
+`insertRecords`): one that differs, or a version that is there no more, is a type withdrawn by a deletion, its name perhaps taken again by a
+type of another contract, and the stage chooses its types again (`CatalogMoved`, `withdrawn`). The keys of the records to their types would
+not say it: they are checked at the commit alone, and the new type's row passes for the old one's. A type that the stage itself inserts in
+that transaction is its own, and has no id to compare; a base type that another stage wrote first is the base vocabulary's all the same.
 
 A third stage pays for its model's calls and its maskings before its single commit. It reads at most `MAX_RECORD_SECTIONS` (8) sections,
 each asked for whole, in one call, for its first `PART_RECORDS` (25) records: one that states fewer is read in that call. An answer of as
@@ -739,9 +750,10 @@ masker's failure, the job's end. So does a failure where no section gave anythin
 met one. An attempt that fails, or runs past its job's deadline, loses what it paid, and the next pays again. Within one attempt no answer
 that came is paid for twice: a stage whose catalogue alone moved keeps what it extracted, and asks again only for the records of a type
 whose name another stage took, of a base type a declared type took, or of a version closed since whose type has a later one open
-(`CatalogMoved`), of the sections that held some. One whose records name a version that is there no more reads the catalogue, chooses its
-types and reads its sections again, whether the insert finds it gone (`CatalogMoved`, `withdrawn`) or the commit is refused by
-`memories_type_fk` or `memories_type_id_fk` (23503) ([Types, records and versions](#types-records-and-versions)).
+(`CatalogMoved`), of the sections that held some. One whose records were read under a type that a deletion withdrew reads the catalogue,
+chooses its types and reads its sections again, whole, whether it finds the type gone as it starts again (`standsUnder` in `stageThree.ts`),
+the insert does (`CatalogMoved`, `withdrawn`) or the commit is refused by `memories_type_fk` or `memories_type_id_fk` (23503) ([Types,
+records and versions](#types-records-and-versions)).
 
 A value of a record's key that a model read in a text is written as the text writes it. Where a pair of brackets or of quotation marks stands
 about the whole of a reference, or the mark that closes its sentence after it (`keyName.ts`: an identity's tag, or letters and a number), the
@@ -805,8 +817,12 @@ a later version to its first's id, unit key, subject or succession: that writer 
 reads a version reads the type's: the stage that chooses its types, the one that commits under a version read minutes before, the list, the
 agent's first context. The database does not hold the versions to one another: their two writers do. `declareVersion` gives a version what the
 declaration says, and then gives it to the versions before, or with nothing said what the newest holds; `setTypeWriters` (`closeType` with
-`typedWritesOnly`) writes them all. The two take turns on the type's advisory lock (`typeLock`), and each reads the type after it, so that a
-version declared as the choice changes is left with the choice that came last. It is false for every type of the base vocabulary
+`typedWritesOnly`, and a declaration asked again that gives it) writes them all. The two take turns on the type's advisory lock (`typeLock`),
+and each reads the type after it, so that a version declared as the choice changes is left with the choice that came last. And a choice that
+a request gives always comes to that lock, where it is compared with the one that stands then: a declaration read the type before its
+masker's call, which another administrator's change may pass meanwhile. Where it stands so already, neither a row nor an audit line is
+written; where the type has a newer version by then, a declaration asked again is answered `409 type_moved`, as any is. One asked again with
+no choice is one read, and no write. It is false for every type of the base vocabulary
 (`record_types_typed_writes_only_chk`), and the route refuses it for a type whose newest version no administrator declared. It stands in no
 contract: a third value of `state` would be read as closed by whoever knows two, and a closed type takes no typed write. Each change has its
 act in the audit log, `type_closed_to_texts` or `type_open_to_texts`, by the type's id.
@@ -1012,5 +1028,5 @@ Each of these reads more rows than it returns, a cost the code accepts:
 | a step of a Space's purge (`spaceStep` in `deletions.ts`) | the project's other Spaces' documents, while it finds the Space's first by id | no index orders one Space's documents by id (`documents_pk` is by project and id, `documents_cluster_idx` by project and Space); it costs more as the project grows |
 | the check of `memories_type_fk` and `memories_type_id_fk` at a type's withdrawal | the project's records | no full index of `core.memories` leads with the type's id; only a withdrawal pays it |
 | `core.unit_front` (`services/core/db/unit_front.sql`) | pairs of one field's statements | a correction naming no wrong value, the later word's closings, the covered periods and the rounds of corrections compare pairs, so the cost grows with the square of one field's statements; a correction naming a wrong value reads that value's statements alone |
-| the documents read only in part for their records, or not at all since a type was refused, which the records tool says on a set's first page and on its last (`notReadWhole` in `storeReads.ts`) | those of the read's Spaces that the reader may not read, or that the read's writers, source or days leave out | `documents_not_read_whole_idx` holds them by Space and no other document, so that the read costs nothing where there is none; but it knows no reader. Each found is held to the rule, some 6 us, up to the first that it allows past `NOT_WHOLE_COUNTED` (1,000) |
+| the documents read only in part for their records, or not at all since a type was refused, which the records tool says on a set's first page and on its last, of a type that texts fill (`notReadWhole` in `storeReads.ts`) | those of the read's Spaces that the reader may not read, or that the read's writers, source or days leave out | `documents_not_read_whole_idx` holds them by Space and no other document, so that the read costs nothing where there is none; but it knows no reader. Each found is held to the rule, some 6 us, up to the first that it allows past `NOT_WHOLE_COUNTED` (1,000) |
 | a front of the records tool (`readUnitPage`, `frontOfUnit` in `storeReads.ts`) | the records of every Space its identities' tags find, dropping those the read rule refuses | the walk weighs each unit by the records the reader may read, so no count, bound or page size tells of a record the reader may not read; a type whose identities' records are mostly another writer's costs its pages more than they weigh |

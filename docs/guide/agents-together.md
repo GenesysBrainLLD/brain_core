@@ -21,9 +21,9 @@ answers as JSON, is shown as each field's values and who said them.
 ### 1. The type they share
 
 An administrator declares it. Its key is the ticket's reference, so every card of one ticket is one unit. Under `state`, a later value
-takes the place of an earlier one ([What holds now](what-holds-now.md)). `--typed-writes-only` leaves the type to the agents' cards: the
-customers' messages are texts of the same project, and one that says where a ticket stands would otherwise give a record of the type too,
-beside the cards ([Who fills a type](#who-fills-a-type)).
+takes the place of an earlier one ([What holds now](what-holds-now.md)). `--typed-writes-only` leaves the type to typed writes, the agents'
+cards: the customers' messages are texts of the same project, and one that says where a ticket stands would otherwise give a record of the
+type too, beside the cards ([Who fills a type](#who-fills-a-type)).
 
 ```sh
 gb --admin types declare --name ticket \
@@ -337,15 +337,16 @@ its note alone. The prompts tell the model that a record's writer is not who cre
 
 ### Who fills a type
 
-The records of a type come from two places. An app writes them, as typed writes. And the third stage of a text reads them out of it: of a
-document, of a memory, of what a turn of the chat had remembered. Its model chooses among the types of the catalog, those that an
+The records of a type come from two places. An app, or a person, writes them, as typed writes. And the third stage of a text reads them out
+of it: of a document, of a memory, of what a turn of the chat had remembered. Its model chooses among the types of the catalog, those that an
 administrator declared among them.
 
 Whoever declares a type chooses whether texts fill it too:
 
 - **A ticket, which an app keeps.** The app writes where each ticket stands. A note that says "[LB-1042] is waiting for a patch" would give a
   record of its own, and whoever asks where the ticket stands would be told `waiting`, by the note, and `open`, by the app: two sources that
-  disagree, and both stand ([What holds now](what-holds-now.md#the-rule)). Left to typed writes alone, the type holds what the app says.
+  disagree, and both stand ([What holds now](what-holds-now.md#the-rule)). Left to typed writes alone, the type holds what was written under
+  it, and nothing that a note says.
 - **A contract, in a law firm's project.** The documents are there to fill it. Declared with no word of it, a type is filled by texts too,
   beside what a program writes.
 
@@ -356,20 +357,30 @@ gb --admin types state <typeId> --no-typed-writes-only
 ```
 
 The first declares a type so; the others change it later, either way, with no new version of its contract. In a program it is
-`typedWritesOnly`, true or false, of `declareType` and of `closeType`. The choice is the type's, the same for all its versions: a next
-version that says nothing keeps it. A declaration made again with another choice writes that choice, and answers 200. A type that a
-document's schema step created takes it as an administrator adopts it, by its next version; a built-in type never does. Each change has its
-line in the audit log. `gb types list` says `"typedWritesOnly": true` of such a type, and nothing of it of any other: what a program reads of
-the catalog changes only where somebody made the choice, and the SDKs and the CLI of every 1.0.x take the member.
+`typedWritesOnly`, true or false, of `declareType` and of `closeType`. The choice is the type's, the same for all its versions, and each
+change of it has its line in the audit log:
+
+- **A declaration that gives the choice sets it, whatever stood before**, one made again too, which is answered 200 and makes no new version.
+  So an app that declares its type at each start, and gives the choice each time, undoes what an administrator chose meanwhile. Leave it out
+  of that declaration: a declaration, or a next version, that says nothing keeps what stands.
+- **To open a version and to give a type back to texts are two things.** `--type-version <n> --state open` does the first, and lets in no
+  text; `--no-typed-writes-only` does the second.
+- **A type that a document's schema step created is adopted first**: an administrator declares its next version, `--type-id` in the place of
+  `--name`, and may give the choice there. A built-in type never takes it.
+- **Upgrade the core first, then the programs.** A core before 1.1 refuses a request that holds `typedWritesOnly`, `400 invalid_request`. The
+  other way, the SDKs and the CLI of every 1.0.x read a catalog where somebody made the choice: `gb types list` says `"typedWritesOnly": true`
+  of such a type, and nothing of it of any other.
 
 Once a type is left to typed writes:
 
-- No text gives a record of it, from the answer on: not even one that was being read as the administrator was answered.
-- What a text says of such a thing is not lost: its passages are stored, searched and cited as any. What it states beside has its records, under
-  its own types, and what it says of the thing itself may be recorded under another, such as a finding.
-- Typed writes go on as they were, whoever makes them.
-- What was read before stays as it is. A record that a text gave stays until its document is sent again or deleted. Where texts fill the type
-  again, one that was read in between gives its records once it is sent again.
+- **No text gives a record of it**, from the answer on: not even one that was being read as the administrator was answered.
+- **What a text says is kept, of that very ticket too.** Its passages are stored, searched and cited as any, and what it states is recorded
+  under the types that are for texts. So where a ticket stands may be told twice, by the app under its type and by a note under an event or
+  a finding: for the app's word, read the type's records ([What holds now](what-holds-now.md#what-a-reader-is-shown)).
+- **Typed writes go on as they were, whoever makes them.** The type is left to typed writes, and not to one app: whoever may write in the
+  Space, a person or a second app, may write a record of it. A read of one app's alone names that app in `writers`.
+- **What was read before stays as it is.** A record that a text gave stays until its document is sent again or deleted. Where texts fill the
+  type again, one that was read in between gives its records once it is sent again.
 
 Where texts fill the type, a read can still be narrowed to some writers, or to a source, though not to typed writes alone ([What holds
 now](what-holds-now.md#the-readers-own-rule)).

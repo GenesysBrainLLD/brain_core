@@ -34,16 +34,12 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 
 ### Added
 
-- **A type that an app alone fills.** An administrator who declares a type may leave it to typed writes: `gb --admin types declare
-  … --typed-writes-only`, `typedWritesOnly` in `declareType`. No record of it is then read out of a text, a document or a memory, which is
-  stored, searched and cited as any; so an app that keeps its tickets in `support_ticket` reads its own state of each, where a note that said
-  `[LB-1042] is waiting` gave a record beside it. Who says nothing has what they had: texts fill the type too. The choice is the type's: a next
-  version keeps it, one declared by a program of 1.0.x among them, and `gb --admin types state <typeId> --typed-writes-only`, or
-  `--no-typed-writes-only`, changes it with no new version, as `closeType` does, whose `version` and `state` a request may now leave out. What
-  texts gave before stays until their documents are sent again or deleted. `listTypes`, `gb types list` and the local server's
-  `genesysbrain_types` say `typedWritesOnly` true of such a type, and nothing of any other; the SDKs and the CLI of every 1.0.x take the member.
-  Of a type that a write created and nobody adopted, `closeType` refuses it, `type_not_declared`, and of a built-in one `type_not_declarable`.
-  The guide says [who fills a type](docs/guide/agents-together.md#who-fills-a-type).
+- **A type that typed writes alone fill.** An administrator who declares a type may leave it to typed writes: `gb --admin types declare …
+  --typed-writes-only`, or `typedWritesOnly` in `declareType`. No text, a document or a memory, then gives a record of it, so a type that an
+  app keeps its tickets in says where each stands by what was written under it alone. A note that says `[LB-1042] is waiting` is stored,
+  searched and cited as any, and what it states is recorded under another type, such as an event. Who says nothing has what they had: texts
+  fill the type too. `gb --admin types state <typeId> --typed-writes-only`, or `--no-typed-writes-only`, changes it later. [Who fills a
+  type](docs/guide/agents-together.md#who-fills-a-type) says the rest, whose typed writes those are among it.
 - `gb --admin auth logout`, which was refused, ends the administrator's session that the keychain keeps, at the core and in the keychain.
   `gb auth logout` ends it with the data plane's, and so does `gb auth login --close-compromise`; a `gb auth login` of another person, kept
   in the keychain, ends the one of whoever was there before. A logout that could not end all says what may be left and what to run, its exit
@@ -157,15 +153,12 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   for a spent quota, a week at the most, at a pause that doubles from a second to an hour, and go on by themselves within an hour or so of its
   return. A `500` or a dropped connection, which may be the text's own doing, is waited for from half a day to a day. A write whose first
   stage fails meanwhile is still sent again.
-- **A document whose request no minute of the model account can hold is not waited for a week.** An account, or a gateway, that grants fewer
-  tokens a minute than one request takes refuses it each time, with the `429` of any other, and the document stayed `queued`, with no brief
-  or no records. Where the provider's answer says that the whole of the minute was left, by the headers that OpenAI documents, and names no
-  time after which to ask again, and the request is larger than that minute by its own length, the stage now ends `failed` within some
-  thirty hours, with `rate_limit_exceeded`. A document that waits its turn on a small account, or for the end of a day's limit, waits on, as
-  before.
 - **A version that is closed takes no record of a document that was being read as it closed.** `closeType` said so, and the records of a
   document whose types had been chosen before were written all the same. They are left out now, or, where the type has a later version open,
   read under that one.
+- **A record goes under the type that its text was read under.** Where a deletion took away a type that a write had created, and its name was
+  given to another type while a text was still being read under it, the text's records went under the new one, and could lack a field that it
+  requires. The text is now read again, with the types that are there.
 - **A reference that a text writes in brackets or quotation marks is of the unit an app holds.** A document that wrote `[LB-1042]`, or
   `"LB-1042"`, or ended a sentence with it, gave a record of another unit than an app's `LB-1042`, with a value of its own in front. Where the
   project holds the app's unit, and none under the text's own writing, the record is now the app's unit's, in every script. What a project

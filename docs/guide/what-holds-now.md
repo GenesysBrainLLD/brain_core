@@ -90,8 +90,9 @@ alone, and so do those of a search of records (below).
 `writers` keeps what the writers it names wrote, whichever way: an app's typed writes, and what was read out of the notes and the documents
 that it wrote. `source` keeps what was `said`, as typed writes are unless they say otherwise, and a memory written so and a fact of the chat
 too; or what is a `document`, as any other text. So neither asks for typed writes alone, nor do both: an app that says a note on a ticket
-finds what the note says beside its own record. A type that must hold an app's records and nothing else is left to typed writes ([Who fills a
-type](agents-together.md#who-fills-a-type)).
+finds what the note says beside its own record. A type that must hold typed writes and nothing else is left to them ([Who fills a
+type](agents-together.md#who-fills-a-type)); what the note says is then under another type, such as an event. They may be anybody's who may
+write in the Space: a read of one app's alone names that app in `writers` besides.
 A statement, a replacement or an end the reader may not read closes nothing for that reader, and nothing of it reaches the reader, so
 that two readers of one unit may be shown two fronts, each true of what its reader may read.
 
@@ -116,10 +117,11 @@ than a thousand it says that they are that many at the least, `at_least`, and na
 Nobody knows whether anything of the type is missing, and the counts are of the records there are: before you say that a total is whole, look
 at the documents themselves. A search finds their passages, and the `read` tool gives their pages. A reply that its rows fill has no room for
 the ids and the note, and gives the counts of these documents alone.
-Every set that a read finds in those Spaces says so, of whatever type, for as long as one document there is so: the reach is the documents
-that the reader may read in the read's Spaces, or those of them that the read names by their id, their writer, their source or their day.
-Where there is no such document, the reply says nothing of it. Nor does it tell of any other that nothing was read of, such as one whose
-records are still to come or a short memory for which no type was chosen: Limits says which.
+Every set that a read finds in those Spaces says so, of whatever type that texts fill, for as long as one document there is so: the reach is
+the documents that the reader may read in the read's Spaces, or those of them that the read names by their id, their writer, their source or
+their day. Of a type left to typed writes alone a set says nothing of it, for no document was to give a record of that type. Where there is no
+such document, the reply says nothing of it either. Nor does it tell of any other that nothing was read of, such as one whose records are
+still to come or a short memory for which no type was chosen: Limits says which.
 A unit's history lists every statement of it, latest first, a page at a time, each with where it stands today and what closed it; a
 cursor taken before the classes moved reads on, and says the unit may have changed.
 

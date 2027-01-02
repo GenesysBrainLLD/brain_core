@@ -59,15 +59,16 @@ one that splits a datum between two values, a card's number say (`crossed`): wri
 --type-version 1 --state closed` closes the version to new records (closeType).
 
 The documents and the memories of the project fill this type too: a contract that names a depot's tenant gives a record of it. For a type that
-an app alone keeps, such as its tickets, say so as you declare it, `--typed-writes-only`, or later:
+typed writes alone are to fill, such as the tickets an app keeps, say so as you declare it, `--typed-writes-only`, or later:
 
 ```sh
 gb --admin types state <typeId> --typed-writes-only
 ```
 
-No text gives a record of the type from then on; its words are still searched, and the records that texts gave before stay until their
-documents are sent again or deleted. `--no-typed-writes-only` has texts fill it again ([Who fills a
-type](agents-together.md#who-fills-a-type)).
+No text gives a record of the type from then on. What a text says of a ticket is still searched, and is recorded under another type, such as
+an event; the records that texts gave before stay until their documents are sent again or deleted. Whoever may write in the Space may still
+write a record of the type, a person or a second app too: to read one app's alone, name it in `writers`. `--no-typed-writes-only` has texts
+fill the type again ([Who fills a type](agents-together.md#who-fills-a-type)).
 
 ## The masking profile, and the policy of the clear
 
