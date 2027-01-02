@@ -55,14 +55,23 @@ function unmarked(written: string): string {
     return name;
 }
 
+/** The currencies' codes, as ISO 4217 writes them: what the runtime's own data hold. */
+const CURRENCIES: ReadonlySet<string> = new Set(Intl.supportedValuesOf('currency'));
+
+/** Whether a name is a sum: a currency's symbol beside a number, or its code and a number with nothing else. In brackets it is another sum than without them. */
+function isSum(name: string): boolean {
+    const codes = /^(\p{Lu}{3})?\s*\p{N}[\p{N}\s.,'’٫٬]*?(\p{Lu}{3})?$/u.exec(name);
+    return /\p{Sc}/u.test(name) || (codes?.slice(1).some((code) => code !== undefined && CURRENCIES.has(code)) ?? false);
+}
+
 /**
- * Whether a name is a reference: an identity's tag, or letters in a row and a number. A number or a letter alone, whatever stands around it, is a list's own mark
- * in every language, and Unicode has characters for them, ⑵ and ⒜; an amount's tag in brackets is another figure than without them.
+ * Whether a name is a reference: an identity's tag, or letters in a row and a number that are no sum. A number or a letter alone, whatever stands around it, is a
+ * list's own mark in every language, and Unicode has characters for them, ⑵ and ⒜; an amount's tag in brackets is another figure than without them, as a sum is.
  */
 function isReference(name: string): boolean {
     const tags = parseTags(name);
     const words = tags.reduceRight((rest, tag) => `${rest.slice(0, tag.start)} ${rest.slice(tag.end)}`, name);
-    return tags.some((tag) => tag.kind === 'tier12') || (/\p{L}\p{M}*\p{L}/u.test(words) && /\p{N}/u.test(words));
+    return tags.some((tag) => tag.kind === 'tier12') || (/\p{L}\p{M}*\p{L}/u.test(words) && /\p{N}/u.test(words) && !isSum(words.trim()));
 }
 
 /** The other writing a value of a key may have: the reference it writes without what stands around it; null for a value that nothing does, or that writes none. */

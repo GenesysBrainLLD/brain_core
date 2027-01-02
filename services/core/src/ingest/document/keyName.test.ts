@@ -15,6 +15,8 @@ test('@lesson a reference is offered without the pair of brackets or of quotatio
         '«LB-1042»', '« LB-1042 »', '»LB-1042«', '‹LB-1042›', '「LB-1042」', '『LB-1042』', '〝LB-1042〟', 'LB-1042.', 'LB-1042。', 'LB-1042,', 'LB-1042:', 'LB-1042?', '"LB-1042."', '"LB-1042".', '([LB-1042]).', ' LB-1042 ']) {
         assert.equal(otherWriting(written), 'LB-1042', written);
     }
+    assert.equal(otherWriting('[ALL-12]'), 'ALL-12', 'letters that are a currency\'s code too, joined to their number as no sum is');
+    assert.equal(otherWriting('(EUR 1,200 refund 7)'), 'EUR 1,200 refund 7');
     assert.equal(otherWriting('(Atlas 2 (second floor))'), 'Atlas 2 (second floor)');
     assert.equal(otherWriting('Acme 3 (Inc.).'), 'Acme 3 (Inc.)');
     assert.equal(otherWriting('「契約27号」'), '契約27号');
@@ -22,9 +24,10 @@ test('@lesson a reference is offered without the pair of brackets or of quotatio
 });
 
 // @lesson -- red with every name offered (otherWriting, without isReference): a paragraph (2) is article 2 wherever the project holds one, and a sum in
-// brackets, a figure owed, the same sum held.
-test('@lesson a number or a letter alone is a list\'s own mark, an amount in brackets a figure of its own, and a word no reference: none has another writing', () => {
-    for (const written of ['(2)', '(a)', '(135)', '(b)', '(3)', '（４）', '2.', 'a)', '(2a)', '[1]', '"7"', '(iv)', '[Boreale]', '"Atlas"', '(Gate)', '(第4)', `(${AMOUNT})`, `[${AMOUNT}].`, '([REDACTED])', '(1,234.50)', '(2.1)', '(٣)']) {
+// brackets, a figure owed, the same sum held; red with letters and a number taken for a reference whatever they say (isSum).
+test('@lesson a number or a letter alone is a list\'s own mark, an amount in brackets, its tag or its sum, a figure of its own, and a word no reference: none has another writing', () => {
+    for (const written of ['(2)', '(a)', '(135)', '(b)', '(3)', '（４）', '2.', 'a)', '(2a)', '[1]', '"7"', '(iv)', '[Boreale]', '"Atlas"', '(Gate)', '(第4)', `(${AMOUNT})`, `[${AMOUNT}].`, '([REDACTED])', '(1,234.50)', '(2.1)', '(٣)',
+        '(EUR 1,200)', '(1.200,50 EUR)', '[CHF 1’200]', '(EGP ١٬٢٠٠)', '(US$ 1,200)', '(1,200 CA$).']) {
         assert.equal(otherWriting(written), null, written);
     }
 });

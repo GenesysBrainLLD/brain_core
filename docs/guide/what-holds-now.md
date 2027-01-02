@@ -14,7 +14,7 @@ A value of a key is as its writer wrote it, and a document's as its text does: `
 around a reference what is no part of it, `[LB-1042]`, `"LB-1042"` or `LB-1042.`: where the project holds a unit of `LB-1042` already, as an
 app's, and none under the text's own writing, the record read of the text is that unit's. Where it holds the text's writing, or neither, the
 value keeps its marks. So does one that is no reference, an identity or letters and a number: `(2)` and `2`, a paragraph and an article, are
-two units, whoever wrote the other first. The words the record cites stay the text's.
+two units, whoever wrote the other first, and so are a sum in brackets and the sum. The words the record cites stay the text's.
 A key is compared as the masker wrote it. A typed write writes a value of its key one way in all its records, whatever stands beside it, so
 that one thing is one unit whoever writes it: under the tag that the type's records in the project hold of it already, in any Space; else
 under the one by which a record of the write hides the whole of it; else as a word. A value that those records show as a word, or of which
