@@ -188,7 +188,7 @@ test('the census refuses a repository module that imports the driver, whose stat
     assert.deepEqual(own.refusals, [refused(1, 1), refused(2, 1), refused(3, 28)]);
 });
 
-test("the census reads every module of the repositories but the suites', finds the fourteen transaction wrappers, and a site planted among them", () => {
+test("the census reads every module of the repositories but the suites', finds the fifteen transaction wrappers, and a site planted among them", () => {
     const census = sqlCensus(REPO);
     const listed = readdirSync(join(REPO, REPOSITORIES)).filter((n) => n.endsWith('.ts') && !n.endsWith('.test.ts')).map((n) => `${REPOSITORIES}/${n}`).sort();
     assert.deepEqual(census.modules, listed);
@@ -196,11 +196,11 @@ test("the census reads every module of the repositories but the suites', finds t
     // The transactions of the repositories: the subject's lock, a stage of a document's version, the pages of a first stage that brings nothing,
     // a first stage's job ended without its commit with the pages it leaves, the masker's wraps minted, a project's classes written and published,
     // a person's identities erased, a part of a day's batch tested and let go with its day, a step's inputs read in one snapshot and its slice written,
-    // the one a deletion's mark, the worker's deletions, a writer's parts, the generations retired and an erasure's reading ahead take, and an
-    // erasure, of a document and of a person from every store of the ingest by document: each its sites held together.
+    // the one a deletion's mark, the worker's deletions, a writer's parts, the generations retired and an erasure's reading ahead take, an erasure, of
+    // a document and of a person from every store of the ingest by document, and who fills a type, on every version of it: each its sites held together.
     assert.deepEqual(census.sites.filter((s) => s.kind === 'transaction').map((s) => s.within),
         ['PostgresSessionStore.forSubject', 'inStageTransaction', 'finishStagePages', 'inTransactionTried', 'mintOnce', 'writeClasses',
-            'eraseIdentities', 'servePart', 'servePart', 'readStepInputs', 'writeSlice', 'inTransaction', 'eraseDocument', 'erasePersonRows']);
+            'eraseIdentities', 'servePart', 'servePart', 'readStepInputs', 'writeSlice', 'inTransaction', 'eraseDocument', 'erasePersonRows', 'setTypeWriters']);
     assert.ok(census.sites.filter((s) => s.kind === 'statement').length > 0, 'no statement found');
     assert.ok(census.modules.every((m) => census.urls[m]?.startsWith('file:///')), 'each module named as V8 names it');
 

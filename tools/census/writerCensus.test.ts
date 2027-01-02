@@ -44,7 +44,7 @@ const BARRIERS = {
     request: { at: ['services/core/src/repositories/personRequests.ts'], holds: 'the asking\'s statement under the mark\'s rule (sealedIngestFacts.ts, erasureMarkHeld): the project\'s erasure mark held FOR SHARE and compared with the one its snapshot read, so that a request asked while a step of her erasure holds the mark writes nothing, one asked before her erasure\'s identities\' step is cleared by it, and one asked after finds her identity no more' },
     purge: { at: ['services/core/src/repositories/erasureMaterial.ts'], holds: 'a purge\'s keeping of the names a Space held last under the mark\'s rule (sealedIngestFacts.ts, erasureMarkHeld): the mark held alone, in the erasures\' line whole, before the keys of the project\'s texts are read and to its commit, and a canonical written only of a value its last statement deletes, which an erasure committed before the mark was held took' },
     declared: { at: ['services/core/src/repositories/typeDeclarations.ts'], holds: 'a type\'s declaration by an administrator: its names and texts held by the masker in the declaration\'s one call and refused where they name a person or hold a value (services/masker/src/calls/typeMask.ts, type_holds_data), so that its version and its vocabulary\'s unit write nothing of hers' },
-    nothing: { at: [], holds: 'nothing of a person written: a row or its content taken away, a job\'s state, lease or outcome, a stage\'s job, a version withheld or closed, or invented rows, nobody\'s' },
+    nothing: { at: [], holds: 'nothing of a person written: a row or its content taken away, a job\'s state, lease or outcome, a stage\'s job, a version withheld or closed, a type left to typed writes, or invented rows, nobody\'s' },
 } as const;
 type Barrier = keyof typeof BARRIERS;
 
@@ -176,6 +176,7 @@ const DECLARED: ReadonlyArray<readonly [string, string, string, Barrier]> = [
     ['record_types', 'services/core/src/repositories/typeDeclarations.ts', 'declareVersion', 'declared'],
     ['vocabulary_units', 'services/core/src/repositories/typeDeclarations.ts', 'declareVersion', 'declared'],
     ['record_types', 'services/core/src/repositories/typeDeclarations.ts', 'setTypeState', 'nothing'],
+    ['record_types', 'services/core/src/repositories/typeDeclarations.ts', 'setTypeWriters', 'nothing'],
     ['vocabulary_units', 'services/core/src/repositories/createdTypes.ts', 'withdrawUnnamed', 'nothing'],
     ['record_vectors', ERASURE, 'clearRecordVectors', 'nothing'],
     ['ingest_jobs', STAGES, 'StageTransaction.enqueueNext', 'nothing'],
