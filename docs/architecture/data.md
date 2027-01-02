@@ -598,12 +598,14 @@ for (`services/core/src/repositories/spaceReservation.ts`):
   it is for whoever asks for the table in a mode that holds its writes behind, and not for another worker's upkeep. A rebuild, which would
   leave an index half made, is waited for.
 - **Its Space written, it locks the two tables against their writers, and then commits** (`lockedForPartitions`). The commit alone would lock the
-  partitioned tables first. A document's stages take the two tables and then those, and would meet it the other way round: each held what the
-  other was to ask for next, every search behind them, until Postgres ended one as a deadlock a second later. An erasure writes a document's
-  passages before its records, and may meet it so still: whichever is ended is tried again.
-- **There it waits for the transactions that hold either table**, those that come after behind it, two seconds for each at most; past them it
-  lets them pass and tries again in its request's time, holding the two tables as the upkeep does as before, so that nothing of the upkeep's
-  begins meanwhile.
+  partitioned tables first. Whoever writes a document takes the records, the passages and then those, and would meet it the other way round: each
+  held what the other was to ask for next, every search behind them, until Postgres ended one as a deadlock a second later. So whoever deletes
+  passages deletes the records that rest on them first, which would go with them by their key, and so after them.
+- **There it waits for the transactions that hold one of the four tables**, those that come after behind it, for half a second, once. That is less
+  than Postgres waits before it ends one of a deadlock: of two that wait for each other all the same, the making lets go. Past it the making looks
+  who is there, and waits until they have gone with no lock asked for, so that nobody waits behind it however long a search or a backup lasts
+  (`othersGone`); then it asks again, for two seconds at the most, in its request's time. All the while it holds the two tables as the upkeep
+  does, so that nothing of the upkeep's begins there.
 
 Each Space's vectors have an HNSW index of their own, in its partition, so that no other Space's vector decides what a Space's scan finds.
 A Space's branch of the search's vector channel (`passageSearch.ts`) and of the agent's `record_search` (`storeReads.ts`) keeps its index's

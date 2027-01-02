@@ -21,7 +21,7 @@ import { insertEpochWrap, insertRootWrap } from './enclaveWraps.ts';
 import { errorChain, failureCode, triedAgain } from './postgresError.ts';
 import { type MaskingProfile } from '../../../../packages/masker-wire/src/index.ts';
 import { profileOf } from './maskingProfile.ts';
-import { heldForSpace, lockedForPartitions } from './spaceReservation.ts';
+import { heldForSpace, lockedForPartitions, othersGone } from './spaceReservation.ts';
 
 /** A creation's statement failed, reduced to a code: the first a cause under the failure carries, else none. */
 export class CreationFailure extends Error {
@@ -97,12 +97,13 @@ export type SpaceMade = {
 const LOCK_REFUSED = '55P03';
 
 /**
- * How long a Space's making, its Space written, waits for a transaction that holds a table it is to lock, everyone who comes after waiting behind it: longer than a search or a stage holds one.
+ * How long a Space's making, its Space written, waits at first for a transaction that holds a table it is to lock, everyone who comes after waiting behind it: longer than most searches and stages
+ * hold one, and half of what Postgres waits before it ends one of a deadlock (deadlock_timeout), so that of two that wait for each other it is the making that lets go.
  */
-const LOCK_WAIT_MS = 2_000;
+const FIRST_WAIT_MS = 500;
 
-/** How long it lets the others go on before it asks again, the upkeep beginning nothing there meanwhile. */
-const LOCK_PAUSE_MS = 250;
+/** How long once those who had it refused are gone, waited for in nobody's way (othersGone): whoever has come since is as long as they were, where all are. */
+const LOCK_WAIT_MS = 2_000;
 
 /**
  * How many makings of this process wait in the upkeep's line at once, each on a connection of the pool: the first, and the one that is there already as the first is let in, so that the next
@@ -137,23 +138,23 @@ async function placeInLine(waitMs: number): Promise<() => void> {
 /**
  * The Space of writeSpace in a transaction of its own, which first holds the tables that its commit locks (spaceReservation.ts), and so waits for what the upkeep is doing there for the
  * milliseconds that `timeLeft` says its request still has, nobody behind it; an operation that `subject`, who asks it, asks again, its receipt kept, has nothing to write and waits for
- * nothing. Tried again while that time lasts where somebody writing there had it refused a table past LOCK_WAIT_MS, and as any transaction is (triedAgain): at once, its pause within the
- * transaction, so that it is back in line before the upkeep looks (afterSpaces).
+ * nothing. Tried again while that time lasts where somebody at those tables had it refused one, and as any transaction is (triedAgain): at once, so that it is back in line before the upkeep
+ * looks (afterSpaces), and there it waits for whoever it found.
  */
 export async function makeSpace(db: Database, made: SpaceMade, subject: string, timeLeft: () => number): Promise<Written> {
     const [asked] = await orFailure(db.execute<{ readonly again: boolean }>(sql`SELECT ${receipted('space', subject, made.operation.keyDigest)} AS "again"`));
     if (asked?.again === true) return { kind: 'operation_taken' };
-    for (let pauseMs = 0; ; pauseMs = LOCK_PAUSE_MS) {
+    for (let refused = false; ; refused = true) {
         const letIn = await placeInLine(timeLeft());
         try {
             return await db.transaction(async (tx) => {
                 await heldForSpace(tx, timeLeft);
                 letIn();
-                if (pauseMs > 0) await new Promise((resolve) => { setTimeout(resolve, pauseMs); });
-                return writeSpace(tx, made);
+                if (refused && !await othersGone(tx, timeLeft)) throw new CreationFailure(LOCK_REFUSED);
+                return writeSpace(tx, made, Math.min(refused ? LOCK_WAIT_MS : FIRST_WAIT_MS, timeLeft()));
             });
         } catch (error) {
-            if (!(failureCode(error) === LOCK_REFUSED || triedAgain(error)) || timeLeft() < LOCK_PAUSE_MS + LOCK_WAIT_MS) throw error;
+            if (!(failureCode(error) === LOCK_REFUSED || triedAgain(error)) || timeLeft() <= 0) throw error;
         } finally {
             letIn();
         }
@@ -163,9 +164,9 @@ export async function makeSpace(db: Database, made: SpaceMade, subject: string, 
 /**
  * The Space `spaceId` of the project `projectId`, made by the administrator of the live project the session `proof` names, with its
  * first epoch key `epochKey`, epoch 0 -- in the transaction `tx`, which the caller opens and commits. The key's wrap is written only
- * once the Space is, and last it locks the tables that its commit is to. A lock that it or its commit waits for past LOCK_WAIT_MS refuses it.
+ * once the Space is, and last it locks the tables that its commit is to. A lock that it or its commit waits for past `waitMs` refuses it.
  */
-export async function writeSpace(tx: Transaction, input: SpaceMade): Promise<Written> {
+export async function writeSpace(tx: Transaction, input: SpaceMade, waitMs: number): Promise<Written> {
     const admin = administratorOf(tx, input.proof, input.projectId);
     const [row] = await orFailure(tx.execute<WriteRow>(sql`WITH admin AS ${admin},
 made AS (
@@ -177,7 +178,7 @@ made AS (
 ),
 ${keptAt('space', input.operation.keyDigest)}
 SELECT EXISTS (SELECT 1 FROM admin) AS admitted, (SELECT made.cluster_id FROM made) AS made, (SELECT made.created_at FROM made) AS created_at,
-    pg_catalog.set_config('lock_timeout', ${String(LOCK_WAIT_MS)}, true) AS waits`));
+    pg_catalog.set_config('lock_timeout', ${String(Math.max(1, Math.floor(waitMs)))}, true) AS waits`));
     const written = writtenOf(row);
     if (written.kind === 'created') {
         await insertEpochWrap(tx, { projectId: input.projectId, clusterId: input.spaceId, epoch: 0, keyId: input.epochKey.keyId, ciphertext: input.epochKey.ciphertext });

@@ -208,7 +208,8 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   It alone waits, for what is being cleared at that moment and for nothing after it. Where that one thing outlasts its request, as the rebuild
   of an index of more than some nine million memories may, it is refused, `503`, as before: send it again.
 - Making a Space while documents are written and people search no longer stops them for a second or more, nor is refused because of them. It
-  locked the tables that they share in another order than theirs, and Postgres had to end one of the two as a deadlock.
+  locked the tables that they share in another order than theirs, and Postgres had to end one of the two as a deadlock. Beside a long search or a
+  backup it stops who comes after it for half a second, once, and not until either ends.
 - The erasure of a person proposes what stands beside her on a card's line too, an e-mail or a telephone, where the line wrote her name as a
   company's or a place's; and it shows the passage that names her so. It reads those passages alone, not the rest of their page. Another
   contact's may stand in one, so check each before you confirm: nothing is erased that is not confirmed.

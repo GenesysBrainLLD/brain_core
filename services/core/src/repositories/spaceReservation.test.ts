@@ -17,7 +17,7 @@ import { makeSpace } from './creations.ts';
 import { rebuildIndex } from './indexRebuild.ts';
 import { failureCode, postgresError } from './postgresError.ts';
 import { UPKEEP_VACUUM } from './spaceLexicons.ts';
-import { afterSpaces, heldForSpace, vacuumWaitedFor } from './spaceReservation.ts';
+import { afterSpaces, heldAsUpkeep, heldForSpace, othersGone, vacuumWaitedFor } from './spaceReservation.ts';
 import { eraseDocument } from './storeErasure.ts';
 import { sessionProof } from './testing/classesWorld.ts';
 import { answersHeldWithin, held, soon } from './testing/held.ts';
@@ -175,33 +175,52 @@ test('as many Spaces as are asked for at once while the upkeep is at a table of 
     assert.deepEqual([behindTheFirst, order], ['two and the upkeep', [...Array.from({ length: 8 }, () => 'created'), 'served']]);
 });
 
-// @lesson -- red with a making that leaves the line where somebody is at its table for longer than it waits there (creations.ts, makeSpace, its pause after its end and not before its next try):
-// the upkeep's next target began there, and the making, which had waited for one, waited for another.
+// @lesson -- red with a making that leaves the line where somebody is at its table for longer than it waits there (creations.ts, makeSpace, back at once): the upkeep's next target began there, and
+// the making, which had waited for one, waited for another.
 test('a making refused its table, somebody writing there for longer than it waits, is made before the upkeep\'s next target all the same', WAITS, async (t) => {
     const w = await stageWorld(s);
     const letGo = await upkeepAt(t, 'memories');
     const written = await held(t, s.sql, (q) => q`LOCK TABLE core.passages IN ROW EXCLUSIVE MODE`);
     const order: string[] = [];
-    let tries = 0;
-    // Its turn over, the upkeep looks at the line later than it would (spaceReservation.ts, LINE_LOOK_MS), however slow the machine: still before the pause is over.
-    const looksLater = new Proxy(s.db, {
-        get: (target, key) => (key !== 'transaction' ? Reflect.get(target, key) : async (work: Parameters<Database['transaction']>[0]) => {
-            await target.transaction(work);
-            await new Promise((resolve) => { setTimeout(resolve, 150); });
-        }),
+    let refused = 0;
+    // Its turn over, the upkeep looks at the line later than it would (spaceReservation.ts, LINE_LOOK_MS), however slow the machine.
+    const transactions = (each: (ended: Promise<unknown>) => Promise<unknown>) => new Proxy(s.db, {
+        get: (target, key) => (key !== 'transaction' ? Reflect.get(target, key) : (work: Parameters<Database['transaction']>[0]) => each(target.transaction(work))),
     });
-    const made = (await making(w, answersHeldWithin(s.db, 'INSERT INTO core.clusters', async () => { tries += 1; })))[0]!.then((kind) => order.push(kind));
+    const looksLater = transactions(async (turn) => {
+        await turn;
+        await new Promise((resolve) => { setTimeout(resolve, 150); });
+    });
+    const made = (await making(w, transactions((tried) => tried.catch((error: unknown) => {
+        refused += 1;
+        throw error;
+    }))))[0]!.then((kind) => order.push(kind));
     await lockWaits(t, s, 1, 'the making, on the upkeep', made);
     const following = vacuumOf('memories', looksLater).then((run) => order.push(run));
     await lockWaits(t, s, 2, 'the upkeep\'s next target, on the making', following);
     await letGo();
-    while (tries < 2) {
-        if (t.signal.aborted) throw new Error(`${tries} tries of the making`);
+    while (refused === 0) {
+        if (t.signal.aborted) throw new Error('the making was not refused');
         await new Promise((resolve) => { setTimeout(resolve, 5); });
     }
+    await new Promise((resolve) => { setTimeout(resolve, 600); });
+    assert.deepEqual([order, refused], [[], 1], 'the writer there still: neither the making nor the upkeep');
     await written();
     await Promise.all([made, following]);
-    assert.deepEqual(order, ['created', 'served']);
+    assert.deepEqual([order, refused], [['created', 'served'], 1]);
+});
+
+// @lesson -- red with whoever waits for a table taken for one who is at it (spaceReservation.ts, AT_ITS_TABLES): the next makings, and the upkeep, wait behind a making for that making to end.
+test('a making that looks who is at its tables finds nobody in those who are in line behind it', WAITS, async (t) => {
+    let behind: Promise<unknown> | undefined;
+    const gone = await s.db.transaction(async (tx) => {
+        await heldForSpace(tx, () => 20_000);
+        behind = s.db.transaction((next) => heldAsUpkeep(next, 'memories'));
+        await lockWaits(t, s, 1, 'the next in line', behind);
+        return soon(othersGone(tx, () => 1_000));
+    });
+    await behind;
+    assert.equal(gone, true);
 });
 
 // @lesson -- red with an upkeep that lets the makings go first for as long as there is one (spaceReservation.ts, SPACES_FIRST_MS): Spaces made one upon another kept a table from its vacuum, and an index

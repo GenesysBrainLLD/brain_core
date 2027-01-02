@@ -149,7 +149,7 @@ const SITES: ReadonlyArray<{ readonly site: string; readonly conditions: readonl
         conditions: [...SESSION, ...PROJECT],
         run: async (c) => (await h.database.db.transaction((tx) => writeSpace(tx, {
             proof: c.proof, projectId: c.projectId, spaceId: `space_${hex(12)}`, name: 'Second doors', description: null, operation: operation(), epochKey: wrap(),
-        }))).kind,
+        }, 2_000))).kind,
     },
     {
         site: 'delegationStatement (delegation.ts)',

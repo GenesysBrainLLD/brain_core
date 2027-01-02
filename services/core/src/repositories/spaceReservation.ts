@@ -9,6 +9,7 @@
 
 import { sql, type SQL } from 'drizzle-orm';
 import type { Database, Executor, Transaction } from '../../../../packages/db/src/index.ts';
+import { PARTITIONED_BY } from '../schema/core-hierarchy.ts';
 import { PARTITIONS_REFER_TO } from '../schema/declared.ts';
 
 /**
@@ -43,12 +44,37 @@ export async function heldForSpace(tx: Transaction, timeLeft: () => number): Pro
 }
 
 /**
- * The same tables locked by `tx` against whoever writes them, as its commit locks them to make the Space's partitions, before that commit locks the partitioned ones: a document's stages take
- * them all in this order. A commit that met a stage between the two held what the stage was to ask for next, and everybody else behind them, until Postgres ended one of the two as a deadlock.
+ * The same tables locked by `tx` against whoever writes them, as its commit locks them to make the Space's partitions, before that commit locks the partitioned ones: whoever writes them takes
+ * them all in this order, and deletes records before the passages that they rest on, which would take them by their key. A commit that met a stage between the two held what the stage was to ask
+ * for next, and everybody else behind them, until Postgres ended one of the two as a deadlock.
  */
 export async function lockedForPartitions(tx: Transaction): Promise<void> {
     const tables = PARTITIONS_REFER_TO.map((table) => sql`ONLY ${sql.identifier('core')}.${sql.identifier(table)}`);
     await tx.execute(sql`LOCK TABLE ${sql.join(tables, sql`, `)} IN SHARE ROW EXCLUSIVE MODE`);
+}
+
+const oids = (tables: readonly string[]): string => tables.map((table) => `'core.${table}'::pg_catalog.regclass`).join(', ');
+
+/**
+ * The transactions of others that are at a table which the commit of a Space's making locks, in a mode that it is not to share: in any at all where the table is a partitioned one, and where the keys
+ * of the partitions refer to it, in any but a reader's.
+ */
+const AT_ITS_TABLES = sql`SELECT DISTINCT l.virtualtransaction AS "other" FROM pg_catalog.pg_locks l WHERE l.locktype = 'relation' AND l.granted AND ${HERE}
+    AND l.pid <> pg_catalog.pg_backend_pid() AND (l.relation IN (${sql.raw(oids(Object.keys(PARTITIONED_BY)))})
+        OR l.relation IN (${sql.raw(oids(PARTITIONS_REFER_TO))}) AND l.mode NOT IN ('AccessShareLock', 'RowShareLock'))`;
+
+/**
+ * Whoever is at those tables as this begins waited for by `tx`, which holds them as the upkeep does, and in nobody's way: no lock is asked for meanwhile, so that nobody waits behind it while a
+ * long search goes on, or a backup. Whether they are gone; not where `timeLeft`, in milliseconds, is over.
+ */
+export async function othersGone(tx: Transaction, timeLeft: () => number): Promise<boolean> {
+    for (let there: readonly string[] | null = null; ;) {
+        const now = (await tx.execute<{ readonly other: string }>(AT_ITS_TABLES)).map((row) => row.other);
+        there = (there ?? now).filter((one) => now.includes(one));
+        if (there.length === 0) return true;
+        if (timeLeft() <= 0) return false;
+        await new Promise((resolve) => { setTimeout(resolve, LINE_LOOK_MS); });
+    }
 }
 
 /** Whether a vacuum of core's table `table` is one that a Space's making may wait for. */

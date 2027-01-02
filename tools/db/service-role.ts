@@ -94,7 +94,7 @@ import { INGEST_JOB_LEASE_MARGIN_MS, INGEST_QUEUE_BATCH } from '../../services/c
 import { END_USER_KEPT_MS } from '../../services/core/src/worker/deletionRunner.ts';
 import { UPKEEP_STATEMENTS } from '../../services/core/src/worker/upkeepRunner.ts';
 import { askUpkeep, boundMaintenance, claimUpkeep, endUpkeep, nextUpkeepDue, releaseUpkeep, renewUpkeep, runUpkeep } from '../../services/core/src/repositories/upkeep.ts';
-import { afterSpaces, heldForSpace, vacuumWaitedFor } from '../../services/core/src/repositories/spaceReservation.ts';
+import { afterSpaces, heldForSpace, othersGone, vacuumWaitedFor } from '../../services/core/src/repositories/spaceReservation.ts';
 import { beginRound, nextRound } from '../../services/core/src/repositories/writerIndexes.ts';
 import { readApiKey } from '../../services/core/src/repositories/apiKeys.ts';
 import { markEndUserDeleted, readEndUserCreation, readEndUserDeletion, writeEndUser } from '../../services/core/src/repositories/endUsers.ts';
@@ -426,7 +426,7 @@ async function leftBeside(session: Session, index: string): Promise<boolean> {
 
 /**
  * Whether the role may cut short a session of its own that holds core's table `table` as a vacuum does, for a Space's making that waits for it, and then takes the upkeep's turn there behind
- * that making.
+ * that making, which looks that nobody else is at its tables.
  */
 async function sharedWithAMaking(db: Database, session: Session, table: string): Promise<boolean> {
     const [holder, waiter] = [session(), session()];
@@ -441,20 +441,22 @@ async function sharedWithAMaking(db: Database, session: Session, table: string):
     const over = new Promise<void>((resolve) => { made = resolve; });
     try {
         const pid = await boundMaintenance(holder.db, UPKEEP_STATEMENTS);
-        let making: Promise<unknown> = over;
+        let making: Promise<boolean> = Promise.resolve(false);
         const cut = await holder.db.transaction(async (tx) => {
             await tx.execute(sql`LOCK TABLE core.${sql.identifier(table)} IN SHARE UPDATE EXCLUSIVE MODE`);
             making = waiter.db.transaction(async (other) => {
                 await heldForSpace(other, () => 20_000);
+                const alone = await othersGone(other, () => 20_000);
                 await over;
+                return alone;
             });
             return until(() => vacuumWaitedFor(db, pid, table, true));
         });
         const turn = afterSpaces(holder.db, table);
         const behind = await until(async () => (await db.execute(sql`SELECT 1 FROM pg_catalog.pg_locks l WHERE l.pid = ${pid} AND NOT l.granted`)).length > 0);
         made();
-        await Promise.all([making, turn]);
-        return cut && behind;
+        await turn;
+        return cut && behind && await making;
     } finally {
         made();
         await Promise.all([holder.close(), waiter.close()]);
