@@ -12,8 +12,9 @@ import type { DocumentBrief } from './brief.ts';
 import { MASKED_TEXT_RULES, byCodePoint, textsOf, type GeneratingModel } from './derived.ts';
 import type { Period } from './periods.ts';
 import {
-    CUT_CHARS, CUT_ROWS, MAX_RECORDS, PARTS_OF_ONE, PART_LIKELY, PART_RECORDS, RECORDS_CALLER, SECTION_CHARS, TYPES_AS_DATA, askForRecords, coverageOf, gather, inOtherWriting, leftBy, markedIn, maskRecords,
-    sectionsOf, smallerThan, subjectsOf, typedRecordRead, unitKeyOctets, wholeOf, writtenOf, type Answered, type Asked, type CallInput, type Part, type PassageSaid, type RecordRow, type SectionRecords,
+    CUT_CHARS, CUT_ROWS, MAX_RECORDS, PARTS_OF_ONE, PART_LIKELY, PART_RECORDS, RECORDS_CALLER, RECORDS_TIMEOUT_MS, SECTION_CHARS, TYPES_AS_DATA, askForRecords, coverageOf, gather, inOtherWriting,
+    leftBy, markedIn, maskRecords, sectionsOf, smallerThan, subjectsOf, typedRecordRead, unitKeyOctets, wholeOf, writtenOf, type Answered, type Asked, type CallInput, type Part, type PassageSaid,
+    type RecordRow, type SectionRecords,
 } from './records.ts';
 import { recordChk, valueSubjectsOk } from './testing/checks.ts';
 import { MaskerRefused } from '../../masker/channel.ts';
@@ -59,9 +60,6 @@ function record(type: string, fields: Record<string, unknown>, more: Record<stri
     };
 }
 
-/** The time a lesson's call has, where it says none. */
-const CALL_MS = 240_000;
-
 /** The records of one call of a section, or of the part of it asked for: asked, then masked and shaped; and whose its passages' values are by it. */
 async function extractRecords(ports: { readonly model: GeneratingModel; readonly maskDerived: MaskDerived }, input: CallInput) {
     const answered = await askForRecords(ports.model, input);
@@ -82,7 +80,7 @@ async function extract(records: readonly unknown[], options: {
     const masker = maskerDouble(options.script ?? { forms: FORMS });
     const result = await extractRecords({ model: model.model, maskDerived: masker.maskDerived }, {
         section: options.section ?? SECTION, brief: BRIEF, briefWrite: BRIEF_WRITE, types: options.types ?? TYPES, documentId: DOCUMENT_ID, project: PROJECT,
-        asked: { ...(options.said === undefined ? {} : { said: options.said }), ...options.asked }, timeoutMs: options.timeoutMs ?? CALL_MS,
+        asked: { ...(options.said === undefined ? {} : { said: options.said }), ...options.asked }, ...(options.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }),
         ...(options.day === undefined ? {} : { day: options.day }),
     });
     for (const row of result.records) assert.equal(recordChk(row), null, `${row.memoryType}: ${recordChk(row)}`);
@@ -118,7 +116,7 @@ const IDLE = 'It is well known in the village that whoever keeps a mill keeps it
 /** What a call answers of a section, or of a part of it, each record a finding that rests on the words given. */
 const answering = async (section: readonly SourcePassage[], cited: ReadonlyArray<readonly [passage: number, evidence: string, over?: Record<string, unknown>]>, part?: Part, passages: readonly unknown[] = []): Promise<Answered> =>
     askForRecords(modelDouble({ records: cited.map(([ordinal, evidence, over]) => record('finding', { topic: 'notes', finding: evidence }, { evidence, passage: ordinal, statement: `TEST ${evidence}`, ...over })), passages }).model,
-        { section, brief: BRIEF, briefWrite: BRIEF_WRITE, types: TYPES, documentId: DOCUMENT_ID, project: PROJECT, timeoutMs: CALL_MS, ...(part === undefined ? {} : { asked: { part } }) });
+        { section, brief: BRIEF, briefWrite: BRIEF_WRITE, types: TYPES, documentId: DOCUMENT_ID, project: PROJECT, ...(part === undefined ? {} : { asked: { part } }) });
 
 // @lesson -- red with what an answer passed over left out (leftBy, `leaves`): the row it skipped is asked of nobody; red with what its last record rests on left
 // out: a row that states two facts gives one; red with prose cut at its lines alone (piecesOf): a sentence passed over in a paragraph that others were cited of
@@ -451,7 +449,7 @@ const TICKET: TypeContract = {
 test('@lesson a record whose key holds a reference with marks around it is offered in the other writing, its field and its key alike and nothing else of it; one with none, or of no unit, is not; and only those the project holds so are written so', async () => {
     const text = `TEST The ticket [LB-1042], "(Gate)", follows LB-1041. ${TENANT} paid receipt (RC-7), on (2) terms.`;
     const section = [passage(1, 1, text)];
-    const input = { section, brief: BRIEF, briefWrite: BRIEF_WRITE, types: [TICKET, PAYMENT], documentId: DOCUMENT_ID, project: PROJECT, timeoutMs: CALL_MS };
+    const input = { section, brief: BRIEF, briefWrite: BRIEF_WRITE, types: [TICKET, PAYMENT], documentId: DOCUMENT_ID, project: PROJECT };
     const answered = await askForRecords(modelDouble({ passages: [], records: [
         { ...record('test_ticket', { ticket_ref: '[LB-1042]', title: '"(Gate)"' }), passage: 1, evidence: 'The ticket [LB-1042], "(Gate)"' },
         { ...record('test_ticket', { ticket_ref: 'LB-1041' }), passage: 1 },
@@ -560,7 +558,7 @@ test('value subjects: a two-person row attributes each value -- its type first, 
 async function oneRecord(type: TypeContract, fields: Record<string, unknown>, text: string, attribution: readonly unknown[] = []) {
     const model = modelDouble({ records: [{ type: type.typeName, fields, participants: [], statement: text, evidence: text, passage: 1, event: { from: null, to: null, label: null }, attribution }], passages: [] });
     const result = await extractRecords({ model: model.model, maskDerived: maskerDouble({ forms: FORMS }).maskDerived }, {
-        section: [passage(1, 1, text)], brief: null, briefWrite: null, types: [type], documentId: DOCUMENT_ID, project: null, timeoutMs: CALL_MS,
+        section: [passage(1, 1, text)], brief: null, briefWrite: null, types: [type], documentId: DOCUMENT_ID, project: null,
     });
     for (const row of result.records) assert.equal(recordChk(row), null, `${row.memoryType}: ${recordChk(row)}`);
     return result;
@@ -775,7 +773,7 @@ test('a write the masker refuses past a bound only it counts is sent again in ha
     const answer = [...Array.from({ length: 20 }, (_, i) => finding(i, `TEST dense ${i}.`)), finding(20, 'TEST refused whatever it holds.'),
         ...Array.from({ length: 3 }, (_, i) => finding(21 + i, `TEST dense ${21 + i}.`))];
     const result = await extractRecords({ model: modelDouble({ records: answer, passages: [] }).model, maskDerived }, {
-        section: SECTION, brief: BRIEF, briefWrite: BRIEF_WRITE, types: TYPES, documentId: DOCUMENT_ID, project: PROJECT, timeoutMs: CALL_MS,
+        section: SECTION, brief: BRIEF, briefWrite: BRIEF_WRITE, types: TYPES, documentId: DOCUMENT_ID, project: PROJECT,
     });
     assert.ok(refused[0]! > 8, 'the control: the first write, of every record, refused');
     assert.deepEqual([result.records.length, result.counts.tooLong, result.counts.kept], [23, 1, 23], 'the one refused alone counted, every other kept');
@@ -800,7 +798,7 @@ test('@lesson a write the masker has no time for is sent again in halves, every 
             return inner.maskDerived(derived, source);
         };
         const model = modelDouble({ records: Array.from({ length: 20 }, (_, i) => finding(i, `TEST dense ${i}.`)), passages: [] }).model;
-        const input = { section: SECTION, brief: BRIEF, briefWrite: BRIEF_WRITE, types: TYPES, documentId: DOCUMENT_ID, project: PROJECT, timeoutMs: CALL_MS };
+        const input = { section: SECTION, brief: BRIEF, briefWrite: BRIEF_WRITE, types: TYPES, documentId: DOCUMENT_ID, project: PROJECT };
         const units = { most: MAX_CONTENT_UNITS };
         const first = await maskRecords(maskDerived, input, await askForRecords(model, input), units);
         assert.deepEqual([first.records.length, first.counts.tooLong, first.counts.kept], [20, 0, 20], why);
@@ -819,6 +817,7 @@ test('the call: the extraction\'s purpose, its caller, no model of its own, the 
     const { model, result } = await extract(Array.from({ length: MAX_RECORDS + 3 }, () => record('finding', { topic: 't', finding: 'f' }, { passage: 1 })), { timeoutMs: 61_000 });
     const [call] = model.calls;
     assert.deepEqual([call!.caller, call!.purpose, call!.model, call!.temperature, call!.timeoutMs, call!.callerGoesOn, call!.project], [`${RECORDS_CALLER}${DOCUMENT_ID}`, 'extraction', null, null, 61_000, true, PROJECT]);
+    assert.equal((await extract([])).model.calls[0]!.timeoutMs, RECORDS_TIMEOUT_MS, 'its own where its caller gives none');
     const records = (call!.schema!.schema as { properties: { records: { items: { anyOf: Array<{ properties: { type: { enum: string[] }; passage: { enum: number[] }; fields: { required: string[] } } }> } } } })
         .properties.records.items.anyOf;
     assert.deepEqual(records.map((r) => r.properties.type.enum[0]), TYPES.map((t) => t.typeName));
@@ -830,7 +829,7 @@ test('the call: the extraction\'s purpose, its caller, no model of its own, the 
     assert.deepEqual([result.records.length, result.counts.beyondBound], [MAX_RECORDS, 3]);
     // No type to fill: no call; the passages are attributed all the same.
     const none = await extractRecords({ model: modelDouble({}).model, maskDerived: maskerDouble().maskDerived }, {
-        section: LEASE, brief: null, briefWrite: null, types: [], documentId: DOCUMENT_ID, project: null, timeoutMs: CALL_MS,
+        section: LEASE, brief: null, briefWrite: null, types: [], documentId: DOCUMENT_ID, project: null,
     });
     assert.deepEqual([none.records, none.writes, none.passageSubjects.size], [[], [], 3]);
 });
@@ -886,7 +885,7 @@ test('a record holding a Tier 3 value of a namespace the core registered for non
         }) };
     };
     const result = await extractRecords({ model: model.model, maskDerived: lettingThrough }, {
-        section: SECTION, brief: BRIEF, briefWrite: BRIEF_WRITE, types: TYPES, documentId: DOCUMENT_ID, project: PROJECT, timeoutMs: CALL_MS,
+        section: SECTION, brief: BRIEF, briefWrite: BRIEF_WRITE, types: TYPES, documentId: DOCUMENT_ID, project: PROJECT,
     });
     // The controls: the model wrote the foreign value, derived.mask's double would have written it REDACTED, and the masker let it through.
     assert.ok(textsHanded(masker.calls).some((text) => text.includes(FOREIGN)), `${MASKER_DOUBLE}: the foreign value handed to it`);
@@ -910,7 +909,7 @@ test('a participant, an identity a field holds and a subject the model copied of
     })], passages: [] });
     const masker = maskerDouble({ forms: FORMS });
     const result = await extractRecords({ model: model.model, maskDerived: heldAs(masker.maskDerived, new Map([['3333cccc4444dddd', 'PERSON']])) }, {
-        section: SECTION, brief: BRIEF, briefWrite: BRIEF_WRITE, types: TYPES, documentId: DOCUMENT_ID, project: PROJECT, timeoutMs: CALL_MS,
+        section: SECTION, brief: BRIEF, briefWrite: BRIEF_WRITE, types: TYPES, documentId: DOCUMENT_ID, project: PROJECT,
     });
     const [row] = result.records;
     assert.deepEqual(row!.fields.participants, [TENANT, PERSON_LANDLORD], 'the control: the texts retyped');
@@ -936,7 +935,7 @@ test('@lesson a value a records write minted and the masker marked a person\'s i
         }], passages: [] });
         const masker = maskerDouble({ forms: FORMS, values: { '14 March 1980': minted }, ...(marked ? { personal: [minted] } : {}) });
         const result = await extractRecords({ model: model.model, maskDerived: masker.maskDerived }, {
-            section: [passage(1, 1, text)], brief: null, briefWrite: null, types: [registration], documentId: DOCUMENT_ID, project: null, timeoutMs: CALL_MS,
+            section: [passage(1, 1, text)], brief: null, briefWrite: null, types: [registration], documentId: DOCUMENT_ID, project: null,
         });
         const [row] = result.records;
         assert.equal(row?.fields.born, minted, 'the control: the date masked under the write\'s own tag');
@@ -964,7 +963,7 @@ test('@lesson a value the brief marked a person\'s, as stage 2 saved it, is neve
         }], passages: [] });
         const result = await extractRecords({ model: model.model, maskDerived: maskerDouble({ forms: FORMS }).maskDerived }, {
             section: [passage(1, 1, text)], brief: { ...BRIEF, summary: `${TENANT}, born on ${born}, leases the depot from ${LANDLORD}.` }, briefWrite: BRIEF_WRITE,
-            briefPersonal, types: [note], documentId: DOCUMENT_ID, project: null, timeoutMs: CALL_MS,
+            briefPersonal, types: [note], documentId: DOCUMENT_ID, project: null,
         });
         const [row] = result.records;
         assert.ok(row?.statement.includes(born), 'the control: the record copies the brief\'s value');

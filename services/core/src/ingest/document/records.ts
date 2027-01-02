@@ -33,6 +33,9 @@ import { DerivedPastBounds, type DerivedResult, type DerivedSource, type Derived
 /** The label of the call, with its usage: this prefix and the document's id, never content. */
 export const RECORDS_CALLER = 'DocumentRecords_';
 
+/** One call's budget where its caller gives it none: a section read, and up to PART_RECORDS records written. */
+export const RECORDS_TIMEOUT_MS = 240_000;
+
 /** The most characters of passages a section holds, a passage never split: one longer than it is a section alone. */
 export const SECTION_CHARS = 18_000;
 
@@ -865,8 +868,8 @@ export type CallInput = SectionInput & {
     readonly types: readonly CatalogType[];
     readonly project: ProjectRef | null;
     readonly asked?: Asked;
-    /** The time the call may take, in milliseconds. */
-    readonly timeoutMs: number;
+    /** The time the call may take, in milliseconds; RECORDS_TIMEOUT_MS unless given. */
+    readonly timeoutMs?: number;
 };
 
 type Counts = { -readonly [k in keyof RecordCounts]: k extends 'subjects' ? { -readonly [n in keyof AttributionCounts]: number } : number };
@@ -908,7 +911,7 @@ export async function askForRecords(model: GeneratingModel, input: CallInput): P
         const { prompt, breaks } = recordsPrompt(section, input.brief, [...types.values()], input.asked);
         // The schema names every passage of the section, whichever part is asked: the provider reads it before the prompt, whose start the parts share.
         const call: ModelCall = {
-            caller: `${RECORDS_CALLER}${input.documentId}`, purpose: 'extraction', prompt, cacheBreaks: breaks, model: null, temperature: null, timeoutMs: input.timeoutMs, callerGoesOn: true,
+            caller: `${RECORDS_CALLER}${input.documentId}`, purpose: 'extraction', prompt, cacheBreaks: breaks, model: null, temperature: null, timeoutMs: input.timeoutMs ?? RECORDS_TIMEOUT_MS, callerGoesOn: true,
             schema: recordsAnswerSchema([...types.values()], section.map((p) => p.ordinal)), ...(input.project === null ? {} : { project: input.project }),
         };
         const raw = exactNumbers(await model.completeJson(call));

@@ -431,8 +431,8 @@
 {"path":"services/core/src/ingest/document/keyName.ts","service":"core","layer":"service","owner":"core/service","loc":81,"is_test":false}
 {"path":"services/core/src/ingest/document/periods.test.ts","service":"core","layer":"service","owner":"core/service","loc":74,"is_test":true}
 {"path":"services/core/src/ingest/document/periods.ts","service":"core","layer":"service","owner":"core/service","loc":131,"is_test":false}
-{"path":"services/core/src/ingest/document/records.test.ts","service":"core","layer":"service","owner":"core/service","loc":1453,"is_test":true}
-{"path":"services/core/src/ingest/document/records.ts","service":"core","layer":"service","owner":"core/service","loc":1394,"is_test":false}
+{"path":"services/core/src/ingest/document/records.test.ts","service":"core","layer":"service","owner":"core/service","loc":1452,"is_test":true}
+{"path":"services/core/src/ingest/document/records.ts","service":"core","layer":"service","owner":"core/service","loc":1397,"is_test":false}
 {"path":"services/core/src/ingest/document/schemaStep.test.ts","service":"core","layer":"service","owner":"core/service","loc":444,"is_test":true}
 {"path":"services/core/src/ingest/document/schemaStep.ts","service":"core","layer":"service","owner":"core/service","loc":500,"is_test":false}
 {"path":"services/core/src/ingest/document/sectionParts.test.ts","service":"core","layer":"service","owner":"core/service","loc":424,"is_test":true}
