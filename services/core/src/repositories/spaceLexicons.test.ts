@@ -816,8 +816,7 @@ test('@lesson a Space\'s making waits out of the line for those who were long th
     try {
         await new Promise((resolve) => { setTimeout(resolve, 1_200); });
         const short = await making(w, timeOf(500));
-        const past = new Promise((resolve) => { setTimeout(() => { resolve('waiting still'); }, 1_500); });
-        assert.deepEqual([await Promise.race([short.came, past]), short.refused], ['55P03', ['55P03']], 'out of the line no longer than that either');
+        assert.deepEqual([await within(short.came, 1_500, 'waiting still'), short.refused], ['55P03', ['55P03']], 'out of the line no longer than that either');
         const made = await making(w, timeOf(8_000));
         await new Promise((resolve) => { setTimeout(resolve, 600); });
         await long();
