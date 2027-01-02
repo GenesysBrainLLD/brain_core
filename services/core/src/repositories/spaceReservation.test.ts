@@ -21,6 +21,7 @@ import { sessionProof } from './testing/classesWorld.ts';
 import { answersHeldWithin, held, soon } from './testing/held.ts';
 import { createScratchDatabase, maintenanceUrl, type ScratchDatabase } from './testing/scratchDatabase.ts';
 import { CLUSTER_WAITS, clusterPast, lockWaits, pinWaits, receive, stageWorld, WAITS, type StageWorld } from './testing/stageWorld.ts';
+import { tableWaitersSnapshots } from './testing/waits.ts';
 import { boundMaintenance, runUpkeep } from './upkeep.ts';
 import { within } from '../../../../tools/tests/testing/within.ts';
 
@@ -104,9 +105,7 @@ test('a making that waits for a table whose index is being rebuilt, and the upke
         await lockWaits(t, s, 2, 'the making, on the rebuild', made!);
         const passing = afterSpaces(maintenance.db, table).then(() => 'passed');
         await lockWaits(t, s, 3, 'the upkeep, on the making', passing);
-        const waiting = await s.sql<Array<{ snapshot: boolean }>>`SELECT a.backend_xmin IS NOT NULL AS snapshot FROM pg_catalog.pg_stat_activity a JOIN pg_catalog.pg_locks l ON l.pid = a.pid
-            WHERE l.locktype = 'relation' AND NOT l.granted AND a.datname = pg_catalog.current_database()`;
-        assert.deepEqual([...waiting], [{ snapshot: false }, { snapshot: false }], `waiting for ${table}`);
+        assert.deepEqual(await tableWaitersSnapshots(s.sql, s.name), [false, false], `waiting for ${table}`);
         await letGo();
         assert.deepEqual([await rebuilding, await made, await passing], ['rebuilt', 'created', 'passed'], index);
         assert.deepEqual((await s.sql`SELECT 1 FROM pg_catalog.pg_class WHERE relname LIKE ${`${index}_cc%`}`).length, 0, 'nothing beside it');

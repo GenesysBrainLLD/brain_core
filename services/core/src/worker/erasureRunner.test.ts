@@ -217,8 +217,9 @@ test('a confirmed erasure runs to its end: no column holds a handle of hers, eve
 
 // @lesson -- red with the erasure's end asking no upkeep (erasureRunner.ts, run): the old row versions of the tables that held her kept her
 // rows, until an autovacuum a large table may never see; red with a column of hers sampled (schema/columns.ts, sampledColumn): an
-// operator's ANALYZE kept her tags and her name's key, on a Space's partition and on its parent, past her erasure; and red with her Space's
-// row gone asking no upkeep of the asks' own table (upkeep.ts, endUpkeep, asks_upkept): its dead versions and index entries kept the key.
+// operator's ANALYZE kept her tags and her name's key, on a Space's partition and on its parent, past her erasure; red with her Space's row
+// gone asking no upkeep of the asks' own table (upkeep.ts, endUpkeep, asks_upkept): its dead versions and index entries kept the key; and red
+// with an account's tables asked where no account goes with her (ACCOUNT_ERASURE_ROOTS): every index of who wrote rebuilt for nobody.
 test('a person\'s erasure ends asking the upkeep of every table that held her, which leaves no dead row version; no statistic ever holds a handle of hers', async (t) => {
     const { w, admin } = await planted();
     const erasureId = `era_${'9'.repeat(32)}`;
@@ -238,6 +239,7 @@ test('a person\'s erasure ends asking the upkeep of every table that held her, w
     const upkeep = createUpkeepRunner({ database: { db: s.db } as DatabaseHandle });
     t.after(() => upkeep.close());
     assert.ok(await upkeep.pass() > 0, 'the upkeep served');
+    assert.equal((await s.sql`SELECT 1 FROM core.upkeep_asks WHERE kind IN ('round', 'index')`).length, 0, 'no round of the indexes that keep who wrote: no account went with her');
     await s.sql.unsafe('ANALYZE');
     assert.deepEqual(await statisticsHolding(s, handles), [], 'no statistic of core holds a handle of hers');
     const tables = (await s.sql<Array<{ relname: string }>>`SELECT relname FROM pg_catalog.pg_class WHERE relnamespace = 'core'::pg_catalog.regnamespace

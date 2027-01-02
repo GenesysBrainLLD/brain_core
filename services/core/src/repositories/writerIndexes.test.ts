@@ -65,14 +65,15 @@ for (const [whose, taken, kinds, own] of [
     ['an app\'s end user', endUserDeleted, ['owner', 'end_user'], 'end_users'],
 ] as const) {
     // @lesson -- red with an index whose key may hold the writer left out (writerIndexes.ts, askWriterIndexes, TAKEN), an expression's or one added since among them, or with one
-    // asked of a table no such deletion takes rows from; red with a round for each of the deletions asked before it began; and red with what a rebuild cut short left asked too, or left.
+    // asked of a table no such deletion takes rows from; red with a round for each of the deletions asked before it began; and red with what a rebuild cut short left, the first of its table's
+    // by name, asked too, which goes before it is rebuilt, or left.
     test(`where ${whose} is taken, every index whose key reads a column that may hold one is rebuilt once, one added since among them, of the tables the deletion takes rows from and of no other`, WAITS, async (t) => {
         await forgotten();
         await s.sql.unsafe('CREATE INDEX lesson_added_idx ON core.memories (memory_type, owner_id)');
         await s.sql.unsafe('CREATE INDEX lesson_expression_idx ON core.documents ((pg_catalog.md5(owner_id)))');
-        await s.sql.unsafe('CREATE INDEX lesson_cut_idx_ccnew ON core.memories (owner_id)');
-        await s.sql`UPDATE pg_catalog.pg_index SET indisvalid = false WHERE indexrelid = 'core.lesson_cut_idx_ccnew'::pg_catalog.regclass`;
-        t.after(() => s.sql.unsafe('DROP INDEX IF EXISTS core.lesson_added_idx, core.lesson_expression_idx, core.lesson_cut_idx_ccnew'));
+        await s.sql.unsafe('CREATE INDEX a_lesson_cut_idx_ccnew ON core.memories (owner_id)');
+        await s.sql`UPDATE pg_catalog.pg_index SET indisvalid = false WHERE indexrelid = 'core.a_lesson_cut_idx_ccnew'::pg_catalog.regclass`;
+        t.after(() => s.sql.unsafe('DROP INDEX IF EXISTS core.lesson_added_idx, core.lesson_expression_idx, core.a_lesson_cut_idx_ccnew'));
         const holds = declared(kinds);
         const before = await indexes();
         const reading = before.filter(({ table, valid, words }) => valid && words.some((word) => holds.has(`${table}.${word}`)));
@@ -87,7 +88,7 @@ for (const [whose, taken, kinds, own] of [
         for (const table of ['documents', 'memories', 'ingest_jobs', 'conversations', 'vocabulary_counts', own]) assert.ok(tables.has(table), `${table}: a table the deletion takes rows from`);
         for (const table of ['audit_logs', 'projects', 'cluster_members', 'api_keys']) assert.ok(!tables.has(table), `${table}: a table it leaves`);
         assert.deepEqual(['lesson_added_idx', 'lesson_expression_idx'].filter((name) => !made.some((index) => index.name === name)), [], 'the two added since');
-        assert.ok(!after.some(({ name }) => name === 'lesson_cut_idx_ccnew'), 'what a rebuild cut short left, gone');
+        assert.ok(!after.some(({ name }) => name === 'a_lesson_cut_idx_ccnew'), 'what a rebuild cut short left, gone');
         assert.deepEqual([await asks('index'), (await asks('root', 'table')).filter(([, asked, served]) => asked !== served)], [[], []], 'every ask served');
     });
 }

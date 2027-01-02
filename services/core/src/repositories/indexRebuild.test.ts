@@ -20,6 +20,7 @@ import { sessionProof } from './testing/classesWorld.ts';
 import { answersHeld, held } from './testing/held.ts';
 import { createScratchDatabase, maintenanceUrl, twinOf, type ScratchDatabase } from './testing/scratchDatabase.ts';
 import { AT, lockWaits, stageWorld, WAITS, watched, type StageWorld } from './testing/stageWorld.ts';
+import { heldWaits, tableWaitersSnapshots } from './testing/waits.ts';
 
 let s: ScratchDatabase;
 before(async () => { s = await createScratchDatabase({ client: 'product' }); });
@@ -138,7 +139,7 @@ test('a leftover whose table is not still is kept, the rebuild not begun, and wh
     let answered = false;
     const asked = dropped(`${RULE}_ccnew`).finally(() => { answered = true; });
     let waiting = 0;
-    while (!answered) waiting = Math.max(waiting, (await s.sql`SELECT 1 FROM pg_catalog.pg_locks WHERE NOT granted AND relation = 'core.conversations'::pg_catalog.regclass`).length);
+    while (!answered) waiting = Math.max(waiting, await heldWaits(s.sql, s.name));
     assert.deepEqual([await asked, waiting], [false, 0], 'refused at once: whoever came meanwhile would have waited behind it');
     await running();
     assert.equal(await rebuildIndex(s.db, RULE), 'rebuilt');
@@ -244,9 +245,7 @@ test('another rebuild of its table that begins once it has looked for one is wai
         await lockWaits(t, s, 1, 'the other, on a write', first);
     }), RULE);
     await lockWaits(t, s, 2, 'the rebuild, on the other', second);
-    const waiting = await s.sql`SELECT a.backend_xmin IS NOT NULL AS snapshot FROM pg_catalog.pg_stat_activity a JOIN pg_catalog.pg_locks l ON l.pid = a.pid
-        WHERE l.locktype = 'relation' AND NOT l.granted AND a.datname = pg_catalog.current_database()`;
-    assert.deepEqual(waiting.map(({ snapshot }) => snapshot), [false]);
+    assert.deepEqual(await tableWaitersSnapshots(s.sql, s.name), [false]);
     await write!();
     assert.deepEqual([await first, await second, (await beside()).map((each) => each.name)], ['rebuilt', 'rebuilt', [RULE]]);
 });

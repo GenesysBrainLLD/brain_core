@@ -22,6 +22,7 @@ import { createScratchDatabase, maintenanceUrl, type ScratchDatabase } from '../
 import {
     AT, laterDoubles, laterPorts, receive, stageKey, stageWorld, threadOf, throughStages, upkeepServed, type Received, type StageKey, type StageWorld, type StageWrite,
 } from '../repositories/testing/stageWorld.ts';
+import { NO_END_USER_TAKEN } from '../repositories/upkeep.ts';
 import { nextRound } from '../repositories/writerIndexes.ts';
 import { UNTOLD } from '../masker/testing/untold.ts';
 import { WRITER_KINDS } from '../schema/columns.ts';
@@ -301,9 +302,13 @@ test('a runner closed while the masker does not answer its tell ends at once', W
 
 // @lesson -- red with the step's failure left on the runner (deletions.ts, putOffPurge, end_user): her row said nothing, and every runner's pass took her again at once; red
 // with the put-off kept once a step commits (purgeEndUserStep, again); red with the upkeep asked at every put-off (purgeEndUserStep, owed): nine tables vacuumed at each
-// try of a purge that deletes nothing more.
+// try of a purge that deletes nothing more; and red with one put off counted as an end user taken (putOffPurge, NO_END_USER_TAKEN): a round of the indexes while her row names her.
 test('a step of her purge that fails is put off on her row, its pause doubling, and holds up no other, the upkeep of what went before it asked once; the next that commits clears it', WAITS, async (t) => {
     const { w, key, her, other } = await appWorld();
+    const asks = async () => (await s.sql<Array<{ target: string; asked: number }>>`SELECT target, asked::int FROM core.upkeep_asks ORDER BY kind, target`).map((r) => [r.target, r.asked] as const);
+    const countOf = (rows: Awaited<ReturnType<typeof asks>>, of: string) => rows.find(([target]) => target === of)?.[1] ?? 0;
+    const takenOf = (rows: Awaited<ReturnType<typeof asks>>) => countOf(rows, 'end_users') - countOf(rows, NO_END_USER_TAKEN);
+    const before = takenOf(await asks());
     await receive(s, w, { content: `TEST My ${HER_WORD} note.`, ...her.as });
     await receive(s, w, { content: `TEST Another's ${THEIR_WORD} note.`, ...other.as });
     const at = await deleted(w, key, her.id);
@@ -321,9 +326,9 @@ test('a step of her purge that fails is put off on her row, its pause doubling, 
     assert.deepEqual([row?.attempts, row?.failure, row?.until?.getTime(), await rowOf(other.id)], [1, 'lock_held', clock.at + 5_000, undefined]);
     assert.deepEqual(off, [{ work: 'end_user_deletion', reason: 'lock_held', attempts: 1, pauseMs: 5_000 }], 'its line');
     assert.equal(await purgeEndUserStep(s.db, clock.at, INGEST_QUEUE_BATCH, END_USER_KEPT_MS), null, 'not taken before its pause');
-    const asks = async () => (await s.sql<Array<{ target: string; asked: number }>>`SELECT target, asked::int FROM core.upkeep_asks ORDER BY kind, target`).map((r) => [r.target, r.asked]);
     const asked = await asks();
     assert.ok(asked.some(([target]) => target === 'memory_ids'), 'the control: the upkeep of what her purge took before it was put off');
+    assert.equal(takenOf(asked) - before, 1, 'one end user taken, the other: she is there still, and the indexes that keep her wait for her row\'s step');
     clock.at += 5_000;
     await made.pass();
     assert.deepEqual(await asks(), asked, 'nothing deleted since: nothing asked again');
