@@ -738,7 +738,7 @@
 {"path":"services/core/src/repositories/viewVocabulary.test.ts","service":"core","layer":"data","owner":"core/data","loc":351,"is_test":true}
 {"path":"services/core/src/repositories/vocabularyStore.test.ts","service":"core","layer":"data","owner":"core/data","loc":821,"is_test":true}
 {"path":"services/core/src/repositories/vocabularySummary.ts","service":"core","layer":"data","owner":"core/data","loc":112,"is_test":false}
-{"path":"services/core/src/repositories/writerIndexes.test.ts","service":"core","layer":"data","owner":"core/data","loc":277,"is_test":true}
+{"path":"services/core/src/repositories/writerIndexes.test.ts","service":"core","layer":"data","owner":"core/data","loc":281,"is_test":true}
 {"path":"services/core/src/repositories/writerIndexes.ts","service":"core","layer":"data","owner":"core/data","loc":113,"is_test":false}
 {"path":"services/core/src/repositories/writerRows.ts","service":"core","layer":"data","owner":"core/data","loc":231,"is_test":false}
 {"path":"services/core/src/repositories/writerRowsPlan.test.ts","service":"core","layer":"data","owner":"core/data","loc":138,"is_test":true}

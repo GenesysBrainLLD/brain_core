@@ -14372,7 +14372,7 @@
 {"name":"askedNothing","kind":"function","module":"services/core/src/repositories/maskedIngest.test.ts","file":"services/core/src/repositories/maskedIngest.test.ts","line":264,"exported":false}
 {"name":"askedNothing","kind":"function","module":"services/core/src/repositories/storeErasure.test.ts","file":"services/core/src/repositories/storeErasure.test.ts","line":2144,"exported":false}
 {"name":"askedOf","kind":"function","module":"services/core/src/http/personRequestRoutes.ts","file":"services/core/src/http/personRequestRoutes.ts","line":81,"exported":false}
-{"name":"askedOf","kind":"function","module":"services/core/src/repositories/writerIndexes.test.ts","file":"services/core/src/repositories/writerIndexes.test.ts","line":160,"exported":false}
+{"name":"askedOf","kind":"function","module":"services/core/src/repositories/writerIndexes.test.ts","file":"services/core/src/repositories/writerIndexes.test.ts","line":164,"exported":false}
 {"name":"askedOf","kind":"function","module":"services/masker/src/calls/identityList.ts","file":"services/masker/src/calls/identityList.ts","line":53,"exported":false}
 {"name":"askedOf","kind":"function","module":"services/masker/src/identity/names.test.ts","file":"services/masker/src/identity/names.test.ts","line":66,"exported":false}
 {"name":"askedOf","kind":"function","module":"tools/compare/readers.ts","file":"tools/compare/readers.ts","line":103,"exported":true}
@@ -16992,7 +16992,7 @@
 {"name":"endSessions","kind":"function","module":"tools/idp/scenarios.ts","file":"tools/idp/scenarios.ts","line":131,"exported":false}
 {"name":"endStageUnwritten","kind":"function","module":"services/core/src/repositories/documentStages.ts","file":"services/core/src/repositories/documentStages.ts","line":1451,"exported":true}
 {"name":"endUpkeep","kind":"function","module":"services/core/src/repositories/upkeep.ts","file":"services/core/src/repositories/upkeep.ts","line":139,"exported":true}
-{"name":"endUserDeleted","kind":"function","module":"services/core/src/repositories/writerIndexes.test.ts","file":"services/core/src/repositories/writerIndexes.test.ts","line":61,"exported":false}
+{"name":"endUserDeleted","kind":"function","module":"services/core/src/repositories/writerIndexes.test.ts","file":"services/core/src/repositories/writerIndexes.test.ts","line":65,"exported":false}
 {"name":"endUserOf","kind":"function","module":"packages/kernel-authorization/src/memoryRead.test.ts","file":"packages/kernel-authorization/src/memoryRead.test.ts","line":26,"exported":false}
 {"name":"endUserOf","kind":"function","module":"services/core/src/http/personRequestRoutes.ts","file":"services/core/src/http/personRequestRoutes.ts","line":71,"exported":false}
 {"name":"endUserOf","kind":"function","module":"services/core/src/repositories/testing/readRuleCrossing.ts","file":"services/core/src/repositories/testing/readRuleCrossing.ts","line":35,"exported":false}
@@ -17151,7 +17151,7 @@
 {"name":"erasePersonRows","kind":"function","module":"services/core/src/repositories/storeErasure.ts","file":"services/core/src/repositories/storeErasure.ts","line":2298,"exported":true}
 {"name":"erased","kind":"function","module":"services/core/src/repositories/documentStores.test.ts","file":"services/core/src/repositories/documentStores.test.ts","line":1238,"exported":false}
 {"name":"erased","kind":"function","module":"services/core/src/repositories/spaceLexicons.test.ts","file":"services/core/src/repositories/spaceLexicons.test.ts","line":468,"exported":false}
-{"name":"erased","kind":"function","module":"services/core/src/repositories/writerIndexes.test.ts","file":"services/core/src/repositories/writerIndexes.test.ts","line":60,"exported":false}
+{"name":"erased","kind":"function","module":"services/core/src/repositories/writerIndexes.test.ts","file":"services/core/src/repositories/writerIndexes.test.ts","line":64,"exported":false}
 {"name":"erased","kind":"function","module":"tools/erasure/clearNames.test.ts","file":"tools/erasure/clearNames.test.ts","line":231,"exported":false}
 {"name":"erased","kind":"function","module":"tools/rehearsal/steps/erasures.ts","file":"tools/rehearsal/steps/erasures.ts","line":22,"exported":false}
 {"name":"erased","kind":"function","module":"tools/release/installation/write.ts","file":"tools/release/installation/write.ts","line":147,"exported":false}
@@ -17736,7 +17736,7 @@
 {"name":"forgettingOf","kind":"function","module":"services/core/src/repositories/chatDeletions.ts","file":"services/core/src/repositories/chatDeletions.ts","line":277,"exported":false}
 {"name":"forgettingOf","kind":"function","module":"tools/sealed/chatDeletion.test.ts","file":"tools/sealed/chatDeletion.test.ts","line":574,"exported":false}
 {"name":"forgotten","kind":"function","module":"apps/cli/src/commands/memories.ts","file":"apps/cli/src/commands/memories.ts","line":220,"exported":false}
-{"name":"forgotten","kind":"function","module":"services/core/src/repositories/writerIndexes.test.ts","file":"services/core/src/repositories/writerIndexes.test.ts","line":57,"exported":false}
+{"name":"forgotten","kind":"function","module":"services/core/src/repositories/writerIndexes.test.ts","file":"services/core/src/repositories/writerIndexes.test.ts","line":61,"exported":false}
 {"name":"form","kind":"function","module":"services/masker/src/tags/lexicon.ts","file":"services/masker/src/tags/lexicon.ts","line":33,"exported":false}
 {"name":"form","kind":"function","module":"tools/identity-bench/verdict.test.ts","file":"tools/identity-bench/verdict.test.ts","line":155,"exported":false}
 {"name":"form","kind":"function","module":"tools/product/testing/hostToken.ts","file":"tools/product/testing/hostToken.ts","line":32,"exported":true}
@@ -22438,7 +22438,7 @@
 {"name":"passagesOf","kind":"function","module":"tools/clients/testing/documents.ts","file":"tools/clients/testing/documents.ts","line":161,"exported":true}
 {"name":"passagesOf","kind":"function","module":"tools/erasure/clearNames.test.ts","file":"tools/erasure/clearNames.test.ts","line":246,"exported":false}
 {"name":"passagesOf","kind":"function","module":"tools/rehearsal/testing/memory.ts","file":"tools/rehearsal/testing/memory.ts","line":20,"exported":false}
-{"name":"passed","kind":"function","module":"services/core/src/repositories/writerIndexes.test.ts","file":"services/core/src/repositories/writerIndexes.test.ts","line":42,"exported":false}
+{"name":"passed","kind":"function","module":"services/core/src/repositories/writerIndexes.test.ts","file":"services/core/src/repositories/writerIndexes.test.ts","line":45,"exported":false}
 {"name":"passed","kind":"function","module":"tools/compare/release.ts","file":"tools/compare/release.ts","line":27,"exported":false}
 {"name":"passedLines","kind":"function","module":"tools/compare/check.ts","file":"tools/compare/check.ts","line":30,"exported":false}
 {"name":"passedOn","kind":"function","module":"services/masker/src/edge/work.ts","file":"services/masker/src/edge/work.ts","line":77,"exported":true}
