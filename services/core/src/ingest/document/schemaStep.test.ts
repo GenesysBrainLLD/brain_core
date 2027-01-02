@@ -260,8 +260,9 @@ test('@lesson a closed type takes no extracted record: the call never reads it, 
 const ELSEWHERE: CatalogType = { ...PERSON_ROLE, typeName: 'support_ticket', description: 'A support ticket: where it stands.', origin: 'declared', typedWritesOnly: true };
 
 // @lesson -- red with a type that typed writes alone fill offered to the call, or not told of: used, or made again under another name; red with its words where no such
-// type is, which every schema step of every project would pay for.
-test('@lesson a type that typed writes alone fill is told of in few words and never offered, in the lines the project\'s documents share; a catalog with none has no word of it', async () => {
+// type is, which every schema step of every project would pay for. Red with words that have the model leave out what such a type holds: of one of wide words, a note's or an
+// observation's, that is nearly all that a text states, and its facts go with the ticket's; or with words that name kinds of fact, for what they do not name is then left out.
+test('@lesson a type that typed writes alone fill is told of in few words and never offered, in the lines the project\'s documents share, and takes no fact of the text away; a catalog with none has no word of it', async () => {
     const head = '=== Page 1 ===\nThe lease of the depot.';
     const plain = schemaPrompt(BASE_VOCABULARY, BRIEF, head);
     assert.deepEqual(schemaPrompt(BASE_VOCABULARY, BRIEF, head, MAX_TYPES, []), plain, 'none: the prompt as it was, to the byte');
@@ -273,12 +274,16 @@ test('@lesson a type that typed writes alone fill is told of in few words and ne
         const told = `\n${JSON.stringify([{ name: 'support_ticket', description: ELSEWHERE.description, fields: PERSON_ROLE.fields.map((f) => f.name) }])}\n`;
         assert.deepEqual([shared.split(told).length, prompt.split('support_ticket').length], [2, 2], `${state}: its name, its description and its fields' names, once, before the break`);
         assert.ok(!JSON.stringify(schema).includes('support_ticket'), 'the answer\'s schema names the others alone');
+        const words = shared.slice(shared.indexOf(told) + told.length, shared.indexOf('\n\nTHE DOCUMENT\'S BRIEF:')).replaceAll('\n', ' ');
+        assert.match(words, /^Use none of these, and propose none that stands for one under another name\. They take no fact away from the document: what it says of the very things that these are about goes under the types above,/u, state);
+        assert.doesNotMatch(words, /leave out|omit|skip|ignore|except/iu, `${state}: nothing of the document is to be left`);
+        assert.deepEqual(BASE_VOCABULARY.filter((type) => words.includes(type.typeName)), [], `${state}: no kind of fact named`);
     }
     // Its words: what a schema step of the project pays for one such type more, beside what it pays for a type it is offered; and what it pays once for them all.
     const one = (only: boolean, n: number) => ({ ...ELSEWHERE, typeName: `ticket_${n}`, typedWritesOnly: only });
     const length = (catalog: readonly CatalogType[], elsewhere: readonly CatalogType[]) => schemaPrompt(catalog, BRIEF, head, MAX_TYPES, elsewhere).breaks[0]!;
     const [bare, told, toldTwo, offered] = [length(BASE_VOCABULARY, []), length(BASE_VOCABULARY, [one(true, 1)]), length(BASE_VOCABULARY, [one(true, 1), one(true, 2)]), length([...BASE_VOCABULARY, one(false, 1)], [])];
-    assert.ok((toldTwo - told) * 2 < offered - bare && told - bare - (toldTwo - told) < 400, `${toldTwo - told} characters a type, ${offered - bare} where it is offered, and ${told - bare - (toldTwo - told)} once`);
+    assert.ok((toldTwo - told) * 2 < offered - bare && told - bare - (toldTwo - told) < 480, `${toldTwo - told} characters a type, ${offered - bare} where it is offered, and ${told - bare - (toldTwo - told)} once`);
 });
 
 // @lesson -- red with such a type's use taken, or a proposal by its name refused and counted (chooseTypes, `elsewhere`): a record of it, or a text told as not read whole; red
