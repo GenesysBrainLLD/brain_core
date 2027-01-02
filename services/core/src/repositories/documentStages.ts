@@ -1208,7 +1208,7 @@ SELECT t.job_id, t.state, t.vetoed, t.weaker, t.replaces_document, t.replaces_ve
      * row once, from the row the transition moved, its types read once from the catalog, a relation it shares with its records' insert. Where a text gave
      * the records (`texts`), not a typed write, a type of theirs that takes none of a text, or that is not there, refuses them all, CatalogMoved: what was
      * chosen minutes before is held here, where the records are written, and until their commit (typesNamed). The keys of the records to their types are
-     * looked at the commit alone, where a type made again under the name of one gone would pass for it.
+     * checked at the commit alone, where a type made again under the name of one gone would pass for it.
      */
     async insertRecords(records: ReadonlyArray<typeof memories.$inferInsert & VectorWrite>,
         participants: readonly (typeof recordParticipants.$inferInsert)[], texts: boolean): Promise<void> {

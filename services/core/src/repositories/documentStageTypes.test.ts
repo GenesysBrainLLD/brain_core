@@ -273,7 +273,7 @@ test('@lesson an administrator who leaves a type to typed writes while a stage\'
 });
 
 // @lesson -- red with a version that the records name and the catalog no longer holds read as one that takes them (documentStages.ts, insertRecords, `withdrawn`): the records' keys to
-// their types are looked at the commit alone, where a type made again under that name passes for the one they were read under, and they stand under it with no type's id.
+// their types are checked at the commit alone, where a type made again under that name passes for the one they were read under, and they stand under it with no type's id.
 test('@lesson a type that a write created, withdrawn by a deletion as a text\'s records are written and its name taken again before their commit, by an administrator for typed writes alone or by another stage, takes none of them: the stage chooses its types again', WAITS, async (t) => {
     for (const again of [{ only: true }, { auto: true }]) {
         const w = await stageWorld(s);

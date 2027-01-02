@@ -690,7 +690,7 @@ SHARE` to the commit (`typesNamed` in `documentChanges.ts`): where one takes non
 `stopped`), reads the catalogue again and leaves those records out, asking the model for nothing -- of a type left to typed writes as no
 loss, of a version closed as records refused, `closed` --, or, where the version closed has a later one open, reads for that type alone,
 under it, the sections that gave some. A version that is there no more, withdrawn by a deletion, has the stage choose its types again: the
-keys of the records to their types are looked at the commit alone, where a type made again under that name would pass for it. So no record
+keys of the records to their types are checked at the commit alone, where a type made again under that name would pass for it. So no record
 of a text is written once an administrator was answered that the type takes none. A typed write's stage asks neither: its door admitted it.
 
 A third stage pays for its model's calls and its maskings before its single commit. It reads at most `MAX_RECORD_SECTIONS` (8) sections,
