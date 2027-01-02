@@ -33,7 +33,7 @@ import { NO_TYPES, changeWritten, idListOf, movedRowOf, typesNamed, type Changed
 import { instantOf } from './instants.ts';
 import { jsonbAsStored } from './jsonbAsStored.ts';
 import { anyOf } from './listParameter.ts';
-import { ATTEMPTS, postgresError, triedAgain } from './postgresError.ts';
+import { ATTEMPTS, inTransaction, postgresError, triedAgain } from './postgresError.ts';
 import { publishedInItsSpace, type ReadFactColumns } from './readRule.ts';
 import { askedStepOf, keyed, requestKeyed, STEPS_TOLD, textsCounted } from './stepAsks.ts';
 import { claimIdentities, registryCtes, type Claimed, type ProposedIdentity } from './registryWrite.ts';
@@ -1600,7 +1600,7 @@ const firstStage = (job: ClaimedStageJob) => ({ jobId: job.jobId, projectId: job
  * writes retired, counted there where one held a key. False when the lease no longer holds the job, and nothing written. The worker's end of a first stage's attempt (ingestWorker.ts, finish).
  */
 export async function finishFirstStage(db: Database, job: ClaimedStageJob, end: IngestJobFinishUnhonoured, at: Date): Promise<boolean> {
-    return inTransactionTried(db, async (tx) => {
+    return inTransaction(db, async (tx) => {
         if (!(await finishIngestJob(tx, job, end, at))) return false;
         await pagesRetired(tx, [await endPagesLeft(tx, firstStage(job), end, at)], at.getTime());
         return true;
@@ -1614,7 +1614,7 @@ export async function finishFirstStage(db: Database, job: ClaimedStageJob, end: 
  */
 export async function waitFirstStage(db: Database, job: ClaimedStageJob, wait: IngestJobWait,
     put: (db: Executor, lease: IngestJobLease, wait: IngestJobWait) => Promise<IngestJobWaited>): Promise<IngestJobWaited> {
-    return inTransactionTried(db, async (tx) => {
+    return inTransaction(db, async (tx) => {
         const wrote = await put(tx, job, wait);
         if (wrote === 'failed') await pagesRetired(tx, [await endPagesLeft(tx, firstStage(job), { state: 'failed', outcome: wait.pastHorizon }, wait.at)], wait.at.getTime());
         return wrote;
@@ -1627,7 +1627,7 @@ export async function waitFirstStage(db: Database, job: ClaimedStageJob, wait: I
  * order --; then, once every document's are, their writes retired, the projects whose pages held a key counted in the last retirement (pagesRetired).
  */
 export async function recoverStages(db: Database, at: Date, limit: number): Promise<Recovered> {
-    return inTransactionTried(db, async (tx) => {
+    return inTransaction(db, async (tx) => {
         const recovered = await recoverIngestJobStages(tx, at, limit);
         const newest = new Map<string, (typeof recovered.firstStagesFailed)[number]>();
         for (const stage of recovered.firstStagesFailed) newest.set(`${stage.projectId}\u0000${stage.documentId}`, stage);
@@ -1658,7 +1658,7 @@ export async function endHeldPastHorizon(db: Database, at: Date, horizonMs: numb
         .groupBy(ingestJobs.projectId, ingestJobs.documentId)
         .having(sql`pg_catalog.max(${ingestJobs.availableAt}) < ${before}`)
         .orderBy(asc(ingestJobs.projectId), asc(ingestJobs.documentId)).limit(limit);
-    for (const { projectId, documentId } of quiet) await inTransactionTried(db, (tx) => endHeldOf(tx, { projectId, documentId: documentId! }, at, before));
+    for (const { projectId, documentId } of quiet) await inTransaction(db, (tx) => endHeldOf(tx, { projectId, documentId: documentId! }, at, before));
     const last = quiet.at(-1);
     return { found: quiet.length, next: quiet.length < limit || last === undefined ? null : { projectId: last.projectId, documentId: last.documentId! } };
 }
@@ -1696,18 +1696,6 @@ async function endHeldOf(tx: Transaction, document: { readonly projectId: string
             .where(and(theDocument(document), sql`NOT EXISTS (SELECT 1 FROM core.ingest_jobs AS h WHERE ${waits})`));
     }
     await pagesRetired(tx, [pagesEnded(document.projectId, ended)], at.getTime());
-}
-
-/** A transaction of `work`'s, tried again whole on a deadlock, a serialization failure or an index's rebuild (triedAgain), ATTEMPTS times at most; any other failure as it came. */
-async function inTransactionTried<T>(db: Database, work: (tx: Transaction) => Promise<T>): Promise<T> {
-    for (let attempt = 1; ; attempt++) {
-        try {
-            return await db.transaction(work);
-        } catch (error) {
-            if (triedAgain(error) && attempt < ATTEMPTS) continue;
-            throw error;
-        }
-    }
 }
 
 /**

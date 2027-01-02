@@ -495,11 +495,11 @@ default of the database, the role or the session.
 An absence is settled under a lock or a key, never by a read alone: a minting reads under its parent's row lock, a door's insert meets a
 primary key or a unique index, and the erasures' line and the subject's lock are transaction-scoped advisory locks.
 
-**Tried again.** A transaction Postgres ends as a deadlock's victim (40P01) or for a serialization failure (40001) runs again on those two
-codes alone, up to three attempts (`inTransaction`, `TRIED_AGAIN`, `ATTEMPTS` in `postgresError.ts`); a person's erasure takes five
-(`ERASURE_ATTEMPTS` in `storeErasure.ts`). A lone statement of a request refused so is sent once more ([the request's path](request-path.md)).
-The writers lock their ids in sorted order; where two orders still cross, Postgres breaks the deadlock after `deadlock_timeout`, and the
-retry takes both through.
+**Tried again.** A transaction Postgres ends as a deadlock's victim (40P01) or for a serialization failure (40001), or whose write the
+rebuild of an index refused ([Deletion and erasure](#deletion-and-erasure)), runs again, for these alone, up to three attempts
+(`inTransaction`, `triedAgain`, `ATTEMPTS` in `postgresError.ts`); a person's erasure takes five (`ERASURE_ATTEMPTS` in `storeErasure.ts`).
+A lone statement of a request refused so is sent once more ([the request's path](request-path.md)). The writers lock their ids in sorted
+order; where two orders still cross, Postgres breaks the deadlock after `deadlock_timeout`, and the retry takes both through.
 
 **A list is one parameter.** A list a statement compares a column with is bound as one array parameter, `column =
 ANY($n::pg_catalog.text[])` (`anyOf`) or `&&` against an array column (`overlaps`, both in `listParameter.ts`): the statement keeps one
