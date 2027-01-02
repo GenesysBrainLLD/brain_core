@@ -10,6 +10,7 @@ import postgres from 'postgres';
 import { PgDialect } from 'drizzle-orm/pg-core';
 import { connectDatabase, type Database, type DatabaseHandle } from '../../../../packages/db/src/index.ts';
 import { connectMaintenance } from '../process/settings.ts';
+import { runStageOne } from '../ingest/document/stageOne.ts';
 import { PARTITIONS_REFER_TO } from '../schema/declared.ts';
 import { createUpkeepRunner, UPKEEP_PATIENCE_MS, UPKEEP_STATEMENTS } from '../worker/upkeepRunner.ts';
 import { makeSpace } from './creations.ts';
@@ -17,10 +18,11 @@ import { rebuildIndex } from './indexRebuild.ts';
 import { failureCode, postgresError } from './postgresError.ts';
 import { UPKEEP_VACUUM } from './spaceLexicons.ts';
 import { afterSpaces, heldForSpace, vacuumWaitedFor } from './spaceReservation.ts';
+import { eraseDocument } from './storeErasure.ts';
 import { sessionProof } from './testing/classesWorld.ts';
 import { answersHeldWithin, held, soon } from './testing/held.ts';
 import { createScratchDatabase, maintenanceUrl, twinOf, type ScratchDatabase } from './testing/scratchDatabase.ts';
-import { CLUSTER_WAITS, clusterPast, lockWaits, pinWaits, receive, stageWorld, WAITS, type StageWorld } from './testing/stageWorld.ts';
+import { claimed, CLUSTER_WAITS, clusterPast, embedder, firstPorts, lockWaits, pinWaits, receive, stageJob, stageWorld, WAITS, type StageWorld } from './testing/stageWorld.ts';
 import { tableWaitersSnapshots } from './testing/waits.ts';
 import { boundMaintenance, runUpkeep } from './upkeep.ts';
 import { within } from '../../../../tools/tests/testing/within.ts';
@@ -92,6 +94,40 @@ test('a making that waits for a document\'s stage holds nothing that the stage h
             stage.release();
         }
     }
+});
+
+// @lesson -- red with passages deleted before the records that rest on them, which then go by their key (documentStages.ts, replaceVersion; storeErasure.ts, documentsDeleted): a making held the
+// records, and waited for the passages that the other had taken, and each waited for the other.
+test('a document sent again, and one deleted, take their records before their passages, as a making asks for them', WAITS, async (t) => {
+    const w = await stageWorld(s);
+    const sourceDoc = `pdf_${hex(8)}`;
+    const sent = async (content: string) => receive(s, w, { content, page: { sourceDoc, number: 1 } });
+    const first = async (written: Awaited<ReturnType<typeof sent>>) => runStageOne(firstPorts(w, s.db, embedder()), (await claimed(s, [stageJob(written, 1)]))[0]!);
+    const one = await sent('TEST The lease ends in March.');
+    assert.equal((await first(one)).kind, 'committed');
+    await claimed(s, [stageJob(one, 2)]);
+    const two = await sent('TEST The lease ends in April.');
+    assert.equal(two.documentId, one.documentId);
+    const asks: ReadonlyArray<readonly [string, () => Promise<unknown>]> = [['sent again', () => first(two)],
+        ['deleted', () => eraseDocument(s.db, { projectId: w.projectId, documentId: one.documentId })]];
+    for (const [what, run] of asks) {
+        const making = await s.sql.reserve();
+        try {
+            await making`BEGIN`;
+            await making`LOCK TABLE ONLY core.memories IN SHARE ROW EXCLUSIVE MODE`;
+            const came = run();
+            await lockWaits(t, s, 1, `the document ${what}, on the making`, came);
+            const next = making`LOCK TABLE ONLY core.passages IN SHARE ROW EXCLUSIVE MODE NOWAIT`.then(() => 'let in', (error: unknown) => failureCode(error));
+            assert.equal(await next, 'let in', `${what}: it holds nothing that the making has yet to ask for`);
+            await making`ROLLBACK`;
+            await came;
+        } finally {
+            await making`ROLLBACK`;
+            making.release();
+        }
+    }
+    const [left] = await s.sql<Array<{ n: number }>>`SELECT pg_catalog.count(*)::int4 AS n FROM core.passages WHERE project_id = ${w.projectId}`;
+    assert.equal(left!.n, 0, 'the control: its passages gone with it');
 });
 
 /** The vacuum of core's table `table`, as a runner whose own connection is `db` serves one it has claimed. */

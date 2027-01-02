@@ -937,14 +937,16 @@ SELECT t.job_id, t.state, t.vetoed, t.weaker, t.replaces_document, t.replaces_ve
     }
 
     /**
-     * The version before replaced whole, after the first stage's transition: its forms and its passages deleted, their keys taking their lines and the records resting
-     * on them, and the namespaces they named returned with `briefNs` for retireNamespaces once the version's own rows are in, and whether a passage it took held a key.
-     * Every derived write a later stage saves is named by a row this takes, so that none is left that no row names.
+     * The version before replaced whole, after the first stage's transition: its records, its forms and its passages deleted, the passages' key taking their lines, and
+     * the namespaces they named returned with `briefNs` for retireNamespaces once the version's own rows are in, and whether a passage it took held a key. The records
+     * rest on the passages and go first, in the order that every writer of both takes them (spaceReservation.ts, lockedForPartitions). Every derived write a later
+     * stage saves is named by a row this takes, so that none is left that no row names.
      */
     async replaceVersion(briefNs: string | null): Promise<{ readonly namespaces: string[]; readonly keyed: boolean }> {
         const job = this.#job;
-        const recordWrites = await this.#tx.selectDistinct({ ns: memories.tier3Ns }).from(memories)
-            .where(and(eq(memories.projectId, job.projectId), eq(memories.documentId, job.documentId)));
+        const records = this.#tx.$with('records').as(this.#tx.delete(memories).where(and(eq(memories.projectId, job.projectId), eq(memories.documentId, job.documentId)))
+            .returning({ ns: memories.tier3Ns }));
+        const recordWrites = await this.#tx.with(records).selectDistinct({ ns: records.ns }).from(records);
         await this.#tx.delete(writtenAsOne).where(and(eq(writtenAsOne.projectId, job.projectId), eq(writtenAsOne.documentId, job.documentId)));
         const passageWrites = await this.#tx.delete(passages).where(and(eq(passages.projectId, job.projectId), eq(passages.documentId, job.documentId)))
             .returning({ ns: passages.tier3Ns, keyed: sql<boolean>`${keyed(passages.erasureKeys, passages.pieceKeys)}` });
