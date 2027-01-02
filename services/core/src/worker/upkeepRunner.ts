@@ -42,7 +42,7 @@ export const UPKEEP_STATEMENTS: UpkeepBounds = Object.freeze({ statementTimeoutM
 
 /**
  * The bounds of an index's rebuild (repositories/indexRebuild.ts): none on its run, whose length is its table's, a cut costing an index left beside, nor where its
- * worker is gone; on each wait, for a transaction begun after it that holds its table or a snapshot, a run's, the writes going on meanwhile.
+ * worker is gone; on each wait, for a transaction begun after it that holds its table or a snapshot, a run's, the writes going on meanwhile, or less on a table that Spaces' makings wait for.
  */
 export const UPKEEP_REBUILD: UpkeepBounds = Object.freeze({ statementTimeoutMs: 0, lockTimeoutMs: UPKEEP_RUN_MS, clientCheckMs: 0 });
 

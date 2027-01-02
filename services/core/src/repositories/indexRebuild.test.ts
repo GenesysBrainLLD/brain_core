@@ -12,6 +12,7 @@ import { sql } from 'drizzle-orm';
 import postgres from 'postgres';
 import { conflictOfARebuild, ruleNamed, type Executor } from '../../../../packages/db/src/index.ts';
 import { connectMaintenance } from '../process/settings.ts';
+import { UPKEEP_REBUILD } from '../worker/upkeepRunner.ts';
 import { closeFamiliesOfSubject } from './authorizationServer.ts';
 import { writeConversation } from './conversations.ts';
 import { rebuildIndex } from './indexRebuild.ts';
@@ -21,6 +22,7 @@ import { answersHeld, held } from './testing/held.ts';
 import { createScratchDatabase, maintenanceUrl, twinOf, type ScratchDatabase } from './testing/scratchDatabase.ts';
 import { AT, lockWaits, stageWorld, WAITS, watched, type StageWorld } from './testing/stageWorld.ts';
 import { heldWaits, tableWaitersSnapshots } from './testing/waits.ts';
+import { boundMaintenance } from './upkeep.ts';
 
 let s: ScratchDatabase;
 before(async () => { s = await createScratchDatabase({ client: 'product' }); });
@@ -146,7 +148,7 @@ test('a leftover whose table is not still is kept, the rebuild not begun, and wh
     assert.deepEqual((await beside()).map((one) => one.name), [RULE]);
 });
 
-// @lesson -- red with a vacuum of the table waited for as a transaction that holds it, or as another rebuild of it (indexRebuild.ts, NO_VACUUM), or with what a rebuild cut short left there
+// @lesson -- red with a vacuum of the table waited for as a transaction that holds it, or as another rebuild of it (indexRebuild.ts, rebuildIndex, pg_stat_progress_vacuum), or with what a rebuild cut short left there
 // asked for before the table is (leftoversDropped), which a vacuum refuses: one the server began by itself gives the table up to whoever waits for it and to nobody who looks, and the
 // rebuild was put off for as long as it ran.
 test('a vacuum that runs on its table puts no rebuild off, something left beside or not: the rebuild asks for the table, which one of the server\'s own gives up', WAITS, async (t) => {
@@ -248,6 +250,22 @@ test('another rebuild of its table that begins once it has looked for one is wai
     assert.deepEqual(await tableWaitersSnapshots(s.sql, s.name), [false]);
     await write!();
     assert.deepEqual([await first, await second, (await beside()).map((each) => each.name)], ['rebuilt', 'rebuilt', [RULE]]);
+});
+
+// @lesson -- red with an index of the memories, or of the documents' pages, rebuilt within its session's wait for a lock (indexRebuild.ts, SHARED_WAIT_MS): a transaction opened while the rebuild
+// ran and left open was waited for a quarter of an hour, and every Space made meanwhile was refused; and red with an index of any other table so bounded.
+test('the rebuild of an index of a table that a Space\'s making locks waits a minute each time for who came after it, and any other\'s for as long as its session says', WAITS, async (t) => {
+    const url = new URL(maintenanceUrl());
+    url.pathname = `/${s.name}`;
+    const maintenance = connectMaintenance({ url: url.toString(), max: 1 });
+    t.after(() => maintenance.close());
+    const waits: Array<[string, unknown]> = [];
+    for (const index of [RULE, 'memories_owner_id_idx', 'passages_pk']) {
+        await boundMaintenance(maintenance.db, UPKEEP_REBUILD);
+        assert.equal(await rebuildIndex(maintenance.db, index), 'rebuilt');
+        waits.push([index, (await maintenance.db.execute(sql`SELECT pg_catalog.current_setting('lock_timeout') AS "waits"`))[0]?.waits]);
+    }
+    assert.deepEqual(waits, [[RULE, '15min'], ['memories_owner_id_idx', '1min'], ['passages_pk', '1min']]);
 });
 
 let holds = 0;

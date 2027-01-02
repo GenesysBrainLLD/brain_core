@@ -13,10 +13,16 @@
 
 import { sql, type SQL } from 'drizzle-orm';
 import type { Database } from '../../../../packages/db/src/index.ts';
-import { afterSpaces, heldAsUpkeep } from './spaceReservation.ts';
+import { afterSpaces, heldAsUpkeep, sharedWithSpaces } from './spaceReservation.ts';
 
 /** How long a rebuild waits for what it would wait for to end, before it begins: a request's transaction and a stage's are over by then. */
 const OTHERS_END_MS = 5_000;
+
+/**
+ * How long a rebuild on a table that a Space's making waits for waits, each time, for a transaction begun after it that holds the table or a snapshot, in the place of its session's bound: every such
+ * making waits as long, and the transactions of requests and stages are over by then.
+ */
+const SHARED_WAIT_MS = 60_000;
 
 /** How often it looks. */
 const LOOK_MS = 50;
@@ -75,7 +81,7 @@ async function leftoversDropped(maintenance: Database, table: string): Promise<b
  * The index `index` of core rebuilt on `maintenance`, a client in no transaction. Before it begins, one statement reads every transaction of this database
  * that holds its table or a snapshot, a vacuum's aside, which one waiting for the table ends; then it waits for those to end, and for another rebuild of
  * the table, OTHERS_END_MS at most; then what rebuilds cut short left on the table goes, those who are at it by then having come since. What begins after
- * them the rebuild waits for as it runs, within its session's bound on a lock.
+ * them the rebuild waits for as it runs, within its session's bound on a lock, or SHARED_WAIT_MS.
  */
 export async function rebuildIndex(maintenance: Database, index: string): Promise<IndexRebuild> {
     const [found] = await maintenance.execute<{ readonly table: string; readonly others: string[] }>(sql`SELECT t.relname::pg_catalog.text AS "table",
@@ -88,6 +94,7 @@ WHERE x.relnamespace = 'core'::pg_catalog.regnamespace AND x.relname = ${index}:
     await afterSpaces(maintenance, found.table);
     if (!await othersEnded(maintenance, found.table, found.others)) return 'others_held';
     if (!await leftoversDropped(maintenance, found.table)) return 'leftover_held';
+    if (sharedWithSpaces(found.table)) await maintenance.execute(sql.raw(`SELECT pg_catalog.set_config('lock_timeout', '${SHARED_WAIT_MS}', false)`));
     await maintenance.execute(sql`REINDEX INDEX CONCURRENTLY ${sql.identifier('core')}.${sql.identifier(index)}`);
     return 'rebuilt';
 }
