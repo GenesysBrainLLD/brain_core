@@ -283,7 +283,7 @@ test('@lesson a type that typed writes alone fill is told of in few words and ne
 
 // @lesson -- red with such a type's use taken, or a proposal by its name refused and counted (chooseTypes, `elsewhere`): a record of it, or a text told as not read whole; red
 // with that proposal taking a place of the six.
-test('@lesson a type that typed writes alone fill, used all the same or proposed by its name, is left out: no use, no type, no refusal, and no place of the document\'s six taken; the rest of the answer stands', async () => {
+test('@lesson a type that typed writes alone fill, used all the same or proposed by its name, however the answer writes it, is left out: no use, no type, no refusal, and no place of the document\'s six taken; the rest of the answer stands', async () => {
     const catalog = [...BASE_VOCABULARY, ELSEWHERE, { ...ELSEWHERE, typeName: 'closed_ticket', state: 'closed' as const }];
     const names = ['break_clause', 'step_in_right', 'rent_review', 'repair_duty', 'deposit_hold'];
     const { choice, masker } = await choose({
@@ -294,6 +294,12 @@ test('@lesson a type that typed writes alone fill, used all the same or proposed
     assert.equal(masker.calls.length, names.length, 'its text read by no masker');
     const offered = await choose({ use: ['support_ticket'], create: [] }, { catalog: [...BASE_VOCABULARY, { ...ELSEWHERE, typedWritesOnly: false }] });
     assert.deepEqual(offered.choice.use, [{ typeName: 'support_ticket', version: 1 }], 'the control: filled by texts too, it is used');
+    // Its name written otherwise than the catalog has it, which no type may bear, is its name all the same; the name of another type that has its letters is that type's.
+    const written = ['Support_Ticket', 'support-ticket', 'support_ticket ', 'SupportTicket', '\uff53upport_ticket'];
+    const otherwise = await choose({ use: written, create: written.map((name) => ({ ...asProposal(ELSEWHERE), name })) }, { catalog });
+    assert.deepEqual([otherwise.choice.use, otherwise.choice.create, otherwise.choice.refused, otherwise.choice.counts.elsewhere], [[], [], [], 2 * written.length]);
+    const open = { ...ELSEWHERE, typeName: 'supportticket', typedWritesOnly: false };
+    assert.deepEqual((await choose({ use: ['supportticket'], create: [] }, { catalog: [...catalog, open] })).choice.use, [{ typeName: 'supportticket', version: 1 }]);
 });
 
 test('joins: the type\'s key fields among the proposal\'s, each of one type, the succession and the period\'s form alike; never a declared type', () => {

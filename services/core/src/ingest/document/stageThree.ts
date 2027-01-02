@@ -500,9 +500,10 @@ export async function runStageThree(ports: StageThreePorts, job: StageJob, optio
             };
         } catch (error) {
             if (error instanceof StageRefused) return { kind: 'refused', outcome: { reason: error.reason } };
-            // A contract some of its records were extracted under no longer the catalog's, or no longer a text's: the stage reads again, generating those alone.
+            // A contract some of its records were extracted under no longer the catalog's, or no longer a text's: the stage reads again, generating those alone;
+            // and everything where the type is gone, as where the records' keys refuse the commit for it (below).
             if (error instanceof CatalogMoved) {
-                moved = { ...extracted, stopped: error.stopped };
+                if (!error.withdrawn) moved = { ...extracted, stopped: error.stopped };
                 continue;
             }
             // A rotation of the Space's epoch, or a type corrected since the stage read it: the stage reads and generates again.

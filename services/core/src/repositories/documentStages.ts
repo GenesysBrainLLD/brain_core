@@ -605,14 +605,17 @@ export type TypeNamed = { readonly typeName: string; readonly version: number };
  * A contract some of a third stage's records were extracted under, no longer one the catalog takes them under: a type it creates whose name
  * another stage took since it read the catalog, or a base type it seeds, its records of it, whose name a type of another origin took; or a
  * version that takes no record of a text any more, closed or its type left to typed writes alone, `stopped`. The stage reads the catalog
- * again, and generates again, or leaves out, those records alone (stageThree.ts).
+ * again, and generates again, or leaves out, those records alone. But a version that is there no more, `withdrawn` by a deletion, leaves it
+ * none to keep: what bears its name by then is another type, and the stage chooses its types again (stageThree.ts).
  */
 export class CatalogMoved extends Error {
     readonly stopped: readonly TypeNamed[];
-    constructor(stopped: readonly TypeNamed[] = []) {
+    readonly withdrawn: boolean;
+    constructor({ stopped = [], withdrawn = false }: { readonly stopped?: readonly TypeNamed[]; readonly withdrawn?: boolean } = {}) {
         super('a type of the stage\'s records is no longer as the stage read or creates it');
         this.name = 'CatalogMoved';
         this.stopped = stopped;
+        this.withdrawn = withdrawn;
     }
 }
 
@@ -1203,8 +1206,9 @@ SELECT t.job_id, t.state, t.vetoed, t.weaker, t.replaces_document, t.replaces_ve
      * The version's records, then their participants, each a row of core.memories and its own rows of core.record_participants, and each record's vector
      * in its Space's partition of core.record_vectors, after its row, which its key names; a lot of RECORD_BATCH a statement, the first writing the change
      * row once, from the row the transition moved, its types read once from the catalog, a relation it shares with its records' insert. Where a text gave
-     * the records (`texts`), not a typed write, a type of theirs that takes none of a text refuses them all, CatalogMoved: what was chosen minutes before
-     * is held here, where the records are written, and until their commit (typesNamed).
+     * the records (`texts`), not a typed write, a type of theirs that takes none of a text, or that is not there, refuses them all, CatalogMoved: what was
+     * chosen minutes before is held here, where the records are written, and until their commit (typesNamed). The keys of the records to their types are
+     * looked at the commit alone, where a type made again under the name of one gone would pass for it.
      */
     async insertRecords(records: ReadonlyArray<typeof memories.$inferInsert & VectorWrite>,
         participants: readonly (typeof recordParticipants.$inferInsert)[], texts: boolean): Promise<void> {
@@ -1221,9 +1225,10 @@ SELECT t.job_id, t.state, t.vetoed, t.weaker, t.replaces_document, t.replaces_ve
             WHERE y.type_name = ${record.memoryType} AND y.version = ${record.typeVersion}::pg_catalog.int4)`).returning({ memoryId: memories.memoryId }));
         const resolved = await this.#tx.with(types, row, changeWritten(this.#tx, row, 'stage', idListOf(sql`ARRAY(SELECT y.type_id FROM ${types} AS y)`), this.#changeOwner), inserted)
             .select({ typeName: types.typeName, version: types.version, typeId: types.typeId, taking: types.taking }).from(types);
-        const stopped = resolved.filter((t) => !t.taking).map(({ typeName, version }) => ({ typeName, version }));
-        if (stopped.length > 0) throw new CatalogMoved(stopped);
         const typeIdOf = new Map(resolved.map((t) => [`${t.typeName}\u0000${t.version}`, t.typeId]));
+        if (texts && records.some((record) => !typeIdOf.has(`${record.memoryType}\u0000${record.typeVersion}`))) throw new CatalogMoved({ withdrawn: true });
+        const stopped = resolved.filter((t) => !t.taking).map(({ typeName, version }) => ({ typeName, version }));
+        if (stopped.length > 0) throw new CatalogMoved({ stopped });
         for (const lot of rest) await lotOf(lot, (record) => typeIdOf.get(`${record.memoryType}\u0000${record.typeVersion}`));
         // Each record's vector after its row, which its key names.
         for (const lot of lots) await this.#tx.insert(recordVectors).values(vectorRows(lot));

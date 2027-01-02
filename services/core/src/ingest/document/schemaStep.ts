@@ -66,6 +66,9 @@ const STANDARD = /^schema\.org\/[A-Z][A-Za-z]{1,63}$/u;
 
 const isPlain = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
+/** A name's letters and digits, in small: what is left of a type's name where an answer writes it in capitals, with a hyphen or with a blank beside it. */
+const lettersOf = (name: string): string => name.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+
 /**
  * Which document or member of a contract fails the rule (contractRule.ts), first in its order, or null: its period and its reference none
  * where null, as the insert writes them, SQL's NULL.
@@ -391,10 +394,13 @@ export async function chooseTypes(
     const byName = new Map(input.catalog.map((t) => [t.typeName, t] as const));
     // A closed type takes no record, nor one that typed writes alone fill a text's: the call chooses among the others, and is told of the latter.
     const open = input.catalog.filter(takesFromTexts);
-    const elsewhere = (name: unknown): boolean => typeof name === 'string' && byName.get(name)?.typedWritesOnly === true;
+    const others = input.catalog.filter((t) => t.typedWritesOnly === true);
+    const othersLetters = new Set(others.map((t) => lettersOf(t.typeName)));
+    /** Whether a name of the answer is one of the latter's, written as the catalog has it or otherwise, and no other type's own. */
+    const elsewhere = (name: unknown): boolean => typeof name === 'string' && (byName.has(name) ? byName.get(name)!.typedWritesOnly === true : othersLetters.has(lettersOf(name)));
     const ordered = [...input.passages].sort((a, b) => a.ordinal - b.ordinal);
     const { text: head, read } = documentText(ordered, SCHEMA_HEAD_CHARS);
-    const { prompt, breaks } = schemaPrompt(open, input.brief, head, input.room, input.catalog.filter((t) => elsewhere(t.typeName)));
+    const { prompt, breaks } = schemaPrompt(open, input.brief, head, input.room, others);
     const call: ModelCall = {
         caller: `${SCHEMA_CALLER}${input.documentId}`, purpose: 'schema', prompt, cacheBreaks: breaks, model: null,
         temperature: null, timeoutMs: SCHEMA_TIMEOUT_MS, schema: schemaAnswerSchema(open.map((t) => t.typeName)),
