@@ -505,7 +505,7 @@ test('@lesson a rate is passed by a request alone, and its provider not away, on
     ];
     for (const at of DOUBLES) {
         for (const [what, answer, says] of cases) {
-            const { error } = await outcomeOf(at.make, () => answer, long);
+            const { error } = await outcomeOf(at.make, () => answer, long, (double) => clientOf(double, { [MODEL_SETTINGS.attempts]: '1' }));
             assert.ok(exactly(error, ModelCallRetryable), `${at.name}, ${what}: ${String(error)}`);
             assert.deepEqual(saysOf(error), says, `${at.name}, ${what}`);
         }
