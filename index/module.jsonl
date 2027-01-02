@@ -665,7 +665,7 @@
 {"path":"services/core/src/repositories/spaceCandidates.ts","service":"core","layer":"data","owner":"core/data","loc":82,"is_test":false}
 {"path":"services/core/src/repositories/spaceCascades.test.ts","service":"core","layer":"data","owner":"core/data","loc":237,"is_test":true}
 {"path":"services/core/src/repositories/spaceDeletion.test.ts","service":"core","layer":"data","owner":"core/data","loc":1318,"is_test":true}
-{"path":"services/core/src/repositories/spaceLexicons.test.ts","service":"core","layer":"data","owner":"core/data","loc":1025,"is_test":true}
+{"path":"services/core/src/repositories/spaceLexicons.test.ts","service":"core","layer":"data","owner":"core/data","loc":1024,"is_test":true}
 {"path":"services/core/src/repositories/spaceLexicons.ts","service":"core","layer":"data","owner":"core/data","loc":107,"is_test":false}
 {"path":"services/core/src/repositories/spaceReadFacts.test.ts","service":"core","layer":"data","owner":"core/data","loc":667,"is_test":true}
 {"path":"services/core/src/repositories/spaceReadFacts.ts","service":"core","layer":"data","owner":"core/data","loc":605,"is_test":false}
