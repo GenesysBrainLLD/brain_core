@@ -2499,7 +2499,6 @@
 {"from_module":"services/core/src/ingest/document/derived.ts","to_module":"services/core/src/ingest/contract.ts","kind":"import"}
 {"from_module":"services/core/src/ingest/document/derived.ts","to_module":"services/core/src/ingest/document/types.ts","kind":"import-type"}
 {"from_module":"services/core/src/ingest/document/derived.ts","to_module":"services/core/src/model/ports.ts","kind":"import-type"}
-{"from_module":"services/core/src/ingest/document/derived.ts","to_module":"services/core/src/schema/columns.ts","kind":"import"}
 {"from_module":"services/core/src/ingest/document/derivedWrite.test.ts","to_module":"packages/gbtag/src/index.ts","kind":"import"}
 {"from_module":"services/core/src/ingest/document/derivedWrite.test.ts","to_module":"packages/masker-wire/src/index.ts","kind":"import"}
 {"from_module":"services/core/src/ingest/document/derivedWrite.test.ts","to_module":"services/core/src/ingest/document/derivedWrite.ts","kind":"import"}
@@ -2889,10 +2888,9 @@
 {"from_module":"services/core/src/process/schema.test.ts","to_module":"services/core/src/process/schema.ts","kind":"import"}
 {"from_module":"services/core/src/process/schema.test.ts","to_module":"services/core/src/process/schemaSteps.ts","kind":"import"}
 {"from_module":"services/core/src/process/schema.test.ts","to_module":"services/core/src/repositories/derivedAnswers.ts","kind":"import"}
-{"from_module":"services/core/src/process/schema.test.ts","to_module":"services/core/src/repositories/indexRebuild.ts","kind":"import"}
 {"from_module":"services/core/src/process/schema.test.ts","to_module":"services/core/src/repositories/passageSearch.ts","kind":"import"}
 {"from_module":"services/core/src/process/schema.test.ts","to_module":"services/core/src/repositories/storeReads.ts","kind":"import"}
-{"from_module":"services/core/src/process/schema.test.ts","to_module":"services/core/src/repositories/testing/held.ts","kind":"import"}
+{"from_module":"services/core/src/process/schema.test.ts","to_module":"services/core/src/repositories/testing/residue.ts","kind":"import"}
 {"from_module":"services/core/src/process/schema.test.ts","to_module":"services/core/src/repositories/testing/scratchDatabase.ts","kind":"import"}
 {"from_module":"services/core/src/process/schema.test.ts","to_module":"services/core/src/repositories/testing/stageWorld.ts","kind":"import"}
 {"from_module":"services/core/src/process/schema.test.ts","to_module":"services/core/src/repositories/testing/waits.ts","kind":"import"}
@@ -2905,7 +2903,6 @@
 {"from_module":"services/core/src/process/schema.ts","to_module":"services/core/src/process/own.ts","kind":"import"}
 {"from_module":"services/core/src/process/schema.ts","to_module":"services/core/src/process/schemaSteps.ts","kind":"import"}
 {"from_module":"services/core/src/process/schema.ts","to_module":"services/core/src/process/settings.ts","kind":"import"}
-{"from_module":"services/core/src/process/schema.ts","to_module":"services/core/src/repositories/indexRebuild.ts","kind":"import"}
 {"from_module":"services/core/src/process/schemaMain.ts","to_module":"services/core/src/process/own.ts","kind":"import"}
 {"from_module":"services/core/src/process/schemaMain.ts","to_module":"services/core/src/process/schema.ts","kind":"import"}
 {"from_module":"services/core/src/process/settings.test.ts","to_module":"packages/masker-wire/src/index.ts","kind":"import"}
@@ -3176,6 +3173,7 @@
 {"from_module":"services/core/src/repositories/creations.ts","to_module":"services/core/src/repositories/enclaveWraps.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/creations.ts","to_module":"services/core/src/repositories/maskingProfile.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/creations.ts","to_module":"services/core/src/repositories/postgresError.ts","kind":"import"}
+{"from_module":"services/core/src/repositories/creations.ts","to_module":"services/core/src/repositories/spaceReservation.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/creations.ts","to_module":"services/core/src/schema/index.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/creations.ts","to_module":"services/core/src/session/ports.ts","kind":"import-type"}
 {"from_module":"services/core/src/repositories/delegation.test.ts","to_module":"packages/seal/src/testing/ids.ts","kind":"import"}
@@ -3435,6 +3433,7 @@
 {"from_module":"services/core/src/repositories/documentStageLookup.test.ts","to_module":"services/core/src/repositories/testing/scratchDatabase.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/documentStageLookup.test.ts","to_module":"services/core/src/repositories/testing/stageWorld.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/documentStageMarks.test.ts","to_module":"packages/gbtag/src/index.ts","kind":"import"}
+{"from_module":"services/core/src/repositories/documentStageMarks.test.ts","to_module":"packages/masker-wire/src/index.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/documentStageMarks.test.ts","to_module":"services/core/src/catalog/typeContract.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/documentStageMarks.test.ts","to_module":"services/core/src/ingest/document/brief.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/documentStageMarks.test.ts","to_module":"services/core/src/ingest/document/schemaStep.ts","kind":"import"}
@@ -3445,6 +3444,7 @@
 {"from_module":"services/core/src/repositories/documentStageMarks.test.ts","to_module":"services/core/src/repositories/ingestJobs.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/documentStageMarks.test.ts","to_module":"services/core/src/repositories/sealedIngestFacts.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/documentStageMarks.test.ts","to_module":"services/core/src/repositories/storeErasure.ts","kind":"import"}
+{"from_module":"services/core/src/repositories/documentStageMarks.test.ts","to_module":"services/core/src/repositories/testing/maskedJob.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/documentStageMarks.test.ts","to_module":"services/core/src/repositories/testing/scratchDatabase.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/documentStageMarks.test.ts","to_module":"services/core/src/repositories/testing/stageWorld.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/documentStageMarks.test.ts","to_module":"services/core/src/schema/index.ts","kind":"import"}
@@ -3887,6 +3887,7 @@
 {"from_module":"services/core/src/repositories/identitySteps.ts","to_module":"services/core/src/repositories/upkeep.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/identitySteps.ts","to_module":"services/core/src/schema/index.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/indexRebuild.test.ts","to_module":"packages/db/src/index.ts","kind":"import"}
+{"from_module":"services/core/src/repositories/indexRebuild.test.ts","to_module":"services/core/src/process/settings.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/indexRebuild.test.ts","to_module":"services/core/src/repositories/authorizationServer.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/indexRebuild.test.ts","to_module":"services/core/src/repositories/conversations.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/indexRebuild.test.ts","to_module":"services/core/src/repositories/indexRebuild.ts","kind":"import"}
@@ -3895,7 +3896,11 @@
 {"from_module":"services/core/src/repositories/indexRebuild.test.ts","to_module":"services/core/src/repositories/testing/held.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/indexRebuild.test.ts","to_module":"services/core/src/repositories/testing/scratchDatabase.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/indexRebuild.test.ts","to_module":"services/core/src/repositories/testing/stageWorld.ts","kind":"import"}
+{"from_module":"services/core/src/repositories/indexRebuild.test.ts","to_module":"services/core/src/repositories/testing/waits.ts","kind":"import"}
+{"from_module":"services/core/src/repositories/indexRebuild.test.ts","to_module":"services/core/src/repositories/upkeep.ts","kind":"import"}
+{"from_module":"services/core/src/repositories/indexRebuild.test.ts","to_module":"services/core/src/worker/upkeepRunner.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/indexRebuild.ts","to_module":"packages/db/src/index.ts","kind":"import-type"}
+{"from_module":"services/core/src/repositories/indexRebuild.ts","to_module":"services/core/src/repositories/spaceReservation.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/ingestJobs.test.ts","to_module":"packages/db/src/index.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/ingestJobs.test.ts","to_module":"services/core/src/ingest/contract.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/ingestJobs.test.ts","to_module":"services/core/src/repositories/documentStages.ts","kind":"import"}
@@ -4200,7 +4205,6 @@
 {"from_module":"services/core/src/repositories/projects.ts","to_module":"services/core/src/repositories/postgresError.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/projects.ts","to_module":"services/core/src/session/ports.ts","kind":"import-type"}
 {"from_module":"services/core/src/repositories/proseErasure.test.ts","to_module":"packages/gbtag/src/index.ts","kind":"import"}
-{"from_module":"services/core/src/repositories/proseErasure.test.ts","to_module":"services/core/src/ingest/document/brief.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/proseErasure.test.ts","to_module":"services/core/src/ingest/document/records.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/proseErasure.test.ts","to_module":"services/core/src/ingest/document/stageOne.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/proseErasure.test.ts","to_module":"services/core/src/ingest/document/stageThree.ts","kind":"import"}
@@ -4333,6 +4337,7 @@
 {"from_module":"services/core/src/repositories/spaceLexicons.test.ts","to_module":"services/core/src/repositories/testing/stageWorld.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/spaceLexicons.test.ts","to_module":"services/core/src/search/lexical.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/spaceLexicons.test.ts","to_module":"services/core/src/worker/upkeepRunner.ts","kind":"import"}
+{"from_module":"services/core/src/repositories/spaceLexicons.test.ts","to_module":"tools/tests/testing/within.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/spaceLexicons.ts","to_module":"packages/db/src/index.ts","kind":"import-type"}
 {"from_module":"services/core/src/repositories/spaceLexicons.ts","to_module":"services/core/src/repositories/postgresError.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/spaceLexicons.ts","to_module":"services/core/src/search/lexical.ts","kind":"import"}
@@ -4389,6 +4394,28 @@
 {"from_module":"services/core/src/repositories/spaceReadFactsSessionPlan.test.ts","to_module":"services/core/src/repositories/testing/edgeCredentials.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/spaceReadFactsSessionPlan.test.ts","to_module":"services/core/src/repositories/testing/scratchDatabase.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/spaceReadFactsSessionPlan.test.ts","to_module":"services/core/src/session/testing/boundClient.ts","kind":"import"}
+{"from_module":"services/core/src/repositories/spaceReservation.test.ts","to_module":"packages/db/src/index.ts","kind":"import"}
+{"from_module":"services/core/src/repositories/spaceReservation.test.ts","to_module":"services/core/src/http/server.ts","kind":"import"}
+{"from_module":"services/core/src/repositories/spaceReservation.test.ts","to_module":"services/core/src/ingest/document/stageOne.ts","kind":"import"}
+{"from_module":"services/core/src/repositories/spaceReservation.test.ts","to_module":"services/core/src/process/settings.ts","kind":"import"}
+{"from_module":"services/core/src/repositories/spaceReservation.test.ts","to_module":"services/core/src/repositories/creations.ts","kind":"import"}
+{"from_module":"services/core/src/repositories/spaceReservation.test.ts","to_module":"services/core/src/repositories/indexRebuild.ts","kind":"import"}
+{"from_module":"services/core/src/repositories/spaceReservation.test.ts","to_module":"services/core/src/repositories/postgresError.ts","kind":"import"}
+{"from_module":"services/core/src/repositories/spaceReservation.test.ts","to_module":"services/core/src/repositories/spaceLexicons.ts","kind":"import"}
+{"from_module":"services/core/src/repositories/spaceReservation.test.ts","to_module":"services/core/src/repositories/spaceReservation.ts","kind":"import"}
+{"from_module":"services/core/src/repositories/spaceReservation.test.ts","to_module":"services/core/src/repositories/storeErasure.ts","kind":"import"}
+{"from_module":"services/core/src/repositories/spaceReservation.test.ts","to_module":"services/core/src/repositories/testing/classesWorld.ts","kind":"import"}
+{"from_module":"services/core/src/repositories/spaceReservation.test.ts","to_module":"services/core/src/repositories/testing/held.ts","kind":"import"}
+{"from_module":"services/core/src/repositories/spaceReservation.test.ts","to_module":"services/core/src/repositories/testing/scratchDatabase.ts","kind":"import"}
+{"from_module":"services/core/src/repositories/spaceReservation.test.ts","to_module":"services/core/src/repositories/testing/stageWorld.ts","kind":"import"}
+{"from_module":"services/core/src/repositories/spaceReservation.test.ts","to_module":"services/core/src/repositories/testing/waits.ts","kind":"import"}
+{"from_module":"services/core/src/repositories/spaceReservation.test.ts","to_module":"services/core/src/repositories/upkeep.ts","kind":"import"}
+{"from_module":"services/core/src/repositories/spaceReservation.test.ts","to_module":"services/core/src/schema/declared.ts","kind":"import"}
+{"from_module":"services/core/src/repositories/spaceReservation.test.ts","to_module":"services/core/src/worker/upkeepRunner.ts","kind":"import"}
+{"from_module":"services/core/src/repositories/spaceReservation.test.ts","to_module":"tools/tests/testing/within.ts","kind":"import"}
+{"from_module":"services/core/src/repositories/spaceReservation.ts","to_module":"packages/db/src/index.ts","kind":"import-type"}
+{"from_module":"services/core/src/repositories/spaceReservation.ts","to_module":"services/core/src/schema/core-hierarchy.ts","kind":"import"}
+{"from_module":"services/core/src/repositories/spaceReservation.ts","to_module":"services/core/src/schema/declared.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/spaceWriteFacts.test.ts","to_module":"packages/db/src/index.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/spaceWriteFacts.test.ts","to_module":"packages/kernel-authorization/src/index.ts","kind":"import-type"}
 {"from_module":"services/core/src/repositories/spaceWriteFacts.test.ts","to_module":"services/core/src/ingest/contract.ts","kind":"import"}
@@ -4472,7 +4499,6 @@
 {"from_module":"services/core/src/repositories/storeErasure.ts","to_module":"packages/masker-wire/src/index.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/storeErasure.ts","to_module":"packages/surface/src/schemas/projects.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/storeErasure.ts","to_module":"services/core/src/ingest/document/cut.ts","kind":"import"}
-{"from_module":"services/core/src/repositories/storeErasure.ts","to_module":"services/core/src/ingest/document/derived.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/storeErasure.ts","to_module":"services/core/src/ingest/document/subjects.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/storeErasure.ts","to_module":"services/core/src/repositories/administration.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/storeErasure.ts","to_module":"services/core/src/repositories/clearMaterial.ts","kind":"import"}
@@ -4764,6 +4790,7 @@
 {"from_module":"services/core/src/repositories/upkeep.ts","to_module":"services/core/src/repositories/indexRebuild.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/upkeep.ts","to_module":"services/core/src/repositories/postgresError.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/upkeep.ts","to_module":"services/core/src/repositories/spaceLexicons.ts","kind":"import"}
+{"from_module":"services/core/src/repositories/upkeep.ts","to_module":"services/core/src/repositories/spaceReservation.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/upkeep.ts","to_module":"services/core/src/schema/upkeep.ts","kind":"import-type"}
 {"from_module":"services/core/src/repositories/upkeep.ts","to_module":"services/core/src/search/lexical.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/viewVocabulary.test.ts","to_module":"packages/gbtag/src/testing/summary.ts","kind":"import"}
@@ -4813,8 +4840,9 @@
 {"from_module":"services/core/src/repositories/vocabularySummary.ts","to_module":"services/core/src/repositories/sealedIngestFacts.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/vocabularySummary.ts","to_module":"services/core/src/repositories/statementFailures.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/vocabularySummary.ts","to_module":"services/core/src/schema/index.ts","kind":"import"}
-{"from_module":"services/core/src/repositories/writerIndexes.test.ts","to_module":"packages/db/src/index.ts","kind":"import"}
+{"from_module":"services/core/src/repositories/writerIndexes.test.ts","to_module":"packages/db/src/index.ts","kind":"import-type"}
 {"from_module":"services/core/src/repositories/writerIndexes.test.ts","to_module":"services/core/src/repositories/accountErasure.ts","kind":"import"}
+{"from_module":"services/core/src/repositories/writerIndexes.test.ts","to_module":"services/core/src/repositories/postgresError.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/writerIndexes.test.ts","to_module":"services/core/src/repositories/storeErasure.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/writerIndexes.test.ts","to_module":"services/core/src/repositories/testing/scratchDatabase.ts","kind":"import"}
 {"from_module":"services/core/src/repositories/writerIndexes.test.ts","to_module":"services/core/src/repositories/testing/stageWorld.ts","kind":"import"}
@@ -5245,6 +5273,7 @@
 {"from_module":"services/core/src/worker/endUserDeletion.test.ts","to_module":"services/core/src/repositories/testing/stageWorld.ts","kind":"import"}
 {"from_module":"services/core/src/worker/endUserDeletion.test.ts","to_module":"services/core/src/repositories/testing/statementLog.ts","kind":"import"}
 {"from_module":"services/core/src/worker/endUserDeletion.test.ts","to_module":"services/core/src/repositories/upkeep.ts","kind":"import"}
+{"from_module":"services/core/src/worker/endUserDeletion.test.ts","to_module":"services/core/src/repositories/writerIndexes.ts","kind":"import"}
 {"from_module":"services/core/src/worker/endUserDeletion.test.ts","to_module":"services/core/src/schema/columns.ts","kind":"import"}
 {"from_module":"services/core/src/worker/endUserDeletion.test.ts","to_module":"services/core/src/schema/declared.ts","kind":"import"}
 {"from_module":"services/core/src/worker/endUserDeletion.test.ts","to_module":"services/core/src/worker/deletionRunner.ts","kind":"import"}
@@ -5259,6 +5288,7 @@
 {"from_module":"services/core/src/worker/erasureRunner.test.ts","to_module":"services/core/src/masker/testing/classesDouble.ts","kind":"import"}
 {"from_module":"services/core/src/worker/erasureRunner.test.ts","to_module":"services/core/src/masker/testing/readingBook.ts","kind":"import"}
 {"from_module":"services/core/src/worker/erasureRunner.test.ts","to_module":"services/core/src/masker/testing/untold.ts","kind":"import"}
+{"from_module":"services/core/src/worker/erasureRunner.test.ts","to_module":"services/core/src/repositories/accountErasure.ts","kind":"import"}
 {"from_module":"services/core/src/worker/erasureRunner.test.ts","to_module":"services/core/src/repositories/erasureInventory.ts","kind":"import"}
 {"from_module":"services/core/src/worker/erasureRunner.test.ts","to_module":"services/core/src/repositories/identityClasses.ts","kind":"import"}
 {"from_module":"services/core/src/worker/erasureRunner.test.ts","to_module":"services/core/src/repositories/personErasureRecord.ts","kind":"import"}
@@ -5423,6 +5453,7 @@
 {"from_module":"services/core/src/worker/upkeepRunner.ts","to_module":"services/core/src/log/coreLogger.ts","kind":"import-type"}
 {"from_module":"services/core/src/worker/upkeepRunner.ts","to_module":"services/core/src/log/fields.ts","kind":"import"}
 {"from_module":"services/core/src/worker/upkeepRunner.ts","to_module":"services/core/src/repositories/postgresError.ts","kind":"import"}
+{"from_module":"services/core/src/worker/upkeepRunner.ts","to_module":"services/core/src/repositories/spaceReservation.ts","kind":"import"}
 {"from_module":"services/core/src/worker/upkeepRunner.ts","to_module":"services/core/src/repositories/upkeep.ts","kind":"import"}
 {"from_module":"services/core/src/worker/upkeepRunner.ts","to_module":"services/core/src/repositories/writerIndexes.ts","kind":"import"}
 {"from_module":"services/core/src/worker/upkeepRunner.ts","to_module":"services/core/src/worker/erasureRunner.ts","kind":"import"}
@@ -8495,16 +8526,19 @@
 {"from_module":"tools/clients/vectors.ts","to_module":"tools/surface/workerOutcomes.ts","kind":"import"}
 {"from_module":"tools/clients/waitAll.test.ts","to_module":"apps/cli/src/commands/jobs.ts","kind":"import"}
 {"from_module":"tools/clients/waitAll.test.ts","to_module":"apps/cli/src/context.ts","kind":"import-type"}
+{"from_module":"tools/clients/waitAll.test.ts","to_module":"apps/cli/src/output.ts","kind":"import"}
 {"from_module":"tools/clients/waitAll.test.ts","to_module":"packages/masker-wire/src/index.ts","kind":"import"}
 {"from_module":"tools/clients/waitAll.test.ts","to_module":"packages/model-client/src/testing/transport.ts","kind":"import"}
 {"from_module":"tools/clients/waitAll.test.ts","to_module":"packages/sdk/src/index.ts","kind":"import"}
 {"from_module":"tools/clients/waitAll.test.ts","to_module":"packages/surface/src/problems.ts","kind":"import"}
 {"from_module":"tools/clients/waitAll.test.ts","to_module":"services/core/src/ingest/document/records.ts","kind":"import"}
+{"from_module":"tools/clients/waitAll.test.ts","to_module":"tools/clients/testing/front.ts","kind":"import"}
 {"from_module":"tools/clients/waitAll.test.ts","to_module":"tools/clients/testing/lyingCore.ts","kind":"import"}
 {"from_module":"tools/clients/waitAll.test.ts","to_module":"tools/clients/testing/person.ts","kind":"import"}
 {"from_module":"tools/clients/waitAll.test.ts","to_module":"tools/clients/testing/world.ts","kind":"import"}
 {"from_module":"tools/clients/waitAll.test.ts","to_module":"tools/sealed/testing/worker.ts","kind":"import"}
 {"from_module":"tools/clients/wholeDocuments.test.ts","to_module":"tools/clients/testing/documents.ts","kind":"import"}
+{"from_module":"tools/clients/wholeDocuments.test.ts","to_module":"tools/clients/testing/front.ts","kind":"import"}
 {"from_module":"tools/clients/wholeDocuments.test.ts","to_module":"tools/clients/testing/person.ts","kind":"import"}
 {"from_module":"tools/clients/wholeDocuments.test.ts","to_module":"tools/clients/testing/wholeDocuments.ts","kind":"import"}
 {"from_module":"tools/clients/wholeDocuments.test.ts","to_module":"tools/clients/testing/world.ts","kind":"import"}
@@ -8792,6 +8826,7 @@
 {"from_module":"tools/db/service-role.ts","to_module":"services/core/src/repositories/signInSweep.ts","kind":"import"}
 {"from_module":"tools/db/service-role.ts","to_module":"services/core/src/repositories/spaceCandidates.ts","kind":"import-type"}
 {"from_module":"tools/db/service-role.ts","to_module":"services/core/src/repositories/spaceReadFacts.ts","kind":"import"}
+{"from_module":"tools/db/service-role.ts","to_module":"services/core/src/repositories/spaceReservation.ts","kind":"import"}
 {"from_module":"tools/db/service-role.ts","to_module":"services/core/src/repositories/spaceWriteFacts.ts","kind":"import"}
 {"from_module":"tools/db/service-role.ts","to_module":"services/core/src/repositories/stepAsks.ts","kind":"import"}
 {"from_module":"tools/db/service-role.ts","to_module":"services/core/src/repositories/storeErasure.ts","kind":"import"}
