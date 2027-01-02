@@ -12,6 +12,7 @@ import { connectDatabase, type DatabaseHandle } from '../../../packages/db/src/i
 import { embeddingDouble } from '../../../services/core/src/embedding/testing/transport.ts';
 import type { Harness } from '../../../services/core/src/http/testing/harness.ts';
 import { RECORDS_CALLER } from '../../../services/core/src/ingest/document/records.ts';
+import { PART_LEAD_MS } from '../../../services/core/src/ingest/document/sectionParts.ts';
 import { STAGE_RECORD, stageAnswer } from '../../../services/core/src/ingest/document/testing/stageAnswers.ts';
 import type { MaskerChannel } from '../../../services/core/src/masker/channel.ts';
 import { maintenanceUrl } from '../../../services/core/src/repositories/testing/scratchDatabase.ts';
@@ -138,10 +139,12 @@ export async function startWorldWorker(test: TestContext, world: { readonly h: H
         prompts.push(promptOf(request));
         return base.chat(request, options);
     } };
-    // The ingest's worker's timers while they are armed: the queue's one, and beside it each job's deadline while the job runs.
+    // The ingest's worker's timers while they are armed: the queue's one, and beside it each job's deadline while the job runs. The lead of the first of a
+    // section's parts over the others (sectionParts.ts) is over at once: no suite here drives it, and a section asked for in parts would wait for ever.
     const armed = new Set<() => void>();
-    const timer: WorkerTimer = (_ms, fire) => {
-        armed.add(fire);
+    const timer: WorkerTimer = (ms, fire) => {
+        if (ms === PART_LEAD_MS) setImmediate(fire);
+        else armed.add(fire);
         return () => { armed.delete(fire); };
     };
     // The runners listen on one connection of the harness's, beside its own channel: the server hands a connection its notices in their commits'

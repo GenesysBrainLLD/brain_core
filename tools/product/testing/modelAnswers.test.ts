@@ -96,7 +96,7 @@ test('a document\'s stages have their brief, its types and its section\'s record
     const ordinals = LEASE.map(({ ordinal }) => ordinal);
     writtenIn(BRIEF_SCHEMA, briefPrompt(LEASE.map(({ text }) => text).join('\n'), false));
     assert.deepEqual(writtenIn<{ use: string[] }>(schemaAnswerSchema(names), schemaPrompt(BASE_VOCABULARY, null, LEASE[0]!.text).prompt).use, ['event', 'person_role']);
-    const recordsOn = (types: typeof BASE_VOCABULARY) => writtenIn<{ records: Array<{ type: string; passage: number; fields: Record<string, unknown> }> }>(recordsAnswerSchema(types, ordinals), recordsPrompt(LEASE, null, types)).records;
+    const recordsOn = (types: typeof BASE_VOCABULARY) => writtenIn<{ records: Array<{ type: string; passage: number; fields: Record<string, unknown> }> }>(recordsAnswerSchema(types, ordinals), recordsPrompt(LEASE, null, types).prompt).records;
     const [event, ...roles] = recordsOn(BASE_VOCABULARY);
     assert.deepEqual([event!.type, event!.passage], ['event', ordinals[0]]);
     const first = (tag: string) => LEASE.find(({ text }) => text.includes(tag))!;
@@ -110,7 +110,7 @@ test('a document\'s stages have their brief, its types and its section\'s record
 test('@lesson two sections of other words have other records, though both name the same person: each says its own section, on one line and without its tags, and says it again when asked again; two that differ in their tags alone have the same event', () => {
     const statements = (...texts: readonly string[]): readonly string[] => {
         const section = texts.map((text, i) => passage(i + 1, 1, text));
-        const { records } = writtenIn<{ records: Array<{ statement: string }> }>(recordsAnswerSchema(BASE_VOCABULARY, section.map(({ ordinal }) => ordinal)), recordsPrompt(section, null, BASE_VOCABULARY));
+        const { records } = writtenIn<{ records: Array<{ statement: string }> }>(recordsAnswerSchema(BASE_VOCABULARY, section.map(({ ordinal }) => ordinal)), recordsPrompt(section, null, BASE_VOCABULARY).prompt);
         return records.map(({ statement }) => statement);
     };
     const [kept, rang] = [['The register.', `${IDA} keeps it\nfor ${LANDLORD}.`], ['The register.', `${IDA} rang\nfor ${LANDLORD}.`]] as const;

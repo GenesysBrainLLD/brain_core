@@ -1,7 +1,9 @@
 // The edge's work once a request is read: the ingest, a job's state, a credential alone and the search, each
 // the core's calls in their order, shared by the REST edge and the hosted MCP's tools (mcp/), which differ in their audience alone; and the
 // REST edge's list of identities. The ingest: the admission, then the retry's fingerprint compared, or the masking and the enqueue, admitted
-// and masked again once where the Space's epoch moved between them. The search: a field not served refused first; then the admission and its
+// and masked again once where the Space's epoch moved between them; an MCP host's, which gives no key, is admitted by every key that the same
+// call may have been written under, in the one admission (mcp/sameCall.ts).
+// The search: a field not served refused first; then the admission and its
 // read gate, the question masked as question.mask masks it -- for an answer or its reason with the continuation its agent presents --, and
 // the search under the ticket, rows or the answer beside them; asked in clear, each family answered by the policy the admission read
 // (calls/exit.ts), rows rendered in the masker's TLS by it, narrowed by the levels the core read again (render.ts), a list's forms alike.
@@ -10,8 +12,8 @@
 // refused at the enqueue or the search, the channel's failure, 503 unavailable; else 503 or 500.
 
 import {
-    COPIES_MOST, MARK_REFUSALS, TLS_CLEAR, copiedTags, maskedIngestBody, payloadTexts, namesPage, narrowedPolicy, placesOf, type EdgeAudience, type EdgeCaller, type ExitFamily, type MarkRefusal,
-    type MaskerRefusal, type ReleasedAnswerMember, type SearchAnswerMember,
+    COPIES_MOST, MARK_REFUSALS, TLS_CLEAR, copiedTags, maskedIngestBody, payloadTexts, namesPage, narrowedPolicy, placesOf, type EdgeAdmitAnswer, type EdgeAudience, type EdgeCaller, type EdgeOperation, type ExitFamily,
+    type MarkRefusal, type MaskerRefusal, type ReleasedAnswerMember, type SearchAnswerMember,
 } from '../../../../packages/masker-wire/src/index.ts';
 import { payloadIssue, placeLogged } from '../../../../packages/surface/src/payloadForms.ts';
 import { COPIES_PAST_MOST } from '../../../../packages/surface/src/problems.ts';
@@ -31,6 +33,7 @@ import { knownOf, sessionOf, vocabularyOfCall, wrapOf } from '../server/readers.
 import { DEADLINE_PASSED, invalidRequest, isProblemCode, markRefused, problem, unavailable, type EdgeAnswer } from './answers.ts';
 import { CoreUnavailable, type CoreRefusal, type EdgeCore } from './core.ts';
 import type { EdgeLimits, Limited } from './limits.ts';
+import { calledBy, memoryIdOf, storedKey, type DrawnKey } from './mcp/sameCall.ts';
 import { leaving, materialOf, renderAnswer, renderRows, shownAtTheEdge, type QuestionMaterial, type TagValue } from './render.ts';
 import { sha256Hex } from './request.ts';
 
@@ -104,16 +107,18 @@ export type EdgeWork = {
  */
 export type EdgeClock = { readonly now: () => number; readonly endsAt: number; readonly lastWord: (answer: EdgeAnswer) => void; readonly fullMs: number };
 
-/** An ingest's request as the edge read it: its credential's digest, the audience of its route, its scope, its key and its payload; its clock. */
+/**
+ * An ingest's request as the edge read it: its credential's digest, the audience of its route, its scope, its payload, its clock; and its key, its
+ * client's, the memory's id in its payload too; or, of a call that names neither, what both are drawn as, its own first (mcp/sameCall.ts).
+ */
 export type EdgeIngestRequest = {
     readonly digest: string;
     readonly audience: EdgeAudience;
     readonly projectId: string;
     readonly spaceId: string;
-    readonly idempotencyKey: string;
     readonly payload: IngestPayload;
     readonly clock?: EdgeClock;
-};
+} & ({ readonly idempotencyKey: string } | { readonly drawn: readonly DrawnKey[] });
 
 /** The ingest's answer and the calls it made to the core. */
 export type Worked = { readonly answer: EdgeAnswer; readonly coreCalls: number };
@@ -146,13 +151,20 @@ const hostHeld = (work: EdgeWork, caller: EdgeCaller): EdgeAnswer | null =>
     (caller.host === null ? null : refusedBy(work.limits.afterAdmission(caller.subject, caller.limits, caller.host)));
 
 /**
+ * What is answered where an operation's key names a job that is not this request's, which wrote nothing: of a client's key, that it named another request, and
+ * to change it; of a call's, which no host holds and the clock changes, that the call may be made again in a while, its line naming why.
+ */
+const reused = (called: boolean): EdgeAnswer => (called ? unavailable('idempotency_key_reused') : problem('idempotency_key_reused'));
+
+/** Whether the core refused an admission's body whole, as of no form it reads or past its own bounds. */
+const unreadable = ({ status }: CoreRefusal): boolean => status === 400 || status === 413;
+
+/**
  * The ingest at the edge, its calls in their order. From its enqueue's sending until the core says it enqueued or refused, no one here knows
  * whether the write is made: what is answered meanwhile, the deadline's answer among it, is unconfirmed (answers.ts).
  */
 export async function edgeIngest(work: EdgeWork, request: EdgeIngestRequest, signal: AbortSignal): Promise<Worked> {
     const { core, deps } = work;
-    // The key's SHA-256, as the core digests the header's (services/core/src/http/ingestOperation.ts): the same derivation as a bearer's.
-    const idempotencyKeyDigest = sha256Hex(request.idempotencyKey);
     let coreCalls = 0;
     const done = (answer: EdgeAnswer): Worked => ({ answer, coreCalls });
     // The first admission's ticket, handed back on the admission again: one request, one receipt, whatever the epoch did between.
@@ -169,31 +181,61 @@ export async function edgeIngest(work: EdgeWork, request: EdgeIngestRequest, sig
     // Past the most an admission names, the write is refused before any call, its detail the bound.
     const copies = copiedTags(payloadTexts(request.payload));
     if (copies.length > COPIES_MOST) return done(problem('body_too_large', { detail: COPIES_PAST_MOST }));
+    /** The writes this request may be, its own the first: each its operation's key and its memory's id, which of those drawn of a call is its caller's. */
+    const writesOf = (caller: EdgeCaller): ReadonlyArray<{ readonly idempotencyKey: string; readonly memoryId: string }> => ('drawn' in request
+        ? request.drawn.flatMap(({ idempotencyKey, memories }) => memories.map((memory) => ({ idempotencyKey, memoryId: memoryIdOf(memory, caller) })))
+        : [{ idempotencyKey: request.idempotencyKey, memoryId: request.payload.memoryId }]);
+    const scopeOf = ({ idempotencyKey, memoryId }: { readonly idempotencyKey: string; readonly memoryId: string }) =>
+        ({ workspace: request.projectId, space: request.spaceId, idempotencyKey, operation: 'ingest', payload: { ...request.payload, memoryId } });
+    // What each admission of a round names the operation by, one unless a core is asked for each key apart: a client's key, by its SHA-256 as the core
+    // digests the header's (services/core/src/http/ingestOperation.ts), or a call's every key.
+    const called = 'drawn' in request;
+    let named: readonly EdgeOperation[] = ['drawn' in request ? { sameCall: calledBy(request.drawn) } : { idempotencyKeyDigest: sha256Hex(request.idempotencyKey) }];
+    let counted = false;
+    /**
+     * A round's admission, by what it names in turn; or what is answered at once: the core's refusal; the caller's rate's, whose one token the first admission
+     * takes; or the retry, the job of a write this request may be, its fingerprint that one's, with no NER and no epoch key.
+     */
+    const admit = async ([by, ...others]: readonly EdgeOperation[]): Promise<{ readonly admission: EdgeAdmitAnswer } | { readonly answer: EdgeAnswer }> => {
+        coreCalls += 1;
+        const admitted = await core.admit({
+            credentialDigest: request.digest, audience: request.audience, projectId: request.projectId, spaceId: request.spaceId, operation: 'ingest', ...by!,
+            ...(priorTicket === undefined ? {} : { priorTicket }), ...(page === undefined ? {} : { page }), ...(replaces === undefined ? {} : { replaces }),
+            ...(copies.length === 0 ? {} : { copies }),
+        }, signal);
+        if (!admitted.ok) {
+            if (by!.sameCall === undefined || !unreadable(admitted.refusal)) return { answer: passedOn(admitted.refusal, work.declared.ingest) };
+            // A core of a release that knows no call by its keys, which an upgrade leaves beside this masker for some minutes: whose the credential is,
+            // and then an admission for each key, by the digest that this release's core stores it under, the call's own the last, which the enqueue takes.
+            coreCalls += 1;
+            const read = await edgeCaller(work, request.digest, signal);
+            if ('answer' in read) return read;
+            const [own, ...before] = by!.sameCall;
+            named = [...before, own!].map((key) => ({ idempotencyKeyDigest: storedKey(key, read.caller) }));
+            return admit(named);
+        }
+        const admission = admitted.value;
+        const { job } = admission;
+        const limited = counted ? null : refusedBy(work.limits.afterAdmission(admission.subject, admission.limits, admission.host));
+        counted = true;
+        if (limited !== null) return { answer: limited };
+        const roots = admission.roots.map(wrapOf);
+        const same = job !== null && writesOf(admission).some((write) => fingerprintWithoutEnvelope(deps.custody, { ...scopeOf(write), roots }) === job.requestFingerprint);
+        if (same) return { answer: accepted(request.projectId, { ...job, repeated: true }) };
+        return others.length === 0 ? { admission } : admit(others);
+    };
+    // Why the enqueue was refused and the request admitted again, each once and no more.
+    const again = new Set<string>();
     let enqueuing = false;
     try {
-        for (let attempt = 0; ; attempt++) {
-            coreCalls += 1;
+        for (;;) {
             const asked = request.clock?.now() ?? 0;
-            const admitted = await core.admit({
-                credentialDigest: request.digest, audience: request.audience, projectId: request.projectId, spaceId: request.spaceId, operation: 'ingest', idempotencyKeyDigest,
-                ...(priorTicket === undefined ? {} : { priorTicket }), ...(page === undefined ? {} : { page }), ...(replaces === undefined ? {} : { replaces }),
-                ...(copies.length === 0 ? {} : { copies }),
-            }, signal);
-            if (!admitted.ok) return done(passedOn(admitted.refusal, work.declared.ingest));
-            const admission = admitted.value;
+            const read = await admit(named);
+            if ('answer' in read) return done(read.answer);
+            const { admission } = read;
+            if (admission.job !== null) return done(reused(called));
             priorTicket ??= admission.ticket;
-            if (attempt === 0) {
-                const limited = refusedBy(work.limits.afterAdmission(admission.subject, admission.limits, admission.host));
-                if (limited !== null) return done(limited);
-            }
             const roots = admission.roots.map(wrapOf);
-            const scope = { workspace: request.projectId, space: request.spaceId, idempotencyKey: request.idempotencyKey, operation: 'ingest', payload: request.payload };
-            if (admission.job !== null) {
-                // The retry: no NER, no epoch key; the job's fingerprint compared with this request's.
-                const fingerprint = fingerprintWithoutEnvelope(deps.custody, { ...scope, roots });
-                if (fingerprint !== admission.job.requestFingerprint) return done(problem('idempotency_key_reused'));
-                return done(accepted(request.projectId, { ...admission.job, repeated: true }));
-            }
             // A page's masking paced by the time its request has left, its enqueue's kept as long as its admission's call took; at the
             // deadline, its work not done, the refusal its waits name (calls/turns.ts, atItsEnd).
             const clock = request.clock;
@@ -203,7 +245,7 @@ export async function edgeIngest(work: EdgeWork, request: EdgeIngestRequest, sig
             const atTheEnd = () => clock!.lastWord(maskingRefused(atItsEnd(time!), '/content'));
             if (time !== undefined) signal.addEventListener('abort', atTheEnd, { once: true });
             const masked = await maskWithoutEnvelope({
-                ...scope, copies, roots, epochKeys: admission.epochKeys.map(wrapOf), currentEpoch: admission.currentEpoch, knownIdentities: knownOf(admission.knownIdentities),
+                ...scopeOf(writesOf(admission)[0]!), copies, roots, epochKeys: admission.epochKeys.map(wrapOf), currentEpoch: admission.currentEpoch, knownIdentities: knownOf(admission.knownIdentities),
                 vetoes: admission.vetoes, registryGeneration: admission.registryGeneration, profile: admission.profile,
                 ...(admission.session === undefined ? {} : { session: sessionOf(admission.session) }),
                 ...(admission.copied === undefined ? {} : { copied: admission.copied }),
@@ -224,9 +266,12 @@ export async function edgeIngest(work: EdgeWork, request: EdgeIngestRequest, sig
             // credential to get another. Its other 401, `unauthorized`, is the credential's: a kill of its subject since the admission,
             // which the enqueue reads off the subject's logout epoch, not off the credential -- a dead credential now, passed on below.
             if (enqueued.refusal.code === 'channel_refused') return done(unavailable('enqueue_unauthorized'));
-            if (enqueued.refusal.code !== 'stale_epoch') return done(passedOn(enqueued.refusal, work.declared.ingest));
-            // A rotation between the two calls: admitted and masked again once, under the epoch the Space is at now.
-            if (attempt >= 1) return done(unavailable('epoch_not_current'));
+            // Admitted again once for each of two refusals, which wrote nothing. A rotation between the two calls: masked again under the epoch the Space is at
+            // now. The same call written meanwhile under this key, its memory by the other of its ids: the admission finds it.
+            const { code } = enqueued.refusal;
+            if (code !== 'stale_epoch' && !(called && code === 'idempotency_key_reused')) return done(passedOn(enqueued.refusal, work.declared.ingest));
+            if (again.has(code)) return done(code === 'stale_epoch' ? unavailable('epoch_not_current') : reused(true));
+            again.add(code);
         }
     } catch (error) {
         if (error instanceof MaskerRefused) return done(maskingFailed(error, 'ingest'));
@@ -258,16 +303,21 @@ export async function edgeJob(work: EdgeWork, request: EdgeJobRead, signal: Abor
     }
 }
 
-/** A credential read alone, the hosted MCP's: one call, one statement at the core; 200 with nothing, the core's refusal, or its host's rate's. */
-export async function edgeCredential(work: EdgeWork, request: { readonly digest: string; readonly audience: 'edge-mcp' }, signal: AbortSignal): Promise<Worked> {
+/** Whose an MCP host's credential is, read alone: one call, one statement at the core; or the core's refusal. It takes no token of the host's rate. */
+async function edgeCaller(work: EdgeWork, credentialDigest: string, signal: AbortSignal): Promise<{ readonly caller: EdgeCaller } | { readonly answer: EdgeAnswer }> {
     try {
-        const read = await work.core.checkCredential({ credentialDigest: request.digest, audience: request.audience }, signal);
-        if (!read.ok) return { answer: passedOn(read.refusal, work.declared.job), coreCalls: 1 };
-        return { answer: hostHeld(work, read.value) ?? { status: 200 }, coreCalls: 1 };
+        const read = await work.core.checkCredential({ credentialDigest, audience: 'edge-mcp' }, signal);
+        return read.ok ? { caller: read.value } : { answer: passedOn(read.refusal, work.declared.job) };
     } catch (error) {
-        if (error instanceof CoreUnavailable) return { answer: unavailable(), coreCalls: 1 };
+        if (error instanceof CoreUnavailable) return { answer: unavailable() };
         throw error;
     }
+}
+
+/** A credential read alone, the hosted MCP's: 200 with nothing, the core's refusal, or its host's rate's. */
+export async function edgeCredential(work: EdgeWork, digest: string, signal: AbortSignal): Promise<Worked> {
+    const read = await edgeCaller(work, digest, signal);
+    return { answer: 'answer' in read ? read.answer : hostHeld(work, read.caller) ?? { status: 200 }, coreCalls: 1 };
 }
 
 /** The Spaces the credential's person may read in a project: one call, one statement at the core; an MCP host's held to its rate. */

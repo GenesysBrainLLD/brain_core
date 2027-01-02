@@ -190,11 +190,17 @@ holds no unique constraint of it.
 An index enters with the query of this repository it serves, named in its note beside the declaration, and with a suite that pins its plan.
 No gate ties an index to a query: the person reading the change does, and `emitDdl` writes the rule as a comment above the indexes. A plan
 suite (`services/core/src/repositories/oauthCodesPlan.test.ts`, `ingestJobsPlan.test.ts` and the other `*Plan.test.ts` of that folder) plans
-the very statement the repository sends, its text and parameters taken from the driver as it sends them. Five of them (`oauthCodesPlan`,
-`keptChecksPlan`, `replacementsPlan`, `spaceReadFactsPlan`, `writerRowsPlan`) analyze each table whose index they pin, which holds fewer
-rows than the 30,000 `ANALYZE` samples, so that the statistics are the whole table's and the plan is the same from run to run. They then
-plan the statement with the index dropped, in a transaction rolled back, and see the table read: their positive control. The others drop
-no index: they count the rows or the loops of the plan's scans, and `ingestJobsPlan`'s control is that the claim reads the queue at all.
+the very statement the repository sends, its text and parameters taken from the driver as it sends them. Six of them (`oauthCodesPlan`,
+`keptChecksPlan`, `notReadWholePlan`, `replacementsPlan`, `spaceReadFactsPlan`, `writerRowsPlan`) analyze each table whose index they pin,
+which holds fewer rows than the 30,000 `ANALYZE` samples, so that the statistics are the whole table's and the plan is the same from run to
+run. They then plan the statement with the index dropped, in a transaction rolled back, and see the table read: their positive control. The
+others drop no index: they count the rows or the loops of the plan's scans, and `ingestJobsPlan`'s control is that the claim reads the queue
+at all.
+
+The server reads a partial index only where the statement's condition proves the index's predicate, so the statement says the predicate too.
+That of `documents_not_read_whole_idx`, an expression of its own, is one text, which the schema exports and the statement calls
+(`recordsShort` in `core-hierarchy.ts`). It is an equality, since no statistic says how many rows such an expression keeps: the server takes
+an equality for one row in two hundred, and reads the index; a `NOT` or a `<>` it takes for nearly every row, and reads the table.
 
 ## Columns
 
@@ -306,18 +312,20 @@ A change of the schema is a change of its Drizzle modules and of what they bring
    - `to`, the mark of the emitted files (`deliveredSchema().mark` in `services/core/src/process/schema.ts`);
    - `at`, a commit whose `ddl.sql` and `grants.sql` give `from`: `schema.test.ts` reads both at it with `git show`, so it is a commit the
      history keeps;
-   - `sql`, the statements that turn the one schema into the other, empty where only a comment moved; a function's, by `functionOf` and
-     the name of its file, which `services/core/db` holds once. A step runs in the installer's session, under the database's path,
-     `pg_catalog, extensions, pg_temp`, where a `CREATE` that names no schema makes its object in `pg_catalog`: a role that is no superuser
-     is refused, and so is a superuser's table, but a superuser's function, operator, enum or domain is made there without a word, and
-     `pg_dump` does not write it. So each statement names the schema of what it makes, and calls a catalogue function qualified,
-     `pg_catalog.cardinality(...)`, as the DDL does. A step runs in one transaction with its mark, so it holds no statement a transaction
-     refuses, such as `CREATE INDEX CONCURRENTLY`.
+   - `sql`, the statements that turn the one schema into the other, empty where only a comment moved; a function's, by `functionOf` and the
+     name of its file, and an index's, by `indexOf` and its name, each of which `services/core/db` holds once. No module writes the name of
+     a store of the ingest in SQL text (`coreMemoriesInSqlText.test.ts`): what else a step says of one is a file there too. A step runs in
+     the installer's session, under the database's path, `pg_catalog, extensions, pg_temp`, where a `CREATE` that names no schema makes its
+     object in `pg_catalog`: a role that is no superuser is refused, and so is a superuser's table, but a superuser's function, operator,
+     enum or domain is made there without a word, and `pg_dump` does not write it. So each statement names the schema of what it makes, and
+     calls a catalogue function qualified, `pg_catalog.cardinality(...)`, as the DDL does. A step runs in one transaction with its mark, so
+     it holds no statement a transaction refuses, such as `CREATE INDEX CONCURRENTLY`.
 
-   Once a release holds a step, its SQL stays as it was. `functionOf` reads the tree's file: before the function is changed again, the step
-   that a release holds is given the text it had, in the place of the call. Else that step would make the new function, beside the old one
-   where its arguments are others, and fail where one is only named otherwise. And a step that changes a function's arguments drops the old
-   one first, by its signature, `DROP FUNCTION "core"."<name>"(<its types>)`: `CREATE OR REPLACE` would leave it there.
+   Once a release holds a step, its SQL stays as it was. `functionOf` and `indexOf` read the tree's files: before the function or the index
+   is changed again, the step that a release holds is given the text it had, in the place of the call. Else that step would make the new
+   function, beside the old one where its arguments are others, and fail where one is only named otherwise; or the new index, in the place
+   of the one that its release made. And a step that changes a function's arguments drops the old one first, by its signature,
+   `DROP FUNCTION "core"."<name>"(<its types>)`: `CREATE OR REPLACE` would leave it there.
 8. **Generate the index**: `./tools/codemap-generate`, so that `index/table_access.jsonl` declares the tables the DDL creates.
 9. **Run the checks** below, then the suites of the repositories the change touches.
 
@@ -335,9 +343,10 @@ A change of the schema is a change of its Drizzle modules and of what they bring
 | the index's invariants | a table declared twice, or outside the core |
 
 `schema.test.ts` needs a server and the repository's history; it brings a database at the first step's commit, and one at the last
-step's, to the tree's schema with their rows kept. The public history opens after the first steps' commits: it holds the last one's, whose
-lessons run on it, and skips those of the steps before. A DDL of those commits puts pg_textsearch in `pg_catalog`, where a server of this
-tree makes it under `allow_system_table_mods` alone, which the lessons set for the session that installs it.
+step's, to the tree's schema with their rows kept. The public history opens after the first steps' commits: it holds the last two's, the
+commits of 1.0.2 and of 1.0.3, whose lessons run on it, and skips those of the steps before. A DDL up to 1.0.2's puts pg_textsearch in
+`pg_catalog`, where a server of this tree makes it under `allow_system_table_mods` alone, which the lessons set for the session that installs
+it.
 
 ## What gate 13 compares
 
@@ -587,8 +596,21 @@ the places left take the due jobs, earliest first. A later stage masks what its 
 which refuses `masker_busy` past its places, so the worker claims no more later stages at once than the places the masker declared on its
 last answer (`gb-masker-places`, `PLACES_HEADER`), one before any answer, and keeps one place of its own for first stages, which take no
 turn of the masker. A stage still refused busy -- by the API's own maskings, a second worker, or a masker that hangs past its call -- is put
-off with its attempt not counted, after a pause that doubles from one second to an hour at most, counted apart from a quota's deferrals
-(`pauseMs`, `ingest_jobs.busy_deferrals`); its model's calls are paid again at its next try.
+off with its attempt not counted, after a pause that doubles from one second to an hour at most, counted apart from the deferrals that wait
+for the model provider (`pauseMs`, `ingest_jobs.busy_deferrals`); its model's calls are paid again at its next try.
+
+A later stage whose provider took none of its calls has paid for nothing, and is put off as by a spent quota, its attempt not counted
+(`failed` in `ingestWorker.ts`). What the provider took is the client's to say, in each call's failure (`FailureFacts` in
+`packages/model-client/src/outcomes.ts`), and the attempt's to keep: every call of it is made through its `WorkCalls` (`made`), and is taken
+from its start unless its failure says otherwise, so that one answered, one cut and one under way at the attempt's end all are. An attempt
+that had one taken before its provider went away counts, so that an outage that lets some calls through has a document pay for no more
+attempts than a job has. The pause doubles from a second to an hour on the provider's deferrals, a quota's among them, whose own pause, from
+five minutes, doubles on the same count; it is drawn in its upper half (`awayPauseMs`), for the stages that one outage or one rate put off
+together may be more than the provider takes at once, and would be refused together each time they came; and the wait that an answer says is
+waited whole where it is longer. Where the provider was away for any call alike (`away`: a rate, an overload, no connection made) the job's
+horizon alone bounds its waits. Where the stage's own text may be why -- a 500, a connection made and dropped --, the attempt counts once the
+job has had `INGEST_JOB_DOUBTFUL_DEFERRALS` (36), twelve and a half hours of them at the least. A first stage's attempt counts whatever its
+provider took, for whoever wrote waits for its end.
 
 The worker's `close()` waits for the claim pass in flight and its jobs, up to its drain, then hands every job it holds back in one
 statement. A pass still in flight past the drain can claim a job the close has just handed back, and hands it back itself after `close()`
@@ -633,7 +655,7 @@ row's version and stage.
 | --- | --- | --- |
 | 1 | `services/core/src/ingest/document/stageOne.ts` | the version's passages and their vectors, its tables' census and its forms, replacing the version before whole: the commit that makes the version readable before its brief and records |
 | 2 | `stageTwo.ts` | the brief a model writes from the passages, masked like its source, saved with its derived write |
-| 3 | `stageThree.ts` | the types its records are written under, chosen by one schema step from the catalogue and the brief, then the records, section by section, each masked and with a vector |
+| 3 | `stageThree.ts` | the types its records are written under, chosen by one schema step from the catalogue and the brief, then the records, section by section (`sectionParts.ts`), each masked and with a vector |
 
 A first stage gives every passage cut from a page the page's lists of erasure and piece keys (`fromCut`): a page's masking hands back the
 erasure keys of the names it leaves in clear for the whole page, each once and with no position. So a passage may carry the key of a name
@@ -643,8 +665,9 @@ A first stage starts again where what it read moved: on a stale epoch it has the
 current epoch, in memory alone (`ports.reseal`, the worker's `resealed`, the masker's `epoch.reseal`); on `GB002` it reads the registry's
 types again; on `57014` -- it waited on an erasure past its statement's bound -- it reads again. Past its restarts (`STAGE_RESTARTS`) it
 ends `StageKeptMoving`, which the queue tries again. A later stage started again -- the mark moved, the Space's epoch rotated, a type
-corrected -- reads its source again and generates again: no text generated before is masked again, nor written under a mark read after
-its generation.
+corrected -- reads its source again. A second stage generates again; a third asks its model again for what it had not answered under the same
+mark, its prompt the same to the character (`answering` in `stageThree.ts`). No text generated before is written under a mark read after its
+generation.
 
 A page sent alone is a version of its own, which the next page's replaces, its brief with it. Whoever sends the pages knows how many they
 are, and says of each whether others follow (`PAGES_FOLLOW_HEADER` in `packages/masker-wire`): the page's job keeps the word for its first
@@ -656,12 +679,59 @@ under the key that sent the page, as every later stage is: where that key has en
 other write it is due at the first stage's commit. A job queued for later wakes a pass of the queue alone, without the recovery and its
 sweeps, which keep their own interval (`armAt` in `ingestWorker.ts`).
 
-A third stage pays for its model's calls and its maskings before its single commit: it reads at most `MAX_RECORD_SECTIONS` (8) sections,
-their model calls made at once and their maskings one at a time, and once a section has failed the others mask nothing more, while their
-calls in flight run to their end. An attempt that fails, or runs past its job's deadline, loses what it paid, and the next pays again.
-Within one attempt, a stage whose catalogue alone moved keeps what it extracted, and generates again only the records of a type whose name
-another stage took, or of a base type a declared type took (`CatalogMoved`). A commit refused by `memories_type_fk` or `memories_type_id_fk`
-(23503) reads the catalogue again ([Types, records and versions](#types-records-and-versions)).
+A third stage pays for its model's calls and its maskings before its single commit. It reads at most `MAX_RECORD_SECTIONS` (8) sections,
+each asked for whole, in one call, for its first `PART_RECORDS` (25) records: one that states fewer is read in that call. An answer of as
+many stops there, and what it leaves is asked for in parts, at once, each shown the section whole. `sectionParts.ts` says what is asked
+for, and when:
+- **what an answer that stopped leaves** (`leftBy` in `records.ts`): each line of a table and each sentence of prose past where it stood, the
+  earlier of its last two records, since one may look ahead; and what its last record rests on, which may state more: its statement is told,
+  not to be given again. What it passed over on the way too, where records rest on a third of the text it went through (`STATED_SHARE`):
+  where less does, as in a manual most of whose sentences are no fact, one passed over is as the others are, and the model, asked for it
+  again, makes a record of it all the same. A line that its passage says more than once is left as well, for a record of it does not say
+  which was read; and the whole part, where no record rests on words of it. In as many parts as the records to come are likely to fill,
+  seven tenths of an answer each (`PART_LIKELY`), by what each line and each sentence gave so far, and in eight at the most
+  (`PARTS_OF_ONE`). Words that an answer stops on and that bring nothing new are given up, and told;
+- **a table that an answer gave nothing of**, where its lines are more than the answer still had room for, whether it stopped or not: asked for
+  a number of records, a model may leave out the table that would pass it, and go on to what follows. It is asked for on its own, once;
+- **the version's bound** (`MAX_VERSION_RECORDS`, 480): each section has its share of it, and past that what the others turn out not to want;
+- `PARTS_AT_ONCE` (24) calls in flight at the most, and `MOST_CALLS` (144) in all. Where the address takes the provider's cache, the first
+  of several parts asked at once goes `PART_LEAD_MS` (5 s) before the others, whose prompts then begin with what the provider holds. A
+  section's first call writes no cache, which one read in that call would pay for and never read;
+- **a call that was cut**, or whose connection was dropped again after as long as `PART_LONGEST_PAUSE_MS` (30 s), or whose answer no JSON
+  reads: its part again in smaller ones, of `CUT_CHARS` (3,000) characters or `CUT_ROWS` (20) lines of a table, two at the least, each for
+  half as many records, and so on down to one line or sentence;
+- **a part the provider could not take** -- a rate, an overload, a connection refused or dropped --: whole, after the wait its answer said or
+  a pause that doubles, from 1 s to 30 s, for as long as the calls' time lasts. A wait past that time leaves the part unread, for another
+  attempt would meet the same rate; but one longer than the stage has been reading ends the attempt, where the job has another, and the
+  queue waits it;
+- a part refused for good, no more.
+
+A section's answers are one reading (`gather`). A record's words are found in its passage whatever white space stands between them, and its
+evidence is the passage's own text. Two records are one where they make one statement of words that meet and either states all that the
+other does: the one that states more is kept, and whose each of its values is counts by what both said. Another statement of the same words
+is another fact. Words that the passage says more than once may stand at any of those places, and each record that states the same takes
+the next one free, so that a sentence that stands twice states two facts and no third. What every answer says of a passage's values is
+joined too (`saidTogether`), in a reading made again as well, before anything is decided (`subjectsOf`); that a value is nobody's is
+believed only where the whole of its section was read. The answers are masked together once none of the section's calls is left, so that a
+section is one derived write as if it had been read in one call: a later masking names 64 at the most. A records' write holds two thirds of
+what the masker takes at the most (`RECORDS_WRITE_UNITS`), and one the masker has no time for is sent again in halves, the writes after it
+no larger.
+
+The calls have the attempt's time but its last `AFTER_CALLS` (15%), looked at where each begins, and the maskings, which go one at a time,
+all but `AFTER_MASKINGS` (5%): an attempt writes what it read. A section none of whose text a call read is counted in the version's residue
+as `unread`, and one some of whose text none did as `saturated`; the worker's line says both, and the records tool that the records are
+short. What is no part's own failure ends the attempt, and nothing more is masked: a quota spent, a key refused, a tenant's stop, the
+masker's failure, the job's end. So does a failure where no section gave anything: the one that another attempt may get past, where a part
+met one. An attempt that fails, or runs past its job's deadline, loses what it paid, and the next pays again. Within one attempt no answer
+that came is paid for twice: a stage whose catalogue alone moved keeps what it extracted, and asks again only for the records of a type
+whose name another stage took, or of a base type a declared type took (`CatalogMoved`), of the sections that held some. A commit refused by
+`memories_type_fk` or `memories_type_id_fk` (23503) reads the catalogue again ([Types, records and versions](#types-records-and-versions)).
+
+A value of a record's key that a model read in a text is written as the text writes it. Where a pair of brackets or of quotation marks stands
+about the whole of a reference, or the mark that closes its sentence after it (`keyName.ts`: an identity's tag, or letters and a number), the
+record takes the writing without them if the project holds a unit of its type under that one and none under its own: looked for once every
+section has answered, in one statement, a probe of `memories_unit_words_idx` a key (`keysHeld` in `writtenKeys.ts`), and in none where no
+key has such marks.
 
 ### The masked registry and the codes of raise_gb
 
@@ -910,4 +980,5 @@ Each of these reads more rows than it returns, a cost the code accepts:
 | a step of a Space's purge (`spaceStep` in `deletions.ts`) | the project's other Spaces' documents, while it finds the Space's first by id | no index orders one Space's documents by id (`documents_pk` is by project and id, `documents_cluster_idx` by project and Space); it costs more as the project grows |
 | the check of `memories_type_fk` and `memories_type_id_fk` at a type's withdrawal | the project's records | no full index of `core.memories` leads with the type's id; only a withdrawal pays it |
 | `core.unit_front` (`services/core/db/unit_front.sql`) | pairs of one field's statements | a correction naming no wrong value, the later word's closings, the covered periods and the rounds of corrections compare pairs, so the cost grows with the square of one field's statements; a correction naming a wrong value reads that value's statements alone |
+| the documents read only in part for their records, or not at all since a type was refused, which the records tool says on a set's first page and on its last (`notReadWhole` in `storeReads.ts`) | those of the read's Spaces that the reader may not read, or that the read's writers, source or days leave out | `documents_not_read_whole_idx` holds them by Space and no other document, so that the read costs nothing where there is none; but it knows no reader. Each found is held to the rule, some 6 us, up to the first that it allows past `NOT_WHOLE_COUNTED` (1,000) |
 | a front of the records tool (`readUnitPage`, `frontOfUnit` in `storeReads.ts`) | the records of every Space its identities' tags find, dropping those the read rule refuses | the walk weighs each unit by the records the reader may read, so no count, bound or page size tells of a record the reader may not read; a type whose identities' records are mostly another writer's costs its pages more than they weigh |

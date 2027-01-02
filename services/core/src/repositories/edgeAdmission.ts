@@ -12,7 +12,7 @@
 import { and, eq, exists, sql, type SQL, type SQLWrapper } from 'drizzle-orm';
 import type { Executor } from '../../../../packages/db/src/index.ts';
 import type { SpaceWriteFacts } from '../../../../packages/kernel-authorization/src/index.ts';
-import type { ClearLevel, HostApproval, MaskingProfile, NamedPage, Vetoes } from '../../../../packages/masker-wire/src/index.ts';
+import { CALLERS_OWN, type ClearLevel, type EdgeCallKey, type HostApproval, type MaskingProfile, type NamedPage, type Vetoes } from '../../../../packages/masker-wire/src/index.ts';
 import type { SpaceScope } from '../ingest/ports.ts';
 import { ingestJobs } from '../schema/index.ts';
 import { liveEdgeCredential, type EdgeAudience, type EdgeCredentialProof } from './edgeCredential.ts';
@@ -22,8 +22,8 @@ import { jsonbAsStored } from './jsonbAsStored.ts';
 import { profileOfRow } from './maskingProfile.ts';
 import { failureCode } from './postgresError.ts';
 import {
-    carriedOf, carriedParts, knownWithSession, namedJob, readSession, replacedSpaceOf, sessionColumn, ticketColumn, ticketOf, type CarriedWrap, type DocumentSession, type KnownRow,
-    type NamedJob, type SessionRow, type VetoRow, type WrapRow,
+    NAMED_JOB, carriedOf, carriedParts, jobNamed, knownWithSession, namedJob, readSession, replacedSpaceOf, sessionColumn, ticketColumn, ticketOf, type CarriedWrap, type DocumentSession,
+    type KnownRow, type NamedJob, type SessionRow, type VetoRow, type WrapRow,
 } from './sealedIngestFacts.ts';
 import { comparable, factParts, factsOf, NO_PROJECT, rowsOrFailure } from './spaceWriteFacts.ts';
 import { gateCandidates, gateOf, type GateCandidate } from './spaceCandidates.ts';
@@ -59,6 +59,8 @@ export type EdgeAdmissionFacts =
         readonly logoutOrder: number;
         /** The project's erasure mark as this statement read it, before the masking: its ticket's `em`, which the page's held job names (sealedIngestFacts.ts, erasureMarkOf). */
         readonly erasureMark: number | null;
+        /** The digest the operation is written under, its ticket's `idk`: its client's key's, or its call's own, made its caller's in this statement. */
+        readonly operationKey: string;
         /** The receipt's ticket this statement took, its ticket's `rt`; null where a job has the key, or the prior ticket of this subject is kept. */
         readonly receiptTicket: number | null;
         /** The session of the subject's document the admission's page names, where the core holds it (sealedIngestFacts.ts, sessionColumn). */
@@ -69,6 +71,9 @@ export type EdgeAdmissionFacts =
         readonly copied: CopiedColumn | null;
         readonly copyLevels: CopyLevels;
     };
+
+/** The admission that a request was given before, where the edge admits it again: whose, and the digest its operation is written under, its ticket's. */
+export type PriorAdmission = { readonly subject: string; readonly keyDigest: string };
 
 /** Whether a bound credential holds the digest: a session's row of the bound profile, or a key's. */
 export const boundUnder = (proof: EdgeCredentialProof) => sql<boolean>`(EXISTS (SELECT 1 FROM core.authentication_sessions bound_session
@@ -149,20 +154,48 @@ const strictestHostApp = (subject: SQLWrapper, clientId: SQLWrapper) => sql<read
         WHERE a.kind = 'mcp_client' AND a.mcp_client_id = ${clientId} AND a.deleted_at IS NULL AND a.requests_per_minute IS NOT NULL
         ORDER BY a.requests_per_minute, a.app_id LIMIT 1)`;
 
+/** The caller a statement's credential names, whose own it makes what was drawn of a call: its subject and its host's client id. */
+type CallerColumns = { readonly subject: SQLWrapper; readonly clientId: SQLWrapper };
+
+/** The caller's own of what was drawn of a call for none, in lowercase hex, as callersOwn writes the text it is the SHA-256 of (packages/masker-wire). */
+const ownOf = (caller: CallerColumns, what: keyof typeof CALLERS_OWN, drawn: SQLWrapper) => sql<string>`pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(
+        ${CALLERS_OWN[what]}::pg_catalog.text || E'\\n' || ${drawn} || E'\\n' || ${caller.clientId} || E'\\n' || ${caller.subject}, 'UTF8')), 'hex')`;
+
+/**
+ * The job of a call of the hosted MCP's, as namedJob reads a key's: of the keys that the same call may have been written under, each made its caller's, the
+ * first that names a job whose memory is the call's there. Another write's, of the same arguments and longer before, has the key of the time before and
+ * another memory: it is none of this one's. A memory's id by its digits after the first, which its form takes a bit of. A subquery of one row at the most for
+ * each key, which the planner runs as one probe of ingest_jobs_operation_uq by all its columns; a plain join to the list may read every job the caller has.
+ */
+function calledJob(db: Executor, caller: CallerColumns, keys: readonly EdgeCallKey[]) {
+    const asked = JSON.stringify(keys.map(({ keyDigest, memories }, at) => ({ at, key_digest: keyDigest, memories })));
+    const probed = db.select(NAMED_JOB).from(ingestJobs).where(and(
+        eq(ingestJobs.actorKind, 'subject'), sql`${ingestJobs.actorId} = ${caller.subject}`, sql`${ingestJobs.idempotencyKeyDigest} = ${ownOf(caller, 'key', sql`c.key_digest`)}`,
+        sql`pg_catalog.substr(${ingestJobs.memoryId}, 2) IN (SELECT pg_catalog.substr(${ownOf(caller, 'memory', sql`d.memory`)}, 2, 31) FROM pg_catalog.unnest(c.memories) AS d(memory))`,
+    )).limit(1).as('probed_job');
+    const { jobId, requestFingerprint, state, documentId, documentVersion, replacesDocument, replacesBecause } = probed;
+    return jobNamed(db.select({ jobId, requestFingerprint, state, documentId, documentVersion, replacesDocument, replacesBecause })
+        .from(sql`pg_catalog.jsonb_to_recordset(${asked}::pg_catalog.jsonb) AS c(at pg_catalog.int4, key_digest pg_catalog.text, memories pg_catalog.text[])`)
+        .innerJoinLateral(probed, sql`true`).orderBy(sql`c.at`).limit(1).as('named_job'));
+}
+
 /** The edge's admission of an ingest in one statement: the live credential `proof` names, its subject's write facts in `scope`'s Space, what
- * a masking carries, the job of (its subject, the key's digest); none live, only whether a bound one holds the digest. The logout clock on
+ * a masking carries, the job of (its subject, the key's digest), or, of a call of the hosted MCP's, of any of the keys it may have been written under, made
+ * its caller's here (calledJob); none live, only whether a bound one holds the digest. The logout clock on
  * the credential's snapshot, the ticket's order (logoutEpoch.ts); the subject's epoch row written at 0 where
  * the snapshot holds none, waiting on no kill that updates one, so that the enqueue's FOR SHARE behind the subject's lock always finds the
  * row a kill updates. The credential a CTE the insert and the FROM read, run once: a subquery in each is parsed, planned and run twice. */
 export async function readEdgeAdmission(
-    db: Executor, scope: SpaceScope, proof: EdgeCredentialProof, idempotencyKeyDigest: string, priorSubject: string | null = null, page: NamedPage | null = null,
+    db: Executor, scope: SpaceScope, proof: EdgeCredentialProof, operation: string | readonly EdgeCallKey[], prior: PriorAdmission | null = null, page: NamedPage | null = null,
     replaces: string | null = null, copies: readonly string[] = [],
 ): Promise<EdgeAdmissionFacts> {
     const credential = db.$with('edge_credential').as(liveEdgeCredential(db, proof));
     const epochRow = epochRowWritten(db, credential);
     const clusterId = comparable(scope.clusterId);
     const { live, grant, spaceState, spaceEpoch, membership } = factParts(db, comparable(scope.projectId), clusterId, credential.subject, false);
-    const operationJob = namedJob(db, 'subject', credential.subject, idempotencyKeyDigest);
+    const operationJob = typeof operation === 'string' ? namedJob(db, 'subject', credential.subject, operation) : calledJob(db, credential, operation);
+    // A call's own key, its caller's: what its ticket names, and its job is written under. A client's key is named before the statement.
+    const ownKey = typeof operation === 'string' ? null : ownOf(credential, 'key', sql`${operation[0]!.keyDigest}::pg_catalog.text`);
     const { job } = operationJob;
     const parts = carriedParts(live.projectId, clusterId, spaceEpoch, job, replaces !== null, profileOfRow(live.maskingVersion, live.maskingOff));
     const [row] = await rowsOrFailure(db.with(credential, epochRow).select({
@@ -190,8 +223,11 @@ export async function readEdgeAdmission(
         registryGeneration: parts.registryGeneration,
         maskingProfile: parts.maskingProfile,
         erasureMark: parts.erasureMark,
-        // A ticket for a live credential whose key names no job, but where the edge admits again its first admission's request, of this subject.
-        receiptTicket: ticketColumn(sql`${credential.sessionId} IS NOT NULL AND NOT EXISTS (${job}) AND ${priorSubject}::pg_catalog.text IS DISTINCT FROM ${credential.subject}`),
+        // A ticket for a live credential whose key names no job, but where the edge admits again its first admission's request, of this subject; and of a
+        // call, of its own key, which a client's is held to before the statement (edgeRoutes.ts).
+        receiptTicket: ticketColumn(sql`${credential.sessionId} IS NOT NULL AND NOT EXISTS (${job}) AND ${ownKey === null ? sql`${prior?.subject ?? null}::pg_catalog.text IS DISTINCT FROM ${credential.subject}`
+            : sql`(${prior?.subject ?? null}::pg_catalog.text IS DISTINCT FROM ${credential.subject} OR ${prior?.keyDigest ?? null}::pg_catalog.text IS DISTINCT FROM ${ownKey})`}`),
+        ...(ownKey === null ? {} : { operationKey: ownKey }),
         documentSession: sessionColumn(db, page, { projectId: live.projectId, clusterId, owner: { kind: 'subject', id: credential.subject } }, job),
         ...(proof.audience === 'edge-mcp' ? { hostApp: hostAppIn(live.projectId, credential.clientId) } : {}),
         ...(replaces === null ? {} : { candidates: gateCandidates(db, { subject: credential.subject }, live.projectId, replacedSpaceOf(db, live.projectId, replaces)) }),
@@ -217,7 +253,8 @@ export async function readEdgeAdmission(
     const copied = (row as { copied?: CopiedColumn | null }).copied ?? null;
     const copyLevels: CopyLevels = proof.audience === 'edge-mcp'
         ? { key: null, ...hostAppsOf((row as { hostClear?: Parameters<typeof hostAppsOf>[0] }).hostClear ?? null).clear } : { key: null, app: null, host: null };
-    const carried = { ...read, known: knownWithSession(proposed, read.known), receiptTicket: ticketOf(row.receiptTicket), documentSession, candidates, copied, copyLevels };
+    const operationKey = typeof operation === 'string' ? operation : (row as { operationKey: string }).operationKey;
+    const carried = { ...read, known: knownWithSession(proposed, read.known), operationKey, receiptTicket: ticketOf(row.receiptTicket), documentSession, candidates, copied, copyLevels };
     const app = hostAppOf((row as HostAppRow).hostApp ?? null);
     const order = clockValue(row.logoutOrder);
     if (row.status === null || row.state === null || row.incarnationId === null) return { credential: admitted, facts: NO_PROJECT, incarnationId: null, ...carried, hostApp: app, logoutOrder: order };

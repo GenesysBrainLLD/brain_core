@@ -18,6 +18,7 @@ import { BRIEF_CALLER } from '../ingest/document/brief.ts';
 import { MAX_RECORDS, RECORDS_CALLER, recordVectorText } from '../ingest/document/records.ts';
 import { SCHEMA_CALLER } from '../ingest/document/schemaStep.ts';
 import { runStageThree } from '../ingest/document/stageThree.ts';
+import { passagesAsked } from '../ingest/document/testing/doubles.ts';
 import { EMBEDDING_DIMENSIONS } from '../schema/columns.ts';
 import { recordTypes } from '../schema/index.ts';
 import { StageTransaction, type StageJob } from './documentStages.ts';
@@ -140,7 +141,7 @@ test('the records\' extraction off for the project: the third stage asks no mode
         masked.brief = doubles.masker.namespaces.length;
         await s.sql`UPDATE core.projects SET record_extraction = false WHERE project_id = ${w.projectId}`;
     });
-    assert.deepEqual(outcome, { kind: 'committed', written: 0 });
+    assert.deepEqual(outcome, { kind: 'committed', written: 0, unread: UNREAD });
     assert.deepEqual([doubles.model.callsOf(SCHEMA_CALLER), doubles.model.callsOf(RECORDS_CALLER)], [0, 0], 'no schema step, no records asked');
     assert.deepEqual([asked, doubles.masker.namespaces.length], [[], masked.brief], 'no vector asked, nothing masked');
     assert.deepEqual(await recordsOf(written), [], 'no record');
@@ -150,6 +151,9 @@ test('the records\' extraction off for the project: the third stage asks no mode
     assert.deepEqual(row!.records_residue, { sections: 1, unread: 1, saturated: 0, beyondBound: 0, refused: 0, tooLong: 0, dropped: 0, typesAtBound: 0, typesRefused: {} },
         'its one section unread, no type refused: no schema step');
 });
+
+/** What a third stage tells of a version of one section none of whose text it read, no call having failed. */
+const UNREAD = { sections: 1, unread: 1, inPart: 0, failure: null };
 
 /** A name a profile left in clear, which the page shows so and derived.mask keeps, and the keys it hands back for a text that keeps it. */
 const KEPT = 'TEST Velmira Norquell';
@@ -223,7 +227,7 @@ test('a proposed type whose description keeps her name in clear, which derived.m
         const written = await receive(s, w, { content: `${KEPT} TEST signed the note.` });
         const doubles = proposingNote(laterDoubles([]), keyed);
         const three = await throughStages(s, w, written, 3, doubles);
-        assert.deepEqual(await runStageThree({ ...laterPorts(w, s.db, doubles) }, three), { kind: 'committed', written: 0 });
+        assert.deepEqual(await runStageThree({ ...laterPorts(w, s.db, doubles) }, three), { kind: 'committed', written: 0, ...(keyed ? { unread: UNREAD } : {}) });
         const rows = await s.sql<Array<{ description: string }>>`SELECT description FROM core.record_types WHERE project_id = ${w.projectId} AND type_name = 'test_neutral_note'`;
         created.push(rows.length);
         if (!keyed) assert.ok(rows[0]?.description.includes(KEPT), 'the control: unkeyed, the type is created, the name in clear with it');
@@ -278,7 +282,7 @@ test('a schema step that refuses its only proposal leaves the version\'s section
         return { outcome, residue: document!.residue, created: types.length, asked: rows.callsOf(RECORDS_CALLER) };
     };
     const read = { sections: 1, unread: 0, saturated: 0, beyondBound: 0, refused: 0, tooLong: 0, dropped: 0, typesAtBound: 0, typesRefused: {} };
-    assert.deepEqual(await run(WIDE_ROW), { outcome: { kind: 'committed', written: 0 }, residue: { ...read, unread: 1, typesRefused: { too_long: 1 } }, created: 0, asked: 0 });
+    assert.deepEqual(await run(WIDE_ROW), { outcome: { kind: 'committed', written: 0, unread: UNREAD }, residue: { ...read, unread: 1, typesRefused: { too_long: 1 } }, created: 0, asked: 0 });
     assert.deepEqual(await run(NARROW_ROW), { outcome: { kind: 'committed', written: 1 }, residue: read, created: 1, asked: 1 }, 'the control: a proposal kept reads the section');
 });
 
@@ -406,7 +410,8 @@ test('a correction between the third stage\'s read of the registry\'s types and 
     const vectors = embedder();
     const outcome = await runStageThree(laterPorts(w, db, { ...doubles, embed: vectors }), three);
     assert.equal(outcome.kind, 'committed');
-    assert.equal(base.model.callsOf(RECORDS_CALLER), 2, 'its records generated again: the stage read again');
+    assert.deepEqual([base.model.callsOf(SCHEMA_CALLER), base.model.callsOf(RECORDS_CALLER)], [1, 1], 'the stage read again, and what the model had answered was asked of it once');
+    assert.equal(vectors.asked.length, 2, 'the control: its records shaped and embedded twice');
     const [record] = await recordsOf(written);
     assert.ok(record !== undefined && record.statement.includes(AS_A_FIRM) && !record.statement.includes(HER), `the record stores her retyped: ${record?.statement}`);
     const last = vectors.asked.at(-1)!;
@@ -755,6 +760,18 @@ function recording(base: LaterDoubles, types: readonly string[], records: readon
     } } } };
 }
 
+/** The model double with the schema step's types chosen and, of each call, those of `records` whose words it asks for, each on the passage that holds them. */
+function recordingAsked(base: LaterDoubles, types: readonly string[], records: ReadonlyArray<{ readonly evidence: string }>): LaterDoubles {
+    const inner = base.model.model;
+    return { ...base, model: { ...base.model, model: { async completeJson(call: Parameters<typeof inner.completeJson>[0]) {
+        const answer = await inner.completeJson(call);
+        if (call.caller.startsWith(SCHEMA_CALLER)) return { use: types, create: [] };
+        if (!call.caller.startsWith(RECORDS_CALLER)) return answer;
+        const asked = passagesAsked(call.prompt).flatMap(({ ordinal, text }) => records.filter(({ evidence }) => text.includes(evidence)).map((record) => ({ ...record, passage: ordinal })));
+        return { records: asked.slice(0, Number(/at most (\d+):/u.exec(call.prompt)![1])), passages: [] };
+    } } } };
+}
+
 /**
  * What a text says happened and what began, in a language and a script of their own -- Japanese and Thai write no space between words --,
  * and its words for each of PLACED_TIMES.
@@ -782,9 +799,9 @@ test('a third stage stores an occurrence placed in one time, relative or not, cl
     const event = { name: null, date: null, end_date: null, location: null, participants: null, outcome: null };
     const role = { holder: 'TEST the harbour master', role: null, organization: null, start_date: null, end_date: null };
     const answered = (type: string, fields: object, from: string | null, to: string | null, label: string | null, statement: string) => ({
-        type, fields, participants: [], statement, evidence: '', passage: 1, event: { from, to, label }, attribution: [],
+        type, fields, participants: [], statement, evidence: statement, passage: 1, event: { from, to, label }, attribution: [],
     });
-    // Each record's statement its place in the answer, so that the rows read in its order.
+    // Each record's statement its place in the text, a line of it, so that the rows read in its order.
     const answer = [...PLACED.flatMap(([text, words], l) => PLACED_TIMES.flatMap(([time], k) => [
         answered('event', { ...event, name: `TEST the inspection ${l}${k}`, date: time }, time, null, words[k], `TEST ${l}${k}a ${text}`),
         answered('person_role', { ...role, role: `TEST chair ${l}${k}`, start_date: time }, time, time, words[k], `TEST ${l}${k}b ${text}`),
@@ -794,10 +811,10 @@ test('a third stage stores an occurrence placed in one time, relative or not, cl
     answered('event', { ...event, name: 'TEST two bounds', date: '-1 month' }, '-1 month', '-1 week', null, 'TEST 9c Two bounds.'),
     answered('person_role', { ...role, role: 'TEST two bounds', start_date: '-1 month', end_date: '-1 week' }, null, null, null, 'TEST 9d Two bounds.'),
     answered('person_role', { ...role, role: 'TEST a stated end', end_date: '-1 week' }, null, null, null, 'TEST 9e A stated end.')];
-    const content = `TEST ${PLACED.map(([text]) => text).join(' ')}`;
+    const content = answer.map(({ statement }) => statement).join('\n');
     const stored: Record<string, unknown[]> = {};
-    for (const [name, doubles] of [['issued', recording(issuing(laterDoubles([]), '2026-12-10'), ['event', 'person_role'], answer)],
-        ['not attested', recording(laterDoubles([]), ['event', 'person_role'], answer)]] as const) {
+    for (const [name, doubles] of [['issued', recordingAsked(issuing(laterDoubles([]), '2026-12-10'), ['event', 'person_role'], answer)],
+        ['not attested', recordingAsked(laterDoubles([]), ['event', 'person_role'], answer)]] as const) {
         const written = await receive(s, w, { content });
         const { outcome } = await stageThree(w, written, doubles);
         assert.deepEqual(outcome, { kind: 'committed', written: answer.length }, name);
@@ -1049,7 +1066,7 @@ test('a section whose answer reached its bound stays saturated where a type refu
             },
         },
     }, three);
-    assert.deepEqual(outcome, { kind: 'committed', written: MAX_RECORDS - 1, recordsDropped: 1 }, 'its note refused, counted once');
+    assert.deepEqual(outcome, { kind: 'committed', written: MAX_RECORDS - 1, recordsDropped: 1, unread: { ...UNREAD, unread: 0, inPart: 1 } }, 'its note refused, counted once');
     const [{ residue }] = await s.sql<Array<{ residue: { saturated: number; refused: number; typesRefused: Record<string, number> } }>>`SELECT records_residue AS residue
         FROM core.documents WHERE project_id = ${w.projectId} AND document_id = ${written.documentId}`;
     assert.deepEqual([residue.saturated, residue.refused, residue.typesRefused], [1, 1, { bound: 1 }], 'its section saturated, its note refused past the bound');
@@ -1114,7 +1131,7 @@ const LONG_PAGE = Array.from({ length: 19 }, (_, i) => `TEST Paragraph ${String(
 
 // A stage of two sections, held at its records' calls while another stage creates the visit it creates, agreeing: it reads again for the
 // visit alone, of the one section holding one, its events kept as first read. @lesson -- red with every section kept asked again with all
-// its types (stageThree.ts, `sections`): four records' calls, its events of the later ones.
+// its types (stageThree.ts, `asked`): four records' calls, its events of the later ones.
 test('a third stage reading again for a name another stage took asks only the sections holding a record of it, for it alone, the records of every other type kept as read', WAITS, async () => {
     const w = await stageWorld(s);
     const doubles = laterDoubles([]);
@@ -1313,7 +1330,7 @@ test('a third stage whose catalog moved and whose project turned its records off
         await othersType(w, 'site_visit');
         await s.sql`UPDATE core.projects SET record_extraction = false WHERE project_id = ${w.projectId}`;
     });
-    assert.deepEqual(await runStageThree({ ...laterPorts(w, s.db, doubles), model: model.model }, three), { kind: 'committed', written: 0 }, 'committed, no record');
+    assert.deepEqual(await runStageThree({ ...laterPorts(w, s.db, doubles), model: model.model }, three), { kind: 'committed', written: 0, unread: UNREAD }, 'committed, no record');
     assert.deepEqual([model.asked.schema, model.calls.length], [1, 1], 'nothing asked again');
     assert.deepEqual(await statementsOf(written.documentId), [], 'no record stored');
 });

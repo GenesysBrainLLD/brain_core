@@ -104,7 +104,7 @@ test('@lesson the hosted MCP\'s ingest carries the zone its host gives through t
 
 // @lesson -- red with a host's digest the plain SHA-256 of its client's id, or with its project left out of its key (services/core/src/http/
 // admissionTicket.ts, hostDigestOf): a reader who holds a list of clients matches one to a row, and one client reads as one host everywhere.
-test('@lesson a host\'s digest is keyed by its project at its admission: the HMAC-SHA256 of its client\'s id under its project\'s key, derived from the tickets\' key, whole on its job and its version, by six digits on its rows; one client two digests in two projects, neither its plain SHA-256 nor what another key derives; two calls, one statement each', WAITS, async (t) => {
+test('@lesson a host\'s digest is keyed by its project at its admission: the HMAC-SHA256 of its client\'s id under its project\'s key, derived from the tickets\' key, whole on its job and its version, by six digits on its rows; one client two digests in two projects, neither its plain SHA-256 nor what another key derives; each of the write\'s calls one statement', WAITS, async (t) => {
     const world = await edgeWorld(t, { double: DOUBLE });
     await searchWorld(world.h.scratch).member(OTHER_PROJECT, SPACE, SUBJECT);
     const { bearer } = await world.mcpToken(SUBJECT, { clientId: HOST_A });
@@ -114,7 +114,7 @@ test('@lesson a host\'s digest is keyed by its project at its admission: the HMA
         world.h.log.clear();
         const reply = await called(world, bearer, 'genesysbrain_ingest', { projectId, spaceId: SPACE, content: `${question} MARKKEYED twice.` });
         assert.equal(resultOf(reply).status, 'Accepted', reply.text);
-        assert.deepEqual([world.calls.map((call) => call.path), world.statements().length], [['/v1/edge/admission', '/v1/ingest'], 2], 'the digest in memory');
+        assert.deepEqual([world.calls.at(-1)?.path, world.statements().length], ['/v1/ingest', world.calls.length], 'the digest in memory');
     }
     type Kept = Array<{ project_id: string; host: string }>;
     const byProject = (rows: Kept) => new Map(rows.map((row) => [row.project_id, row.host]));

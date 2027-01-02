@@ -197,7 +197,7 @@ Every request the hosted server answers with anything of the installation's is a
 | --- | --- |
 | `server/discover`; `initialize`, `notifications/initialized` and `ping`; the list of tools; any other notification | 1, `/v1/edge/credential` |
 | A call of `genesysbrain_get_job` or `genesysbrain_spaces` | 1, its read |
-| A call of `genesysbrain_ingest` or `genesysbrain_search` that passes the edge's checks | 2, its admission, then the enqueue or the search; an ingest whose Space's epoch turned between them, both again |
+| A call of `genesysbrain_ingest` or `genesysbrain_search` that passes the edge's checks | 2, its admission, then the enqueue or the search; an ingest whose Space's epoch turned between them, or whose key was written under meanwhile, both again, once for each; the same call of the ingest made again, its admission alone ([the same call](#the-same-call-at-the-hosted-mcp)) |
 | A `GET` or a `DELETE`, 405; a refusal of the protocol; a tool's arguments off its schema or refused by the edge's reader; a write that copies a 65th tag | none |
 
 So an older host connects in three calls, its opening, its notification and its list, where one of `2026-07-28` makes two or one, and a
@@ -375,10 +375,10 @@ after the admission reads the ticket and no credential, checked before a byte of
 `ticket_expired`, `ticket_scope`).
 
 An ingest at the edge (`services/masker/src/edge/work.ts`) is the admission, the limits, then either the request's fingerprint compared with
-the job its key holds, or the masking and the enqueue. An admission's body is bounded by the largest the masker sends, 64 copied tags and
-the first admission's ticket in it (`LARGEST_EDGE_ADMISSION`, `services/core/src/http/edgeRoutes.ts`). The masking is `maskWithoutEnvelope`
-(`services/masker/src/calls/ingestMask.ts`), the function `ingest.mask` runs for the sealed route, under the same bounds. The enqueue reads
-the ticket:
+the job its key holds, or the masking and the enqueue. An admission's body is bounded by the largest the masker sends, 64 copied tags, the
+first admission's ticket and the 32 keys of a hosted MCP's call in it (`LARGEST_EDGE_ADMISSION`, `services/core/src/http/edgeRoutes.ts`).
+The masking is `maskWithoutEnvelope` (`services/masker/src/calls/ingestMask.ts`), the function `ingest.mask` runs for the sealed route,
+under the same bounds. The enqueue reads the ticket:
 - Its 401 `channel_refused` belongs to the channel: the peer, or a ticket absent, forged, expired or another request's. The edge answers
   503 `unavailable`, never `invalid_token`, which would tell a client holding a live credential to get another; its line names
   `enqueue_unauthorized`.
@@ -386,9 +386,52 @@ the ticket:
   passes it on as 401 with `Bearer error="invalid_token"`.
 - Its `stale_epoch` means the Space's epoch turned between the two calls: the edge admits and masks once more, and a second is 503
   `unavailable`, its line naming `epoch_not_current`.
+- Its `idempotency_key_reused` is passed on to a REST client, whose key it is. A hosted MCP's host has none to change: the same call was
+  written meanwhile under the key drawn of it, and the edge admits it once more, where its job is found. A second, or an admission that
+  gives a job whose fingerprint is not the call's, is 503 `unavailable`, its line naming `idempotency_key_reused`: nothing was written by
+  that call, and the key is another later.
 - An enqueue sent that has no answer, or one of 5xx, does not say whether the write was made: the edge's refusal is marked so
-  (`EdgeAnswer`, `unconfirmed`), the one its deadline answers among them. A REST client asks again under its key; the hosted MCP, which
-  minted the key and keeps it nowhere, tells its host to look for the write first (`services/masker/src/edge/mcp/server.ts`).
+  (`EdgeAnswer`, `unconfirmed`), the one its deadline answers among them. A REST client asks again under its key; the hosted MCP tells its
+  host, which holds none, to make the same call again, and how long that is the same write (`services/masker/src/edge/mcp/server.ts`).
+
+### The same call at the hosted MCP
+
+An MCP host gives its ingest no key and no memory id, and calls again after an answer it lost. The masker draws both of the call
+(`services/masker/src/edge/mcp/sameCall.ts`): its project and its Space, and its payload as the edge's reader made it, each default in its
+place. Every replica draws the same, so nothing is kept between two calls. The ids are drawn of the call's MAC under a key of `K_cont`'s
+ring (`callMacs`, `services/masker/src/custody/custody.ts`), so nobody tries a text against them without the masker's secrets.
+
+Who makes the call is part of it too, the subject and the host, never the credential, which is renewed; and only the core knows it, which
+reads the credential as it admits the call. So what the masker drew is made the caller's own after, by a digest over it, the host's client
+id and the subject (`callersOwn`, `packages/masker-wire/src/edge.ts`): the key's by the core, in the admission's statement, whose ticket
+names it and whose job keeps it; the memory id's by the masker, from the caller that the admission's answer names. No two callers share
+either, and the core takes no word of the masker's for whose a call is.
+
+Time is cut in steps of `MCP_KEEPS_SECONDS`, 300 s (`packages/surface/src/mcp.ts`). The key is drawn of the steps two by two, the memory id
+of them two by two the other way, one step on: so two calls less than a step apart share one of the two at the least, wherever in the clock
+the first falls, and two calls two steps apart share neither.
+
+| The second call, by the first's step | They share | The first answered | The first still under way |
+| --- | --- | --- | --- |
+| the same step | both | its job, found at the admission | the core answers the second's enqueue with the first's job |
+| the next, the memory id turned | the key | its job, its fingerprint compared under either memory id | the core refuses the second's enqueue, `idempotency_key_reused`; the edge admits it again and finds the job |
+| the next, the key turned | the memory id | its job, found under the key before, which such a step's admission names too | two writes of one memory, each its job |
+| any later | nothing | another write | |
+
+One admission looks under every key that the same call may have been written under (`sameCall`, `EdgeCallKey`): its step's, with the two
+memory ids that share it, and, where the key turned at its step, the key before, with the one memory id of that step; and so for each key
+the masker's ring still accepts, as many as sixteen, the nearest the current one in its list, so that a ring turned between the two calls
+changes nothing. The statement probes the jobs' operation index once for each (`calledJob`,
+`services/core/src/repositories/edgeAdmission.ts`), and answers with the first whose job has one of its memory ids, taking no receipt's
+ticket then. A job of the key before with another memory is an older write of the same arguments, and none of this call's. The masker holds
+the job to the request by its fingerprint, as any retry's. So a write is two calls to the core wherever in the clock it falls and whatever
+the ring holds, and the same call made again one. The key itself goes to the core by its digest alone, and the memory id as any client's;
+what was drawn of them is kept by nobody.
+
+For some minutes of an upgrade a masker stands beside a core of the release before, whose admission knows one key alone and refuses a body
+with another member whole. The masker then asks whose the credential is, `/v1/edge/credential`, and is admitted by each key in turn, its own
+last, by the digest that the core of this release stores it under (`storedKey`): the same call is one write whichever core took the first.
+Nothing tells it of such a core but that refusal, and nothing is asked twice of a core that knows a call by its keys.
 
 ### The ticket key
 
@@ -748,7 +791,8 @@ The masker's keys (`services/masker/src/custody/`):
   client signed, the envelope's first), its consent, the reply key's thumbprint, the epoch, the masked question's digest, a results
   namespace of its own and the question's dictionary, padded to its families' caps. Its phase is `rehydrate` or `compute`, alive 21 s,
   or `answer`, alive `ANSWER_REQUEST_MS` and a second. `K_cont` also seals what the masker keeps for one request and reads again itself
-  (`requestSealed.ts`), its associated data the profile, the key's kid and the request's envelope id.
+  (`requestSealed.ts`), its associated data the profile, the key's kid and the request's envelope id. And a key made of it is the MAC's of a
+  hosted MCP's call ([the same call](#the-same-call-at-the-hosted-mcp)).
 
 The masker keeps nothing in a database. In its memory alone: the opened keys, for 5 minutes, each served only for the very bytes of the
 wrap it opened from (`services/masker/src/custody/cache.ts`); the sessions; an operation's book; and the release's ledger
@@ -983,8 +1027,9 @@ its field's name for want of room (`no_longer_holds_more`) with its row, since t
   at the day set each value in front beside every other, which a unit of hundreds of amounts pays by their square. What challenges a record
   is read off those standings alone, asked of the statements that may challenge one (`contested`): a plain claim does not.
 - **How many there are is nobody's words**: a list's `total`, a unit's `count` and `said_by_total` tie an answer to no document, and
-  neither does a document named beside a count alone: where an identity stands (`places`), or a table no record holds the lines of
-  (`table_lines_no_record_holds`). Nor does what a page of records says of its rows' keys (`key_note`, `keyNoteOf`), read off the rows it
+  neither does a document named beside a count alone: where an identity stands (`places`), a table no record holds the lines of
+  (`table_lines_no_record_holds`), or a text not read whole for its records (`documents_not_read_whole`, `notReadWhole` in `storeReads.ts`):
+  none of its words is shown. Nor does what a page of records says of its rows' keys (`key_note`, `keyNoteOf`), read off the rows it
   shows. A computation is made of its lines, and tells the document of each it read for its result (`onMadeOf` in
   `answer/contract.ts`): of each it took, with a value or none, of one that repeats a unit, with the line taken in its place, of one of a
   later day, and of each value of a unit stated twice; those of an earlier result it computes on were told with that one's reply. A line
@@ -1055,7 +1100,10 @@ alone imports the composition (`masker-composition-is-its-entry`). It uses Node'
 - It calls OpenAI's address with a key, or a gateway compatible with OpenAI's API. With `GENESYSBRAIN_MODEL_GATEWAY_HEADERS` on, a
   gateway receives the call's project, purpose, idempotency key and attempt's budget in headers; OpenAI receives none.
 - A call that does not answer comes to one of five outcomes, each a class of its own (`packages/model-client/src/outcomes.ts`): retry,
-  deferred, refused, configuration, stop. An answer is read up to `ANSWER_LIMIT_BYTES` (64 MiB).
+  deferred, refused, configuration, stop. An answer is read up to `ANSWER_LIMIT_BYTES` (64 MiB). Its failure says besides whether the
+  provider took a request of it, in any of its attempts, and may have it paid for (`taken`); and, where another try may get past the last,
+  whether the provider was away for any call alike (`away`). The ingest's queue waits by the two ([The queue and the
+  worker](data.md#the-queue-and-the-worker)).
 - A question whose vector does not come is refused by what its call came to (`noVector`, `services/core/src/http/answers.ts`), whichever
   route asked: a configuration or a stop is 503 `model_provider_refused`; every other outcome 503 `unavailable`, a refusal's with the detail
   `QUESTION_REFUSED` (`packages/surface/src/problems.ts`). A configuration or a stop that an answer's agent meets in a search of its own
@@ -1069,11 +1117,20 @@ alone imports the composition (`masker-composition-is-its-entry`). It uses Node'
   (`transport.ts`).
 
 The client calls through Node's global `fetch`, with no dispatcher of its own (`packages/model-client/src/client.ts`). Node's transport
-ends a call whose answer has not begun within 300 s (undici's default `headersTimeout`), whatever the call's budget, and the client's
-next attempt sends it again, the first answer paid and lost. So each of the core's stages is budgeted below it: the brief 120 s, the
-schema step 180 s, the records 240 s (`BRIEF_TIMEOUT_MS`, `SCHEMA_TIMEOUT_MS`, `RECORDS_TIMEOUT_MS` in
-`services/core/src/ingest/document/`). A call that names no budget takes `GENESYSBRAIN_MODEL_TIMEOUT_MS`, 60 s unless set; a call's
-budget is bounded only by Node's longest timer.
+ends a call whose answer has not begun within 300 s (undici's default `headersTimeout`), whatever the call's budget, and the client reads
+that end as its budget's (`ModelCallTimedOut`). A call that names no budget takes `GENESYSBRAIN_MODEL_TIMEOUT_MS`, 60 s unless set; a
+call's budget is bounded only by Node's longest timer. No answer is streamed: it begins once the model has written the whole of it, so a
+call is as long as its answer, and a connection dropped before it begins does not say how far the model had come. The client reads one
+dropped within `UNDER_WAY_MS` (1 s) of its request as a call the provider did not take, and one dropped later as a call it did.
+
+A call that was cut -- its budget spent, the transport's 300 s, a 408 or a 504 (`wasCut` in `outcomes.ts`) -- is sent again as the client's
+next attempt, the first answer paid and lost, except where its caller goes on past its failure (`callerGoesOn` in `json.ts`): the same call
+would be cut again, and the caller asks for a shorter answer. The budget such a caller gives is the whole call's, its attempts and the waits
+between them, where any other call's is each attempt's. The worker gives a brief's and a schema step's call what is left of its job's 10
+minutes where that is longer than their own budgets, 120 s and 180 s (`BRIEF_TIMEOUT_MS`, `SCHEMA_TIMEOUT_MS` in
+`services/core/src/ingest/document/`): their answers are short. A document's records are the long answers. They are asked for 25 a call at
+the most (`PART_RECORDS`), which at 90 tokens a second come in one to two minutes, so that at half that speed each still comes within the
+300 s ([The stages](data.md#the-stages)).
 
 The client keys the provider's prompt cache with an HMAC of the project's id and incarnation, under 32 random bytes each process draws
 at its first key (`cacheKeyOf`). The key is opaque and ends with its process: each process writes its own copy of a project's repeated

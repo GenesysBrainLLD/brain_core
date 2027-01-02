@@ -10,6 +10,11 @@ document's third stage: extracted from its text, or, for an agent's typed write,
 A record states one fact of a type of the project's catalog. Its unit is what the fact is about: the record's type and the values of
 the fields its type names as its key, each identity those values name read as its class at the reader's generation; the record's other
 participants do not make it another unit. Two records of one key, in one document or in two, state facts of one unit.
+A value of a key is as its writer wrote it, and a document's as its text does: `LB-1042` and `#LB-1042` are two keys. But a sentence writes
+around a reference what is no part of it, `[LB-1042]`, `"LB-1042"` or `LB-1042.`: where the project holds a unit of `LB-1042` already, as an
+app's, and none under the text's own writing, the record read of the text is that unit's. Where it holds the text's writing, or neither, the
+value keeps its marks. So does one that is no reference, an identity or letters and a number: `(2)` and `2`, a paragraph and an article, are
+two units, whoever wrote the other first, and so are a sum in brackets and the sum. The words the record cites stay the text's.
 A key is compared as the masker wrote it. A typed write writes a value of its key one way in all its records, whatever stands beside it, so
 that one thing is one unit whoever writes it: under the tag that the type's records in the project hold of it already, in any Space; else
 under the one by which a record of the write hides the whole of it; else as a word. A value that those records show as a word, or of which
@@ -98,6 +103,18 @@ A filter on what holds examines units in their key's order within a bounded cost
 before the type's end: the next page goes on from the last unit examined, and only the last says `complete`.
 It refuses a filter on an amount field's value: the tag does not show it. A page's cursor taken before the project's classes moved
 reads nothing, and says to read again from the first page.
+A set is made of the records taken, and not every document is read whole for its records ([Limits](limits.md#writes)). Where one within the
+read's reach was read only in part, or not at all since a type proposed for it was refused, the set's first page and its last say so, under
+`documents_not_read_whole`: how many such documents there are, the sections they have, how many of these nothing was read of (`unread`) and
+how many were read in part (`in_part`), and the first five of the documents by their ids, those with the most left first (`first`). Of more
+than a thousand it says that they are that many at the least, `at_least`, and names none. Beside it, `unread_note` says what that means.
+Nobody knows whether anything of the type is missing, and the counts are of the records there are: before you say that a total is whole, look
+at the documents themselves. A search finds their passages, and the `read` tool gives their pages. A reply that its rows fill has no room for
+the ids and the note, and gives the counts of these documents alone.
+Every set that a read finds in those Spaces says so, of whatever type, for as long as one document there is so: the reach is the documents
+that the reader may read in the read's Spaces, or those of them that the read names by their id, their writer, their source or their day.
+Where there is no such document, the reply says nothing of it. Nor does it tell of any other that nothing was read of, such as one whose
+records are still to come or a short memory for which no type was chosen: Limits says which.
 A unit's history lists every statement of it, latest first, a page at a time, each with where it stands today and what closed it; a
 cursor taken before the classes moved reads on, and says the unit may have changed.
 

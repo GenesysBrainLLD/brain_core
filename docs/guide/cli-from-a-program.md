@@ -278,13 +278,14 @@ then the same lines. Once a write's job has succeeded, its brief and its records
 `--wait-all`, on the same two commands, goes on to the end of the last stage. The job says how far they have come where it is asked, `gb
 jobs get <jobId> --fields state,outcome,laterStages`, and nowhere else: `laterStages` holds a member for each stage after its own, 2 the
 brief and 3 the records, with its `state`, and its `outcome` and `finishedAt` once it has ended. `--wait-all` asks it by itself: the stream
-holds the job again at each state one of them is seen in, and the standard error a line as each ends. The process exits by how the last one
-ended: 0 where it succeeded, 2 where it was refused, 1 where it failed or was abandoned, and by the job's own end in the same way where no
-stage follows it. A write that a later version of its document overtook or took in, or that changed nothing, has no stage of its own to wait
-for, and ends 0 all the same: so a program looks at the outcome before it reads the write's records, which are there where the last of
-`laterStages` is 3, `succeeded`, its `outcome` with no `unchanged`. With `--fields`, `gb jobs get --wait-all` prints `outcome` and
-`laterStages` beside the fields named. A core of 1.0.x does not say how far a version's stages have come: `--wait-all` says so, and waits
-as `--wait` does.
+holds the job again at each state one of them is seen in, and the standard error a line as each ends. One that waits for the model provider,
+away or its quota spent, is `queued` meanwhile, for a week at the most ([Limits](limits.md#writes)): a program that stops waiting loses
+nothing, and may ask again by the job's id for a day after the write's own end. The process exits by how the last one ended: 0 where it
+succeeded, 2 where it was refused, 1 where it failed or was abandoned, and by the job's own end in the same way where no stage follows it. A
+write that a later version of its document overtook or took in, or that changed nothing, has no stage of its own to wait for, and ends 0 all
+the same: so a program looks at the outcome before it reads the write's records, which are there where the last of `laterStages` is 3,
+`succeeded`, its `outcome` with no `unchanged`. With `--fields`, `gb jobs get --wait-all` prints `outcome` and `laterStages` beside the
+fields named. A core of 1.0.x does not say how far a version's stages have come: `--wait-all` says so, and waits as `--wait` does.
 
 Of a document's pages `--wait-all` follows each page's job, then the version that holds them all: theirs with `--whole`, else the last
 page's, or, where that page's job ended otherwise than `succeeded`, the version of the last page that was taken. Where that version's last

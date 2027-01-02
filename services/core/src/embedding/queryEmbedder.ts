@@ -28,6 +28,7 @@ export type QueryCallOptions = {
     readonly calls?: {
         readonly signal: AbortSignal;
         readonly closed: AbortSignal;
+        made<T>(call: () => Promise<T>): Promise<T>;
         absorbs(error: unknown): boolean;
         fail(error: unknown): void;
         readonly failure: unknown;

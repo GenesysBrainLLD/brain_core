@@ -7,7 +7,7 @@
 
 import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 import {
-    identifierOf, isFinalReplay, ModelCallFailure, ModelCallRefused, ModelCallRetryable, ModelCallTimedOut, failureOfAnswer, systemCodeOf,
+    identifierOf, isFinalReplay, ModelCallFailure, ModelCallRefused, ModelCallRetryable, ModelCallTimedOut, failureOfAnswer, systemCodeOf, takenBefore, wasCut,
 } from './outcomes.ts';
 import { retryAfterMs, waitBeforeRetry } from './retry.ts';
 import { KEY_RUN, holdsRun, type ApiKey, type ChatSettings, type HeaderNames } from './settings.ts';
@@ -61,6 +61,11 @@ export type CallOptions = {
     readonly closed?: AbortSignal;
     /** One attempt's budget, a whole number of milliseconds; the settings' unless given. */
     readonly timeoutMs?: number | null;
+    /**
+     * Whether the caller goes on past the call's failure, asking for less where it was cut: an attempt cut (outcomes.ts, wasCut) is then its last, and
+     * `timeoutMs` the whole call's, its attempts and the waits between them, for the caller has other calls to make of the time it gives.
+     */
+    readonly callerGoesOn?: boolean;
     /** The logical call's key; one is drawn when none is given. */
     readonly idempotencyKey?: string;
 };
@@ -224,12 +229,32 @@ async function bodyText(response: Response, limit: number): Promise<string | nul
     }
 }
 
-/** A failure of the request itself, no answer read: its error's name and code alone, never its message. */
-function requestFailure(error: unknown): Error {
+/** Undici's codes of an answer whose headers, or the rest of whose body, its own bounds waited for no longer, 300 s each in Node's fetch. */
+const WAITED_NO_LONGER: ReadonlySet<string | null> = new Set(['UND_ERR_HEADERS_TIMEOUT', 'UND_ERR_BODY_TIMEOUT']);
+
+/**
+ * How long after it was sent a request whose connection is dropped, no answer begun, counts as one the provider had under way: no answer of a model's is whole
+ * within it. An answer begins once the whole of it is written, so that nothing else tells one being written from one never begun. Provisional.
+ */
+export const UNDER_WAY_MS = 1_000;
+
+/** Whether a request's error says that no connection was made for it: its address not found, or not reached at any it has, or not within undici's bound. */
+function unconnected(error: unknown): boolean {
+    const { code, syscall, errors } = (error ?? {}) as { readonly code?: unknown; readonly syscall?: unknown; readonly errors?: unknown };
+    return syscall === 'connect' || syscall === 'getaddrinfo' || code === 'UND_ERR_CONNECT_TIMEOUT' || (Array.isArray(errors) && errors.some(unconnected));
+}
+
+/**
+ * A failure of the request itself, `tookMs` after it was sent, its answer never read whole, `began` where it had begun: a time over, or its error's name and code
+ * alone, never its message. The provider took it where its answer had begun, or where a connection made was dropped as late as UNDER_WAY_MS.
+ */
+function requestFailure(error: unknown, tookMs: number, began: boolean): ModelCallRetryable {
     const name = error instanceof Error ? error.name : typeof error;
     const cause = error instanceof Error ? (error as Error & { cause?: unknown }).cause : undefined;
     const code = systemCodeOf((error as { code?: unknown } | null)?.code) ?? systemCodeOf((cause as { code?: unknown } | null | undefined)?.code);
-    return new Error(`the request failed: ${name}${code === null ? '' : ` ${code}`}`);
+    if (WAITED_NO_LONGER.has(code)) return new ModelCallRetryable({}, { cause: new ModelCallTimedOut(Math.round(tookMs)) });
+    const away = unconnected(cause);
+    return new ModelCallRetryable({ taken: began || (!away && tookMs >= UNDER_WAY_MS), away }, { cause: new Error(`the request failed: ${name}${code === null ? '' : ` ${code}`}`) });
 }
 
 /**
@@ -366,10 +391,10 @@ export class ModelClient {
 
     /**
      * The headers of every attempt of one logical call: the key and the body's type, and to a gateway of ours alone (`gatewayHeaders`) the
-     * call's purpose, its idempotency key, the same on each attempt, its attempt's budget, a deadline it can hand on, and its project, an
-     * identity of ours that a provider never reads and is never handed. A call's options are held to their form either way.
+     * call's purpose, its idempotency key, the same on each attempt, and its project, an identity of ours that a provider never reads and is
+     * never handed; each attempt adds its budget, a deadline it can hand on. A call's options are held to their form either way.
      */
-    #headersOf(options: CallOptions, budgetMs: number): Record<string, string> {
+    #headersOf(options: CallOptions): Record<string, string> {
         if (!PURPOSE.test(options.purpose)) throw new TypeError('a call\'s purpose is a lowercase identifier');
         const key = options.idempotencyKey ?? randomUUID();
         if (!IDEMPOTENCY_KEY.test(key)) throw new TypeError('an idempotency key is 1 to 128 characters of [A-Za-z0-9._:-]');
@@ -380,7 +405,6 @@ export class ModelClient {
         if (this.#gatewayHeaders) {
             headers[this.#headers.purpose] = options.purpose;
             headers[this.#headers.idempotency] = key;
-            headers[this.#headers.deadline] = String(budgetMs);
             if (options.project !== null) headers[this.#headers.project] = `${options.project.id}.${options.project.incarnation}`;
         }
         return headers;
@@ -388,22 +412,29 @@ export class ModelClient {
 
     /**
      * One logical call: its attempts, until an answer, a failure that ends it, or the caller's end. Only a failure another try may get
-     * past is tried again (outcomes.ts), after the wait the answer said or a backoff (retry.ts); a refusal, and a gateway's final replay
-     * that no attempt under the same key gets past, end it at once, and once its work's `closed` aborts the attempt in flight is its last.
+     * past is tried again (outcomes.ts), after the wait the answer said or a backoff (retry.ts); a refusal, a gateway's final replay that no
+     * attempt under the same key gets past, and a cut where the caller goes on past it end it at once, as the end of the time such a caller gave
+     * it does, and once its work's `closed` aborts the attempt in flight is its last. The failure is the last attempt's, the call taken where any was.
      */
     async #call(path: string, body: Record<string, unknown>, model: string, options: CallOptions, budgetMs: number, withheld: Withheld): Promise<Sent> {
         const url = surfaceUrl(this.#base, path);
-        const headers = this.#headersOf(options, budgetMs);
+        const headers = this.#headersOf(options);
         const payload = JSON.stringify(body);
         const { signal, closed } = options;
+        const ends = options.callerGoesOn === true ? performance.now() + budgetMs : null;
+        let taken = false;
         for (let attempt = 1; ; attempt++) {
             if (signal?.aborted) throw signal.reason;
             if (attempt === 1 && closed?.aborted) throw closed.reason;
-            const sent = await this.#attempt(url, headers, payload, model, budgetMs, signal, withheld);
-            if (!(sent instanceof ModelCallFailure)) return sent;
-            if (!(sent instanceof ModelCallRetryable) || attempt >= this.#attempts || isFinalReplay(sent) || closed?.aborted) throw sent;
+            const budget = ends === null || attempt === 1 ? budgetMs : Math.max(1, Math.floor(ends - performance.now()));
+            if (this.#gatewayHeaders) headers[this.#headers.deadline] = String(budget);
+            const came = await this.#attempt(url, headers, payload, model, budget, signal, withheld);
+            if (!(came instanceof ModelCallFailure)) return came;
+            const sent: ModelCallFailure = taken ? takenBefore(came) : came;
+            taken = sent.taken;
+            if (!(sent instanceof ModelCallRetryable) || attempt >= this.#attempts || isFinalReplay(sent) || (options.callerGoesOn === true && wasCut(sent)) || closed?.aborted) throw sent;
             const wait = waitBeforeRetry(attempt, sent.retryAfterMs, this.#random());
-            if (wait === null || !(await pause(wait, signal, closed))) throw sent;
+            if (wait === null || (ends !== null && performance.now() + wait >= ends) || !(await pause(wait, signal, closed))) throw sent;
         }
     }
 
@@ -414,11 +445,14 @@ export class ModelClient {
     async #attempt(url: URL, headers: Record<string, string>, payload: string, model: string, budgetMs: number, signal: AbortSignal | undefined,
         withheld: Withheld): Promise<Sent | ModelCallFailure> {
         const controller = new AbortController();
+        const sent = performance.now();
+        let began = false;
         const timer = setTimeout(() => controller.abort(new ModelCallTimedOut(budgetMs)), budgetMs);
         const ended = () => controller.abort(signal?.reason);
         signal?.addEventListener('abort', ended, { once: true });
         try {
             const response = await this.#fetch(url, { method: 'POST', headers, body: payload, signal: controller.signal, redirect: 'manual' });
+            began = true;
             const text = await bodyText(response, this.#answerLimitBytes);
             let parsed: unknown;
             try {
@@ -438,7 +472,7 @@ export class ModelClient {
             if (signal?.aborted) throw signal.reason;
             const reason: unknown = controller.signal.reason;
             if (reason instanceof ModelCallTimedOut) return new ModelCallRetryable({}, { cause: reason });
-            return new ModelCallRetryable({}, { cause: requestFailure(error) });
+            return requestFailure(error, performance.now() - sent, began);
         } finally {
             clearTimeout(timer);
             signal?.removeEventListener('abort', ended);

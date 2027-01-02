@@ -3,7 +3,7 @@
 // rendering, and gate 15 refuses a DDL that is not.
 
 import { bigint, boolean, check, date, foreignKey, index, integer, jsonb, primaryKey, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
-import { sql, type SQL } from 'drizzle-orm';
+import { sql, type SQL, type SQLWrapper } from 'drizzle-orm';
 import {
     CONVERSATION_ACTOR_KINDS, CONVERSATION_ID_FORMAT, EMBEDDING_DIMENSIONS, KEY_ID, actorKindIn, notBlank, EMBEDDING_OPS, ERASURE_KEY, IDENTITY_ID, IDENTITY_TAG, IDENTITY_TAG_ANYWHERE, NAME_TAG, NAMESPACE, NOT_IN_A_WORD, PGVECTOR_SCHEMA, PIECE_KEY, TIER3_TAG,
     TYPE_REFUSALS, VERSION_ID, atLeastUnits, daterange, elementsMatch, erasableLength, erasableOctets, holds, int4range, matchesGrammar, vector,
@@ -359,6 +359,16 @@ const RECORDS_RESIDUE = sql.raw(`(stage = 3) = (records_residue IS NOT NULL) AND
     + ` AND (records_residue ->> 'typesAtBound')::int4 <= 1 END)`);
 
 /**
+ * Whether a version's records are short of its text, `residue` its row's records_residue: its stage 3 read it only in part, or nothing of it since a
+ * type proposed for it was refused. The one text of documents_not_read_whole_idx's predicate and of the condition of the read that counts such
+ * documents (repositories/storeReads.ts, notReadWhole): the server reads a partial index only for a condition it proves the index's own. An equality,
+ * which the server, with no statistic of it, takes for one row in two hundred, and so reads the index; a NOT or a <> it takes for nearly every row, and
+ * reads the table.
+ */
+export const recordsShort = (residue: SQLWrapper): SQL =>
+    sql`CASE WHEN ${residue} @> '{"unread": 0, "saturated": 0}'::pg_catalog.jsonb THEN 'whole' WHEN ${residue} -> 'unread' <> ${residue} -> 'sections' OR ${residue} -> 'typesRefused' <> '{}'::pg_catalog.jsonb THEN 'short' END = 'short'`;
+
+/**
  * What a version's stage 2 left of its brief, from that stage on (brief.ts, BriefResidue): an object of exactly its six counts, each an
  * integer from 0 within an integer, all but `cut` at most 1; at most one reason it was refused or not asked, none where a brief is stored,
  * and nothing cut of one not stored. As RECORDS_RESIDUE is, each path read once those before it held.
@@ -441,7 +451,7 @@ export const documents = core.table("documents", {
     erasureMark: holds('count', bigint("erasure_mark", { mode: 'number' }).array()), // [version, stage, mark]: the project's erasure mark (core.erasure_marks) the stage that brought the row to this version and this stage read before it masked, named in that transition with the version and the stage it is for, which moves the row only where the project's mark it holds is that one (sealedIngestFacts.ts, erasureMarkHeld); and documents_marks_chk refuses a transition that writes none, whose kept triple is the last transition's and so of another stage or version. A transition that keeps the row's mark by writing the triple's other elements, or copies it, names a mark it did not read before it masked: the writer's order, which no check sees, is the triple written whole, from the mark read. NULL with no version.
     recordsMark: bigint("records_mark", { mode: 'number' }), // The mark the version's stage 3 named, its records' (memories.erasure_mark): with the version and the fingerprint, the target of memories_source_fk, so that a record commits only with its version's stage 3 and that stage's mark. NULL before stage 3.
     coverage: holds('count', jsonb("coverage")), // What the version's stage 3 wrote of each table's lines, by the table's number: its lines, those the stage numbered, and those it recorded (the ingest writes the rows' coverage). With stage 3 and only then.
-    recordsResidue: holds('count', jsonb("records_residue")), // What the version's stage 3 left of its records: its sections and those it did not read, those whose answer reached the bound, and the records past it, refused, too long for the masker, or of no record's shape; the type proposals refused, by why, its schema step's and those its commit left past the writer's bound or whose contract the catalog's refused; and whether its schema step read its writer's types at their bound. With stage 3 and only then.
+    recordsResidue: holds('count', jsonb("records_residue")), // What the version's stage 3 left of its records: its sections, those it read nothing of and those it read in part (saturated), and the records past a bound, refused, too long for the masker, or of no record's shape; the type proposals refused, by why, its schema step's and those its commit left past the writer's bound or whose contract the catalog's refused; and whether its schema step read its writer's types at their bound. With stage 3 and only then.
     spacePublication: holds('person', jsonb("space_publication")), // The document's publication to its Space, the read rule's, as memories.space_publication, naming the document's own id.
     maskedOff: holds('closed', text("masked_off").array()).notNull().default(sql`'{}'::text[]`), // The categories the masking of the version a reader sees left in clear, each once: its pages' writes' profiles', which its first stage reads off their stamps (MASKING_SWITCHABLE). What a change of the project's profile that masks one of them again withholds the version for (projects.ts).
     withheldAt: timestamp("withheld_at", { withTimezone: true, mode: 'date' }), // When a change of the project's masking profile withheld the version a reader sees, its masking having left in clear a category the change masks: the read rule reads it as a tombstone (storeReads.ts, DOCUMENT_READ_COLUMNS) and no stage sends it to a model, until a version masked under the profile then replaces it. NULL for a version no change withheld.
@@ -486,6 +496,7 @@ export const documents = core.table("documents", {
     index("documents_brief_ns_idx").on(t.projectId, t.briefNs), // Leads documents_brief_ns_fk; whether a brief still names a write's dictionary, when its namespace is retired.
     index("documents_masked_off_idx").on(t.projectId).where(sql`pg_catalog.cardinality(masked_off) > 0 AND withheld_at IS NULL`), // The versions a change of the profile may withhold, by project: those whose masking left a category in clear, not withheld yet.
     index("documents_replaces_idx").on(t.projectId, t.replacesDocument).where(sql`replaces_document IS NOT NULL`), // The documents whose version replaces a memory, by that memory: what its deletion locks with it and clears (repositories/storeErasure.ts, heldWithBinders), and each unit's replacements a read finds.
+    index("documents_not_read_whole_idx").on(t.projectId, t.clusterId).where(recordsShort(t.recordsResidue)), // The documents whose records are short of their text, by Space: what a set of records says was not read for it (repositories/storeReads.ts, notReadWhole), which so reads no row of another. Not by document: each entry its own, the index would be ten times as large, and lead to rows all over the table.
     ...ownerChecks('documents'), // The namespace's kind among the kernel's, and its id of its kind's format, as memories holds them.
     check("documents_document_id_chk", sql`document_id ~ '^doc_[a-f0-9]{32}$'`), // The core mints it: 16 random bytes in hex, after its kind.
     check("documents_source_doc_chk", sql`source_doc ~ '^(pdf_[a-f0-9]{16}|mem_[a-f0-9]{32}|itm_[a-f0-9]{32})$'`), // The three forms of a document the route receives (maskedIngest.ts): a PDF's, the client's id; a memory's, 'mem_' and its memory id; a connector item's, 'itm_' and 32 hex of the SHA-256 of its source, U+0000 and its external id.

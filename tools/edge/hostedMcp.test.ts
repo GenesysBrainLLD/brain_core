@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import { JOB_READ, MEMBER_READ, WRITE_RECEIVED } from '../../packages/surface/src/operations/shared.ts';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { connect as connectTls } from 'node:tls';
-import { JOB_FIELDS_MAX_CHARACTERS, MASKER_PATHS, familyExits } from '../../packages/masker-wire/src/index.ts';
+import { JOB_FIELDS_MAX_CHARACTERS, MASKER_PATHS, familyExits, type EdgeCallKey } from '../../packages/masker-wire/src/index.ts';
 import { projectIdOf, spaceIdOf } from '../../packages/seal/src/testing/ids.ts';
 import { bearerSecretHash } from '../../services/core/src/bearer/bearerSecret.ts';
 import { PostgresSessionStore } from '../../services/core/src/repositories/authenticationSessions.ts';
@@ -20,13 +20,13 @@ import { createSubjectSessions } from '../../services/core/src/session/subjectSe
 import { rows } from '../../services/core/src/http/testing/harness.ts';
 import { EDGE_RETRY_AFTER_SECONDS, problem as edgeProblem } from '../../services/masker/src/edge/answers.ts';
 import { EDGE_LIMITS } from '../../services/masker/src/edge/limits.ts';
-import { mintedPair } from '../../services/masker/src/edge/mcp/server.ts';
+import { storedKey } from '../../services/masker/src/edge/mcp/sameCall.ts';
 import { EDGE_DEADLINE_MS } from '../../services/masker/src/edge/server.ts';
 import { nerDouble } from '../../services/masker/src/ner/testing/nerDouble.ts';
 import { classesOf } from '../sealed/testing/steps.ts';
 import {
     SECOND_PAGE, WORLDS, answerScript, heldAlike, namesOf, pageOf, pageValues, phaseOf, questionOf, seeded, standing, surnameJudge, worldsEmbeddings, worldsRandom, worldsWorker, writtenPage,
-    type Reading, type World,
+    type Phase, type Reading, type World,
 } from '../sealed/testing/twoWorlds.ts';
 import { EDGE_HOST, OTHER, PROJECT, SPACE, SUBJECT, edgeWorld, mcpViewDocument, newMemoryId, type EdgeWorld } from './testing/world.ts';
 import { answerWritten, directWritten } from '../../packages/masker-wire/src/testing/steps.ts';
@@ -48,8 +48,6 @@ const WAITS = { timeout: 60_000 };
 const CANARY = 'Zorabel Nuvvik';
 const DOUBLE = { names: [{ surface: CANARY, category: 'person' as const }] };
 const VERSION = '2026-07-28';
-/** A lowercase UUIDv4: the form of every key our code mints. */
-const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const META = { 'io.modelcontextprotocol/protocolVersion': VERSION, 'io.modelcontextprotocol/clientCapabilities': {} };
 const SPACE_SHUT = spaceIdOf('shut');
 
@@ -121,17 +119,19 @@ test('a credential dead or foreign at server/discover, tools/list and a notifica
     assert.equal((await mcp(world, live.bearer, 'notifications/initialized', {}, {}, null)).status, 202);
 });
 
-test('tools/call of genesysbrain_ingest with an MCP host\'s credential: masked, the job its result, the key made by the edge; the canary nowhere in the core; two calls; then genesysbrain_get_job, one call and one statement', WAITS, async (t) => {
+test('tools/call of genesysbrain_ingest with an MCP host\'s credential: masked, the job its result, the key made by the edge; the canary nowhere in the core; two calls, its admission and its enqueue, one statement each; then genesysbrain_get_job, one call and one statement', WAITS, async (t) => {
     const world = await edgeWorld(t, { double: DOUBLE });
     const { bearer } = await world.mcpToken();
+    world.h.log.clear();
     const called = await mcp(world, bearer, 'tools/call', { name: 'genesysbrain_ingest', arguments: { projectId: PROJECT, spaceId: SPACE, content: `Met ${CANARY} at noon.` } });
     assert.equal(called.status, 200, called.text);
     const result = (called.body as { result: { isError?: boolean; structuredContent: { jobId: string; status: string; repeated: boolean } } }).result;
     assert.equal(result.isError, undefined, called.text);
     assert.deepEqual([result.structuredContent.status, result.structuredContent.repeated], ['Accepted', false]);
     assert.deepEqual(world.calls.map((call) => call.path), ['/v1/edge/admission', '/v1/ingest']);
-    assert.ok(JSON.parse(world.calls[0]!.body.toString('utf8')).audience === 'edge-mcp', 'the hosted MCP\'s audience');
-    assert.equal(world.calls[1]!.headers['idempotency-key'], undefined, 'the key the edge made never on the channel: its digest the admission\'s');
+    assert.equal(world.statements().length, 2);
+    assert.equal(JSON.parse(world.calls[0]!.body.toString('utf8')).audience, 'edge-mcp', 'the hosted MCP\'s audience');
+    for (const call of world.calls) assert.equal(call.headers['idempotency-key'], undefined, 'the key the edge made never on the channel: its digest the admission\'s');
     assert.deepEqual(await world.holding(CANARY), [], 'no clear text in the core');
     const [job] = await world.h.scratch.sql<Array<{ memory_id: string }>>`SELECT memory_id FROM core.ingest_jobs WHERE kind = 'page'`;
     assert.match(job?.memory_id ?? '', /^[0-7][a-f0-9]{31}$/, 'the memory id the edge made, in a client\'s form');
@@ -544,7 +544,8 @@ test('@lesson an MCP host with no app\'s limit and its subject\'s REST child, ea
     const world = await edgeWorld(t, { double: DOUBLE, limits: BURST_OF_TWO });
     const { bearer: host } = await world.mcpToken();
     const { bearer: child } = await world.child();
-    const byHost = async () => toolSaid(await mcp(world, host, 'tools/call', { name: 'genesysbrain_ingest', arguments: { projectId: PROJECT, spaceId: SPACE, content: `Met ${CANARY}.` } }));
+    let notes = 0;
+    const byHost = async () => toolSaid(await mcp(world, host, 'tools/call', { name: 'genesysbrain_ingest', arguments: { projectId: PROJECT, spaceId: SPACE, content: `Met ${CANARY}, ${notes += 1}.` } }));
     const byChild = async () => (await world.request('POST', `/v1/projects/${PROJECT}/spaces/${SPACE}/memories`, {
         bearer: child, body: { memoryId: newMemoryId(), content: `Met ${CANARY}.` }, headers: { 'idempotency-key': randomUUID() }, operationId: 'edgeIngestMemory',
     })).status;
@@ -831,7 +832,7 @@ const SCRIPTS = ['velmorande', 'тевашорн', '泽瓦洛岚', 'زيفالو
 type RpcRead = { readonly status: number; readonly fields: Readonly<Record<string, string | string[] | undefined>>; readonly body: unknown };
 
 /** The step of a refusal at /mcp the same request may be sent again after, and of a failure's, in the server's own words: its host holds no Idempotency-Key (hostedWrites.test.ts). */
-const SENT_AGAIN = `Send the request again in ${EDGE_RETRY_AFTER_SECONDS} seconds: if it was a write, nothing was written.`;
+const SENT_AGAIN = `Send the request again in ${EDGE_RETRY_AFTER_SECONDS} seconds: if it was a write, it wrote nothing.`;
 const FAILED = 'Ask again later; if it persists, report it to the operator with its requestId.';
 const stepAt = (code: keyof typeof PROBLEMS): string => (code === 'unavailable' || code === 'deadline_exceeded' ? SENT_AGAIN : code === 'internal' ? FAILED : PROBLEMS[code].nextStep);
 
@@ -1125,7 +1126,7 @@ test('@lesson GB-End-User at the hosted MCP, an API key\'s alone and never a hos
 
 // @lesson -- red with the key, the memory id or a page's provenance taken from the tool's arguments (packages/surface/src/emission.ts, toolInput;
 // services/masker/src/edge/mcp/server.ts, callTool): a model writes the ids the core keeps, a name kept as an id as it was written.
-test('@lesson the hosted genesysbrain_ingest takes no key, no memory id and no page\'s provenance: each refused by its schema, isError invalid_request, before any call and any masking; without them, a new pair at each call, the key a lowercase UUIDv4 and the memory id a client\'s, so that a call asked again is another write', WAITS, async (t) => {
+test('@lesson the hosted genesysbrain_ingest takes no key, no memory id and no page\'s provenance: each refused by its schema, isError invalid_request, before any call and any masking; without them the server draws both, the memory id a client\'s, and the key goes by its digest alone', WAITS, async (t) => {
     const world = await edgeWorld(t, { double: DOUBLE });
     const { bearer } = await world.mcpToken();
     const ingest = (extra: Record<string, unknown> = {}) => mcp(world, bearer, 'tools/call', { name: 'genesysbrain_ingest', arguments: { projectId: PROJECT, spaceId: SPACE, content: `Met ${CANARY}.`, ...extra } });
@@ -1141,21 +1142,14 @@ test('@lesson the hosted genesysbrain_ingest takes no key, no memory id and no p
         assert.deepEqual([world.calls.length, world.ner.calls.length - nerBefore], [0, 0], `${what}: no call, no masking`);
     }
     assert.equal(await jobs(world), 0);
-    // The control, twice alike: two jobs, each its own pair, each in its form.
+    // The control: the write made, its memory's id in its form, its key on the channel by its digest alone.
     world.calls.length = 0;
-    const first = ((await ingest()).body as { result: { structuredContent: { status: string; jobId: string; repeated: boolean } } }).result.structuredContent;
-    const second = ((await ingest()).body as { result: { structuredContent: { status: string; jobId: string; repeated: boolean } } }).result.structuredContent;
-    assert.deepEqual([first.status, second.status, first.repeated, second.repeated], ['Accepted', 'Accepted', false, false]);
-    assert.notEqual(first.jobId, second.jobId, 'another job');
-    const digests = world.calls.filter((call) => call.path === '/v1/edge/admission').map((call) => (JSON.parse(call.body.toString('utf8')) as { idempotencyKeyDigest: string }).idempotencyKeyDigest);
-    assert.equal(new Set(digests).size, 2, 'another key, by its digest, the one the channel carries');
-    // The pair each call mints, each in its form, and never twice the same.
-    const pairs = Array.from({ length: 64 }, () => mintedPair());
-    for (const pair of pairs) assert.ok(UUID_V4.test(pair.idempotencyKey) && /^[0-7][a-f0-9]{31}$/.test(pair.memoryId), JSON.stringify(pair));
-    assert.deepEqual([new Set(pairs.map((p) => p.idempotencyKey)).size, new Set(pairs.map((p) => p.memoryId)).size], [64, 64]);
-    const ids = (await world.h.scratch.sql<Array<{ memory_id: string }>>`SELECT memory_id FROM core.ingest_jobs WHERE kind = 'page'`).map((row) => row.memory_id);
-    assert.equal(new Set(ids).size, 2, 'another memory id');
-    for (const id of ids) assert.match(id, /^[0-7][a-f0-9]{31}$/);
+    const said = ((await ingest()).body as { result: { structuredContent: { status: string; repeated: boolean } } }).result.structuredContent;
+    assert.deepEqual([said.status, said.repeated], ['Accepted', false]);
+    const [row, ...more] = await world.h.scratch.sql<Array<{ memory_id: string; idempotency_key_digest: string }>>`SELECT memory_id, idempotency_key_digest FROM core.ingest_jobs WHERE kind = 'page'`;
+    assert.deepEqual([more, /^[0-7][a-f0-9]{31}$/.test(row!.memory_id)], [[], true], row!.memory_id);
+    const { sameCall: [own] } = JSON.parse(world.calls[0]!.body.toString('utf8')) as { readonly sameCall: readonly [EdgeCallKey] };
+    assert.equal(row!.idempotency_key_digest, storedKey(own, { subject: SUBJECT, host: TEST_CLIENT_ID, limits: null }), 'the digest the channel carries, made hers and her host\'s');
 });
 
 test('a tools/call the core refuses the credential of: 401 with the challenge and invalid_token, and the masker\'s line counts the call it made', WAITS, async (t) => {
@@ -1200,7 +1194,7 @@ test('@lesson a ticket the core refuses at the enqueue is the channel\'s failure
     const result = (reply.body as { result?: { isError?: boolean; content: Array<{ text: string }> } }).result;
     assert.deepEqual([result?.isError, JSON.parse(result?.content[0]?.text ?? '{}').code], [true, 'unavailable'], reply.text);
     assert.deepEqual(world.h.answered.filter((a) => a.path === '/v1/ingest').at(-1)?.outcome, { reason: 'ticket_forged' }, 'the core refused the ticket');
-    assert.deepEqual([lastLine(world).status, lastLine(world).refusal, lastLine(world).coreCalls], [200, 'enqueue_unauthorized', 2], 'the line names it');
+    assert.deepEqual([lastLine(world).status, lastLine(world).refusal, lastLine(world).coreCalls], [200, 'enqueue_unauthorized', world.calls.length], 'the line names it');
     assert.equal(await jobs(world), 0, 'nothing written');
     world.hooks.beforeEnqueue = undefined;
     const honest = (await ingest()).body as { result: { isError?: boolean; structuredContent: { status: string } } };
@@ -1237,6 +1231,16 @@ const AT_THE_EDGE: Reading = { machineTimed: true };
  * stages ended, the step its first stage asks held till then and served; then a search, an answer and rows in clear naming her, by REST
  * and by genesysbrain_search, the host approved for the clear.
  */
+/**
+ * A phase with the ids of the hosted MCP's write, which are drawn of its world's own text under the masker's key (services/masker/src/edge/mcp/
+ * sameCall.ts), each by a name both worlds share, of its length: public as a tag's id is, and what else parts the worlds parts them still.
+ */
+const drawnAlike = (read: Phase, ids: readonly string[]): Phase =>
+    JSON.parse(ids.reduce((text, id, n) => text.replaceAll(id, String(n).padStart(id.length, '0')), JSON.stringify(read))) as Phase;
+
+/** The memory ids of her REST writes, before any the server draws: what lists memories by their ids lists them in one order in both worlds. */
+const REST_MEMORIES = ['a', 'b'].map((end) => end.padStart(32, '0')) as [string, string];
+
 async function edgeLifecycleOf(t: TestContext, w: World) {
     const judge = surnameJudge();
     const world = await edgeWorld(t, { double: { names: namesOf(w) }, judge, embeddings: worldsEmbeddings(), random: worldsRandom('two worlds'), harnessDurations: true, relays: true });
@@ -1252,9 +1256,9 @@ async function edgeLifecycleOf(t: TestContext, w: World) {
         assert.equal(toolSaid(reply), 'Accepted', reply.text);
     };
     const wayIn = await phaseOf(world, worker, AT_THE_EDGE);
-    await writtenPage(world, worker, rest(pageOf(w), '7a'.repeat(16), '00000000-0000-4000-8000-000000000001'), 3);
+    await writtenPage(world, worker, rest(pageOf(w), REST_MEMORIES[0], '00000000-0000-4000-8000-000000000001'), 3);
     await writtenPage(world, worker, hosted(pageOf(w, 'renewed')), 6);
-    await writtenPage(world, worker, rest(SECOND_PAGE, '6b'.repeat(16), '00000000-0000-4000-8000-000000000002'), 9);
+    await writtenPage(world, worker, rest(SECOND_PAGE, REST_MEMORIES[1], '00000000-0000-4000-8000-000000000002'), 9);
     assert.ok(worker.endings.every((e) => e.state === 'succeeded'), JSON.stringify(worker.endings));
     const written = await wayIn();
     const linked = { classes: (await classesOf(world)).length, judged: judge.calls.filter((c) => c.kind !== 'identity').length };
@@ -1275,13 +1279,18 @@ async function edgeLifecycleOf(t: TestContext, w: World) {
     const read = await wayBack();
     // The core's calls to the masker on the way back, by their paths.
     const back = world.relays!.masker.exchanges.slice(called).map((exchange) => exchange.target);
-    return { compared: { written, read }, rendered: shown, linked, back };
+    const calls = world.calls.map((call) => JSON.parse(call.body.toString('utf8')) as { readonly sameCall?: readonly EdgeCallKey[]; readonly source?: { readonly memoryId?: string } });
+    const [stored] = await world.h.scratch.sql<Array<{ key: string; memory: string }>>`SELECT idempotency_key_digest AS key, memory_id AS memory FROM core.ingest_jobs
+        WHERE kind = 'page' AND memory_id <> ALL(${REST_MEMORIES})`;
+    const drawn = [...new Set([...calls.flatMap(({ sameCall = [] }) => sameCall.flatMap(({ keyDigest, memories }) => [keyDigest, ...memories])), stored!.key, stored!.memory])];
+    assert.deepEqual(drawn.map((id) => id.length), [64, 32, 32, 64, 64, 32], 'the hosted write\'s: its key and its memory\'s two ids as drawn, the key it may have been sent under before, whose memory is the first of them; and its own, as stored');
+    return { compared: { written: drawnAlike(written, drawn), read: drawnAlike(read, drawn) }, rendered: shown, linked, back };
 }
 
 // @lesson -- red with a value held too_long at its cap or whole past it, or a slot or a piece the width its value gives
 // (services/masker/src/codec/content.ts), or a count, an order, a header or a time that a value's length moves, in the masker's calls to
 // the core and the core's to the masker, a row or a statement: the edge masks in the masker what its clients write in clear.
-test('@lesson two worlds whose values differ, of other lengths -- her name past a person\'s cap in one, an organization\'s and an amount\'s at their caps in one and a byte past them in the other, a partner\'s and a deposit\'s within their caps, longer in one -- through the edge: her page by the REST ingest and again by the hosted MCP\'s genesysbrain_ingest, a second a judge links to it by her surname, their stages\' brief and the records that read it, the identity step; a search, an answer and rows in clear naming her, by REST and by genesysbrain_search; every exchange between the masker and the core both ways as written, both worlds\' relations and sequences, every column\'s bytes and stored size, every statement\'s parameters as written, the jobs the worker took, the core\'s lines and the masker\'s, the same, but the counts the masker\'s line declares', WAITS, async (t) => {
+test('@lesson two worlds whose values differ, of other lengths -- her name past a person\'s cap in one, an organization\'s and an amount\'s at their caps in one and a byte past them in the other, a partner\'s and a deposit\'s within their caps, longer in one -- through the edge: her page by the REST ingest and again by the hosted MCP\'s genesysbrain_ingest, a second a judge links to it by her surname, their stages\' brief and the records that read it, the identity step; a search, an answer and rows in clear naming her, by REST and by genesysbrain_search; every exchange between the masker and the core both ways as written, both worlds\' relations and sequences, every column\'s bytes and stored size, every statement\'s parameters as written, the jobs the worker took, the core\'s lines and the masker\'s, the same, but the counts the masker\'s line declares and the ids drawn of the tool\'s write', WAITS, async (t) => {
     const [within, past] = WORLDS;
     assert.deepEqual([standing(within).organization, standing(past).organization, standing(past).amount], [0, 1, 1], 'at and past the families\' caps');
     const a = await seeded('two worlds', () => edgeLifecycleOf(t, within));

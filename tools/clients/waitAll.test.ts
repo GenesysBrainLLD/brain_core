@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import type { Context } from '../../apps/cli/src/context.ts';
 import { followPages, followVersion } from '../../apps/cli/src/commands/jobs.ts';
 import { JOB_FIELDS } from '../../packages/masker-wire/src/index.ts';
-import { CACHE_ON_NO_FAST, TEST_LINEUP, providerDouble } from '../../packages/model-client/src/testing/transport.ts';
+import { CACHE_ON_NO_FAST, TEST_LINEUP, providerDouble, type Outcome } from '../../packages/model-client/src/testing/transport.ts';
 import { GenesysBrainError, refusedHere, type GenesysBrain, type Job } from '../../packages/sdk/src/index.ts';
 import { problemOf } from '../../packages/surface/src/problems.ts';
 import { RECORDS_CALLER } from '../../services/core/src/ingest/document/records.ts';
@@ -294,4 +294,38 @@ test('@lesson through the core and its worker: --wait ends with the first stage,
     const found = ok<{ data: unknown[] }>(await world.gb(['search', '--file', '-'], { ...agent, stdin: 'Where is the depot?' }), 'gb search');
     assert.ok(found.data.length > 0, 'found by its passages');
     await refusing.close();
+});
+
+// What whoever wrote reads of a stage that its provider keeps waiting: the same where the provider is away as where its quota is spent, its job queued, with no end and nothing said to
+// have failed; the worker's line says for what (services/core/src/worker/ingestWorker.test.ts).
+// @lesson -- red with a later stage given up at its third try while its provider is away (services/core/src/worker/ingestWorker.ts, failed): --wait-all ended 1, and the write had neither
+// brief nor records until it was sent again.
+test('@lesson through the core and its worker: a later stage that waits for its provider, away or its quota spent, is said queued, and --wait-all follows it past the wait to the version\'s last stage', async (t) => {
+    const world = await clientsWorld(t);
+    const { agent } = await personMakesAgent(world);
+    const meets = (outcome: Outcome) => world.worker(t, { models: { transport: providerDouble(() => outcome), lineup: TEST_LINEUP, requests: CACHE_ON_NO_FAST } });
+    const written: string[] = [];
+    for (const outcome of [{ defer: 30_000 }, { fail: 'TEST' }] as const) {
+        const waits = await meets(outcome);
+        written.push(ok<Job>(await world.gb(['memories', 'ingest', '--content', TEXT, '--wait'], agent), 'gb memories ingest --wait').jobId);
+        await waits.ended(2);
+        await waits.close();
+    }
+    // Each tried again, and refused, as often as a stage has attempts.
+    for (const _ of ['its second try', 'its third']) {
+        world.h.clock.advance(60_000);
+        const again = await meets({ fail: 'TEST' });
+        await again.ended(2);
+        await again.close();
+    }
+    const said = await Promise.all(written.map(async (jobId) => JSON.parse((await world.gb(['jobs', 'get', jobId, '--fields', 'state,laterStages'], agent)).stdout) as Job));
+    assert.deepEqual(said, written.map((jobId) => ({ jobId, state: 'succeeded', laterStages: [open(2)] })));
+    const followed = world.start(['jobs', 'get', written[1]!, '--wait-all', '--format', 'ndjson'], agent);
+    await followed.stderrMatching(/its brief and its records go on/u);
+    world.h.clock.advance(60_000);
+    const back = await world.worker(t);
+    const run = await followed.done;
+    const last = JSON.parse(run.stdout.trimEnd().split('\n').at(-1)!) as Job;
+    assert.deepEqual([run.status, last.laterStages?.map(({ stage, state }) => [stage, state])], [0, [[2, 'succeeded'], [3, 'succeeded']]], run.stderr);
+    await back.close();
 });

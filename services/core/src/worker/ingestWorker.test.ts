@@ -21,9 +21,11 @@ import { createCoreLogger } from '../log/coreLogger.ts';
 import { embeddingDouble, vectorOf, type EmbeddingAttempt, type EmbeddingOutcome } from '../embedding/testing/transport.ts';
 import type { EmbeddingCallOptions, EmbeddingTransport } from '../embedding/transport.ts';
 import { BRIEF_CALLER } from '../ingest/document/brief.ts';
-import { RECORDS_CALLER } from '../ingest/document/records.ts';
+import { PART_RECORDS, RECORDS_CALLER } from '../ingest/document/records.ts';
 import { SCHEMA_CALLER } from '../ingest/document/schemaStep.ts';
+import { PART_LEAD_MS } from '../ingest/document/sectionParts.ts';
 import { runStageOne } from '../ingest/document/stageOne.ts';
+import { passagesAsked } from '../ingest/document/testing/doubles.ts';
 import { PostgresSessionStore } from '../repositories/authenticationSessions.ts';
 import { StageStoreFailure, stagedJob } from '../repositories/documentStages.ts';
 import { STAGE_RECORD, stageAnswer } from '../ingest/document/testing/stageAnswers.ts';
@@ -35,6 +37,9 @@ import {
     UNBOUNDED_PLACES,
 } from '../repositories/testing/maskedJob.ts';
 import { ACCOUNTS_AT_ONCE } from '../repositories/accountSweep.ts';
+import { inTransaction } from '../repositories/postgresError.ts';
+import { eraseDocument, erasePerson } from '../repositories/storeErasure.ts';
+import { WRITER_PARTS, readWriterLeft, writerOf } from '../repositories/writerRows.ts';
 import { apiKeyWorld, type WrittenKey } from '../repositories/testing/apiKeyWorld.ts';
 import { insertFlow, insertRefreshFamily } from '../repositories/testing/edgeCredentials.ts';
 import { answersHeld, answersHeldWithin, held } from '../repositories/testing/held.ts';
@@ -45,11 +50,13 @@ import { EMBEDDING_DIMENSIONS } from '../schema/columns.ts';
 import { MaskerRefused } from '../masker/channel.ts';
 import { INGEST_JOB_ATTEMPTS, OAUTH_CODE_LIFETIME_SECONDS } from '../schema/index.ts';
 import { SESSION_KEY } from '../session/testing/boundClient.ts';
-import { CHAT_PURPOSES, MODEL_SETTINGS, ModelCallDeferred, ModelCallMisconfigured, ModelCallRefused, ModelCallRetryable, ModelCallStopped, ModelCallTimedOut, readModelSettings, type EmbeddingsAnswer, type EmbeddingsRequest, requestsOf, type JsonRequests } from '../../../../packages/model-client/src/index.ts';
+import { CHAT_PURPOSES, MODEL_SETTINGS, ModelClient, lineupOf, ModelCallDeferred, ModelCallMisconfigured, ModelCallRefused, ModelCallRetryable, ModelCallStopped, ModelCallTimedOut, readModelSettings, type EmbeddingsAnswer, type EmbeddingsRequest, requestsOf, type JsonRequests } from '../../../../packages/model-client/src/index.ts';
 import { EVERY_MODEL } from '../../../../packages/model-client/src/testing/models.ts';
+import { chatAnswer, openaiDouble, openaiError } from '../../../../packages/model-client/src/testing/openaiDouble.ts';
+import type { Answer } from '../../../../packages/model-client/src/testing/server.ts';
 import {
     ACCOUNT_SWEEP_LOTS, createIngestWorker, INGEST_JOB_DEADLINE_MS, INGEST_JOB_DEFERRAL_LEAST_MS, INGEST_JOB_DEFERRAL_LONGEST_PAUSE_MS, INGEST_JOB_DEFERRAL_PAUSE_MS, INGEST_JOB_LEASE_MARGIN_MS,
-    INGEST_JOB_RETRY_PAUSES_MS, INGEST_JOB_WAIT_HORIZON_LONGEST_MS, INGEST_JOB_WAIT_HORIZON_MS, INGEST_QUEUE_BATCH, INGEST_QUEUE_RETRY_PAUSE_MS, INGEST_QUEUE_SWEEP_INTERVAL_MS, INGEST_WORKER_RELEASE_MS, lasting,
+    INGEST_JOB_DOUBTFUL_DEFERRALS, INGEST_JOB_RETRY_PAUSES_MS, INGEST_JOB_WAIT_HORIZON_LONGEST_MS, INGEST_JOB_WAIT_HORIZON_MS, INGEST_QUEUE_BATCH, INGEST_QUEUE_RETRY_PAUSE_MS, INGEST_QUEUE_SWEEP_INTERVAL_MS, INGEST_WORKER_RELEASE_MS, lasting,
     pauseMs, timeLeftMs, type IngestWorker, type IngestWorkerOptions,
     type JobEnded, type WorkerTimer,
 } from './ingestWorker.ts';
@@ -928,8 +935,8 @@ test('a quota a stage\'s request met before the job\'s deadline overtook its oth
 // @lesson -- red where the queue ignores a retry's wait: a 429 whose retry-after passes what the client waits inside one call ends
 // the call, its wait handed back, and the queue claims the job again a second and three seconds after, each attempt meeting the
 // same limit, then fails it for good.
-test('a retry whose answer said to wait longer than the client waits leaves the stage available at that wait, its attempt counted: from the brief\'s model call and from the passages\' vectors', WAITS, async (t) => {
-    for (const [where, memory, at] of [['the brief', 48, 1], ['the vectors', 49, 0]] as const) {
+test('a retry whose answer said to wait longer than the client waits leaves the stage available at that wait: the passages\' vectors\', its attempt counted; the brief\'s, whose call the provider never took, not', WAITS, async (t) => {
+    for (const [where, memory, at, state, attempts] of [['the brief', 48, 1, 'deferred', 0], ['the vectors', 49, 0, 'retried', 1]] as const) {
         await emptyQueue();
         const p = await project();
         let limited = true;
@@ -942,21 +949,21 @@ test('a retry whose answer said to wait longer than the client waits leaves the 
         // The stage that meets the limit: the first, of the vectors; the second, of the brief, once the first has committed.
         await w.ended(at + 1);
         const stage = (await stagesOf(j))[at]!;
-        assert.deepEqual(w.endings[at], { jobId: stage, attempt: 1, state: 'retried', outcome: { failure: 'ModelCallRetryable', code: 'rate_limit_exceeded' } }, where);
+        assert.deepEqual(w.endings[at], { jobId: stage, attempt: 1, state, outcome: { failure: 'ModelCallRetryable', code: 'rate_limit_exceeded' } }, where);
         const row = await jobRow(stage);
-        assert.deepEqual([row.state, row.attempts, row.deferrals, row.available_at.getTime()], ['queued', 1, 0, T0 + 120_000], `${where}: counted, at the answer's wait`);
+        assert.deepEqual([row.state, row.attempts, row.deferrals, row.available_at.getTime()], ['queued', attempts, 1 - attempts, T0 + 120_000], `${where}: at the answer's wait`);
         // Not a millisecond before its wait: the pass then claims nothing and arms the timer for the millisecond left.
         await until(t, () => w.timer.armed().includes(120_000), `${where}: a timer armed for the answer's wait`);
         w.setNow(119_999);
         w.timer.fireUpTo(120_000);
         await until(t, () => w.timer.armed().includes(1), `${where}: nothing claimed a millisecond before the wait`);
         assert.equal(w.endings.length, at + 1, `${where}: not before the wait`);
-        // At its wait, its second attempt, answered.
+        // At its wait, its next attempt, answered.
         limited = false;
         w.setNow(120_000);
         w.timer.fireUpTo(1);
         await w.ended(at + 2);
-        assert.deepEqual([w.endings[at + 1]?.jobId, w.endings[at + 1]?.attempt, w.endings[at + 1]?.state], [stage, 2, 'succeeded'], where);
+        assert.deepEqual([w.endings[at + 1]?.jobId, w.endings[at + 1]?.attempt, w.endings[at + 1]?.state], [stage, attempts + 1, 'succeeded'], where);
         await w.worker.close({ drainMs: 1 });
     }
 });
@@ -1036,9 +1043,10 @@ test('every model call and every embedding request of a version\'s stages carrie
     assert.deepEqual(embeddings.requests.map((r) => [r.caller.replace(/_prj_w\d+$/, '_'), r.purpose]), [[PASSAGES, 'embedding'], [RECORDS, 'embedding']]);
 });
 
-// @lesson -- red with a stage's call held to its own budget (ingestWorker.ts, attempt, `generating`): a records' answer that takes four
-// minutes on a slower model cut at its budget, tried again and cut again, every attempt of the job alike, its records never written.
-test('every model call of a version\'s stages may take what its attempt has left: a call whose own budget is shorter is given the job\'s deadline from the attempt\'s start', WAITS, async (t) => {
+// @lesson -- red with a stage's call held to its own budget (ingestWorker.ts, attempt, `generating`): a brief that takes three
+// minutes on a slower model cut at its budget, tried again and cut again, every attempt of the job alike, never written; red with a part's of
+// the records given all that is left: one that is cut leaves its halves no time.
+test('the calls of a brief and of a schema step may take what their attempt has left, though their own budgets are shorter; a part\'s of the records, two thirds of what is left before the time its records are written in', WAITS, async (t) => {
     await emptyQueue();
     const p = await project();
     const transport = answering();
@@ -1047,8 +1055,8 @@ test('every model call of a version\'s stages may take what its attempt has left
     await enqueueIngestJob(s.db, job(p, 45), new Date(T0));
     await w.ended(3);
     assert.deepEqual(w.endings.map((e) => e.state), ['succeeded', 'succeeded', 'succeeded']);
-    assert.deepEqual(transport.attempts.map((a) => [a.purpose, a.timeoutMs]), [['brief', 900_000], ['schema', 900_000], ['extraction', 900_000]],
-        'each call the attempt\'s whole time, its clock not moved: not 120, 180 and 240 seconds of its own');
+    assert.deepEqual(transport.attempts.map((a) => [a.purpose, a.timeoutMs]), [['brief', 900_000], ['schema', 900_000], ['extraction', 510_000]],
+        'the attempt\'s whole time, its clock not moved, not 120 and 180 seconds of their own; of the records, two thirds of its first 85%');
 });
 
 // @lesson -- red with the time an attempt has left handed on as the clock reads it (ingestWorker.ts, attempt, `generating`): a budget of a
@@ -1063,7 +1071,8 @@ test('the time a stage\'s call is given of its attempt is a whole number of mill
     await enqueueIngestJob(s.db, job(p, 46), new Date(T0));
     await w.ended(3);
     const given = transport.attempts.map((a) => a.timeoutMs);
-    assert.ok(given.length === 3 && given.every((ms) => ms !== null && Number.isSafeInteger(ms) && ms > 899_000 && ms < 900_000), JSON.stringify(given));
+    const most = [900_000, 900_000, 510_000];
+    assert.ok(given.length === 3 && given.every((ms, k) => ms !== null && Number.isSafeInteger(ms) && ms > most[k]! - 1_000 && ms < most[k]!), JSON.stringify(given));
 });
 
 // @lesson -- red with what an attempt has left rounded rather than cut (ingestWorker.ts, timeLeftMs): a call handed up to half a millisecond
@@ -1124,7 +1133,7 @@ test('a refusal that lasts is never tried again: the provider refusing the brief
     const [, brief] = await stagesOf(j);
     assert.deepEqual(w.endings[1], { jobId: brief, attempt: 1, state: 'failed', outcome: { failure: 'ModelCallRefused' } });
     const line = w.lines.find((one) => one.message === 'job_attempt_ended' && one.jobId === brief);
-    assert.deepEqual([line?.severity, line?.state, line?.outcome], ['ERROR', 'failed', { failure: 'ModelCallRefused', codeClass: 'none', transient: false }]);
+    assert.deepEqual([line?.severity, line?.state, line?.outcome], ['ERROR', 'failed', { failure: 'ModelCallRefused', codeClass: 'none', transient: false, provider: { outcome: 'refused', status: 400 } }]);
     assert.ok(!JSON.stringify(w.lines).includes('credentials refused'), 'nothing of the provider\'s text');
     const row = await jobRow(brief!);
     assert.deepEqual([row.state, row.attempts, row.request], ['failed', 1, null]);
@@ -1133,6 +1142,87 @@ test('a refusal that lasts is never tried again: the provider refusing the brief
     w.timer.fireUpTo(Number.POSITIVE_INFINITY);
     await until(t, async () => (await claimIngestJobsCounting(s.db, new Date(T0 + 20 * 60_000), 10, new Date(T0 + 30 * 60_000))).jobs.length === 0, 'an empty claim');
     assert.equal(callsOf(transport, BRIEF_CALLER), 1, 'one call of the brief in all');
+});
+
+/**
+ * A worker whose models are the product's own client, on a double of the provider over the loopback that answers each call by its answer's schema, by `script`; a
+ * call is one request unless `attempts` says more. The clock a request's time is read on stands, so that a machine that stalls makes no connection's drop late.
+ */
+async function onAProvider(t: TestContext, script: (schema: string, prompt: string) => Answer, attempts = 1) {
+    // Once a test: two mocks of one method are put back in the order they were made, which leaves the first where the clock was.
+    if ((performance.now as { readonly mock?: unknown }).mock === undefined) t.mock.method(performance, 'now', () => 0);
+    const double = await openaiDouble(({ body }) => {
+        const asked = body as { readonly response_format: { readonly json_schema: { readonly name: string } }; readonly messages: ReadonlyArray<{ readonly content: string | ReadonlyArray<{ readonly text: string }> }> };
+        const prompt = asked.messages.map(({ content }) => (typeof content === 'string' ? content : content.map((part) => part.text).join(''))).join('\n');
+        return script(asked.response_format.json_schema.name, prompt);
+    });
+    t.after(() => double.close());
+    const settings = readModelSettings({ ...EVERY_MODEL, [MODEL_SETTINGS.baseUrl]: double.url, [MODEL_SETTINGS.apiKey]: PROVIDER_KEY, [MODEL_SETTINGS.attempts]: String(attempts) }, { purposes: CHAT_PURPOSES, dimensions: EMBEDDING_DIMENSIONS });
+    return { double, w: await worker(t, { models: { transport: new ModelClient({ settings }), lineup: lineupOf(settings), requests: requestsOf(settings) } }) };
+}
+const PROVIDER_KEY = 'sk-TEST-key-0123456789abcdefghijklmnopqrstuvwxyz';
+/** Words of the provider's own, in the message of each refusal a lesson has it give. */
+const ITS_WORDS = 'TEST quillfeather says no';
+/** What a version's later stages are answered with, by the schema of the answer asked for. */
+const stageAnswerTo = (schema: string): Answer => chatAnswer(stageAnswer(schema === 'document_brief' ? BRIEF_CALLER : schema === 'document_types' ? SCHEMA_CALLER : RECORDS_CALLER)!.text);
+
+// @lesson -- red with the line silent on it (ingestWorker.ts, `alone`; fields.ts, providerFields): whoever runs the installation reads `unlisted` where the
+// key was refused; red with the provider's code written as it came: a word of the provider's own choosing on the line.
+test('@lesson each refusal of the provider\'s ends its attempt as it did, and the attempt\'s line says it by its outcome, its status and its code, one of a closed set, and no word of the provider\'s is on any line or in the job', WAITS, async (t) => {
+    const refused = (status: number, code: string | null) => openaiError(status, 'invalid_request_error', code, ITS_WORDS);
+    const cases: ReadonlyArray<readonly [string, Answer, string, string, { readonly outcome: string; readonly status?: number; readonly code?: string }]> = [
+        ['a key', refused(401, 'invalid_api_key'), 'failed', 'ModelCallMisconfigured', { outcome: 'configuration', status: 401, code: 'invalid_api_key' }],
+        ['a scope', refused(403, 'missing_scope'), 'failed', 'ModelCallMisconfigured', { outcome: 'configuration', status: 403, code: 'missing_scope' }],
+        ['a quota', refused(429, 'insufficient_quota'), 'deferred', 'ModelCallDeferred', { outcome: 'deferred', status: 429, code: 'insufficient_quota' }],
+        ['a model not served', refused(404, 'model_not_found'), 'failed', 'ModelNotServed', { outcome: 'refused', status: 404, code: 'model_not_found' }],
+        ['a text refused', refused(400, 'content_filter'), 'failed', 'ModelCallRefused', { outcome: 'refused', status: 400, code: 'content_filter' }],
+        ['a code of its own', refused(400, 'its_own_code'), 'failed', 'ModelCallRefused', { outcome: 'refused', status: 400, code: 'unlisted' }],
+        ['a rate', refused(429, 'rate_limit_exceeded'), 'deferred', 'ModelCallRetryable', { outcome: 'retry', status: 429, code: 'rate_limit_exceeded' }],
+        ['a 500', refused(500, null), 'deferred', 'ModelCallRetryable', { outcome: 'retry', status: 500 }],
+        ['a 503', refused(503, null), 'deferred', 'ModelCallRetryable', { outcome: 'retry', status: 503 }],
+        ['a connection dropped at once', { drop: true }, 'deferred', 'ModelCallRetryable', { outcome: 'retry' }],
+        ['a call cut', refused(504, null), 'retried', 'ModelCallRetryable', { outcome: 'retry', status: 504 }],
+    ];
+    for (const [what, answer, state, failure, provider] of cases) {
+        await emptyQueue();
+        const { w } = await onAProvider(t, (schema) => (schema === 'document_brief' ? answer : stageAnswerTo(schema)));
+        const j = job(await project(), 300 + cases.findIndex(([name]) => name === what));
+        await w.worker.start();
+        await enqueueIngestJob(s.db, j, new Date(T0));
+        await w.ended(2);
+        const line = w.lines.find((one) => one.message === 'job_attempt_ended' && one.stage === 2) as { readonly outcome: Record<string, unknown> };
+        assert.deepEqual([w.endings[1]!.state, (w.endings[1]!.outcome as { failure?: string } | undefined)?.failure, line.outcome.provider], [state, failure, provider], what);
+        const [, brief] = await stagesOf(j);
+        const row = await jobRow(brief!);
+        assert.deepEqual([row.state, row.attempts, row.deferrals], state === 'failed' ? ['failed', 1, 0] : state === 'retried' ? ['queued', 1, 0] : ['queued', 0, 1], `${what}: its row`);
+        const held = JSON.stringify([w.lines, w.endings, row]);
+        assert.ok(!held.includes('quillfeather') && !held.includes(PROVIDER_KEY), `${what}: no word of the provider's, nor the key`);
+        assert.ok(!JSON.stringify(w.lines).includes('its_own_code'), `${what}: a code of its own on no line, only in the job its writer reads`);
+        assert.ok(!Object.hasOwn(w.endings[1]!.outcome ?? {}, 'provider'), `${what}: the line's alone, never the job's outcome`);
+        await w.worker.close({ drainMs: 0 });
+    }
+});
+
+// @lesson -- red with what was left unread kept to the document's row (ingestWorker.ts, `alone`): the line of a version short of a part says `succeeded` and no
+// more; red with a part's refusal told to the attempt (`generating`, callerGoesOn): the document has no record at all.
+test('@lesson a third stage one of whose parts the provider refuses for good writes the others\' records, and its line says how many sections it read in part and why; the job\'s outcome says what it said', WAITS, async (t) => {
+    await emptyQueue();
+    // A section of a fact a line, more than one answer holds: read whole for its first records, then the one part it leaves.
+    const content = Array.from({ length: PART_RECORDS + 5 }, (_, k) => `The entry ${k + 1} of ${PERSON}.`).join('\n');
+    const { w, double } = await onAProvider(t, (schema, prompt) => {
+        if (schema !== 'document_records') return stageAnswerTo(schema);
+        if (prompt.includes('<part>')) return openaiError(400, 'invalid_request_error', 'content_filter', ITS_WORDS);
+        return chatAnswer(JSON.stringify({ passages: [], records: Array.from({ length: PART_RECORDS }, (_, k) => ({ ...STAGE_RECORD, statement: `The entry ${k + 1}.`, evidence: `The entry ${k + 1} of ${PERSON}.` })) }));
+    });
+    const p = await project();
+    await w.worker.start();
+    await enqueueIngestJob(s.db, job(p, 330, content), new Date(T0));
+    await w.ended(3);
+    const line = w.lines.find((one) => one.message === 'job_attempt_ended' && one.stage === 3) as { readonly state: string; readonly severity: string; readonly outcome: Record<string, unknown> };
+    assert.deepEqual([line.state, line.severity, line.outcome], ['succeeded', 'INFO', { written: PART_RECORDS, provider: { outcome: 'refused', status: 400, code: 'content_filter' }, sections: 1, unread: 0, inPart: 1 }]);
+    assert.deepEqual(w.endings[2]!.outcome, { written: PART_RECORDS }, 'the job\'s, as at any stage');
+    assert.equal((await rowsOf(p.projectId)).length, PART_RECORDS);
+    assert.equal(double.requests.length, 4, 'the brief, the types, the section, and its part once: a part refused for good is not asked again');
 });
 
 test('a body the contract refuses when its version\'s first stage runs ends the stage refused, by its issues\' paths alone, never tried again, no vector or model asked', WAITS, async (t) => {
@@ -3219,6 +3309,33 @@ test('a version\'s stages send their calls as the settings say, read at a start:
     ]);
 });
 
+// @lesson -- red with the parts of a section sent alike whatever its address takes (ingestWorker.ts, `leadMs`): where no cache holds what they share, all but the first wait for nothing,
+// and where one does each pays for the section that the first would have had it keep.
+test('@lesson the parts of a section go all at once to an address that takes no field of a cache\'s, and the first of them PART_LEAD_MS before the others to one that does', WAITS, async (t) => {
+    const page = Array.from({ length: 90 }, (_, k) => `TEST the gate ${k + 10} was opened`).join('\n');
+    for (const [n, cache] of (['off', 'on'] as const).entries()) {
+        await emptyQueue();
+        const transport = providerDouble(({ caller, prompt }) => (!caller.startsWith(RECORDS_CALLER) ? stageAnswer(caller) : { text: JSON.stringify({
+            records: passagesAsked(prompt).flatMap(({ ordinal, text }) => text.split('\n').map((line) => ({ ...STAGE_RECORD, fields: { ...STAGE_RECORD.fields, name: line }, statement: line, evidence: line, passage: ordinal })))
+                .slice(0, PART_RECORDS), passages: [],
+        }) }));
+        const w = await worker(t, { models: { transport, lineup: TEST_LINEUP, requests: startRequests({ [MODEL_SETTINGS.cacheBreakpoints]: cache }) } });
+        await w.worker.start();
+        const p = await project();
+        await enqueueIngestJob(s.db, job(p, 4_900 + n, page), new Date(T0));
+        const led = () => w.timer.armed().filter((ms) => ms === PART_LEAD_MS).length;
+        if (cache === 'on') {
+            for (; led() < 3; await new Promise<void>((resolve) => { setImmediate(resolve); })) t.signal.throwIfAborted();
+            assert.deepEqual([callsOf(transport, RECORDS_CALLER), led()], [2, 3], 'the section whole, then the first of what it left, the others waiting');
+            w.timer.fireUpTo(PART_LEAD_MS);
+        }
+        await w.ended(3);
+        assert.deepEqual([callsOf(transport, RECORDS_CALLER), led(), (await rowsOf(p.projectId)).length], [5, 0, 90], `with the cache's fields ${cache}`);
+        // One worker at a time has the queue: this one would take the next one's job.
+        await w.worker.close({ drainMs: 1 });
+    }
+});
+
 test('which failures last: a refusal of the provider, a statement the database refuses for itself; not a race lost, a timeout, a connection', () => {
     const coded = (code: string) => Object.assign(new Error('x'), { code });
     const cases: Array<[string, unknown, boolean]> = [
@@ -3982,13 +4099,16 @@ test('on a stage\'s last attempt, a 503 one request met before another request\'
     assert.equal(held.calls.length, 2);
 });
 
-/** A version's doors: each call site of its stages' calls, by the label its calls carry and the stage it is of; none has a fallback. */
+/**
+ * A version's doors: each call site of its stages' calls, by the label its calls carry and the stage it is of; none has a fallback. `away`, what the stage comes to
+ * where its provider does not take the door's call: put off, where a later stage had none taken before it.
+ */
 const DOORS = [
-    { door: 'the passages\' vectors', embedding: PASSAGES, stage: 0 },
-    { door: 'the brief\'s call', model: BRIEF_CALLER, stage: 1 },
-    { door: 'the schema step\'s call', model: SCHEMA_CALLER, stage: 2 },
-    { door: 'a section\'s records\' call', model: RECORDS_CALLER, stage: 2 },
-    { door: 'the records\' vectors', embedding: RECORDS, stage: 2 },
+    { door: 'the passages\' vectors', embedding: PASSAGES, stage: 0, away: 'retried' },
+    { door: 'the brief\'s call', model: BRIEF_CALLER, stage: 1, away: 'deferred' },
+    { door: 'the schema step\'s call', model: SCHEMA_CALLER, stage: 2, away: 'deferred' },
+    { door: 'a section\'s records\' call', model: RECORDS_CALLER, stage: 2, away: 'retried' },
+    { door: 'the records\' vectors', embedding: RECORDS, stage: 2, away: 'retried' },
 ] as const;
 
 /** The failure each outcome a door meets comes to, by its name. */
@@ -3997,13 +4117,13 @@ const FAILURE_OF = {
     'a retry spent': 'ModelCallRetryable', 'a refusal': 'ModelCallRefused',
 } as const;
 
-test('every door of a version\'s stages, every outcome: a stop, a configuration, a refusal fail its stage, a deferral defers it and a retry spent tries it again, none swallowed; and no call starts after the stage has ended, every call\'s signal aborted with it', WAITS, async (t) => {
+test('every door of a version\'s stages, every outcome: a stop, a configuration, a refusal fail its stage, a deferral defers it, and a retry spent tries it again, uncounted where it is a later stage\'s first call, none swallowed; and no call starts after the stage has ended, every call\'s signal aborted with it', WAITS, async (t) => {
     let memory = 4720;
     for (const door of DOORS) {
         await t.test(door.door, WAITS, async (st) => {
             for (const [what, outcome, ending] of [
                 ['a stop', { stop: 'TEST' }, 'failed'], ['a configuration', { misconfigured: 'TEST' }, 'failed'], ['a deferral', { defer: 120_000 }, 'deferred'],
-                ['a retry spent', { fail: 'TEST' }, 'retried'], ['a refusal', { refuse: 'TEST' }, 'failed'],
+                ['a retry spent', { fail: 'TEST' }, door.away], ['a refusal', { refuse: 'TEST' }, 'failed'],
             ] as const) {
                 await emptyQueue();
                 const p = await project();
@@ -4011,9 +4131,13 @@ test('every door of a version\'s stages, every outcome: a stop, a configuration,
                 const seen: Array<{ readonly signal: AbortSignal | undefined; readonly late: boolean }> = [];
                 let ended = () => false;
                 const record = (signal: AbortSignal | undefined) => { seen.push({ signal, late: ended() }); };
+                // A call of the records' that the provider could not take is made again while their time lasts: here it is over at the first.
+                let past = () => {};
                 const transport = providerDouble((sent) => {
                     record(sent.signal);
-                    return 'model' in door && sent.caller.startsWith(door.model) ? outcome : stageAnswer(sent.caller);
+                    if (!('model' in door && sent.caller.startsWith(door.model))) return stageAnswer(sent.caller);
+                    if (door.model === RECORDS_CALLER && what === 'a retry spent') past();
+                    return outcome;
                 });
                 const embeddings = embeddingDouble((sent) => {
                     record(sent.signal);
@@ -4021,6 +4145,7 @@ test('every door of a version\'s stages, every outcome: a stop, a configuration,
                 });
                 const w = await worker(st, { models: { transport, lineup: TEST_LINEUP, requests: CACHE_ON_NO_FAST }, embeddings: { transport: embeddings, embeddingModelName: 'text-embedding-3-large' } });
                 ended = () => w.endings.length > door.stage;
+                past = () => w.setNow(INGEST_JOB_DEADLINE_MS);
                 const j = job(p, memory++);
                 await enqueueIngestJob(s.db, j, new Date(T0));
                 await w.worker.start();
@@ -4336,4 +4461,383 @@ test('a quota that said no wait, beside a deferral of a second among the same at
     // @lesson -- red where, of two deferrals, the one that says a second is taken, the quota of no wait forgotten: the job comes
     // back in a second, where the quota alone waits five minutes.
     assert.deepEqual([w.endings[0]?.state, row.state, row.deferrals, row.available_at.getTime() - T0], ['deferred', 'queued', 1, INGEST_JOB_DEFERRAL_PAUSE_MS]);
+});
+
+// ------------------------------------------------------------------------------------------------- a provider that is away
+
+/** What a later stage put off for its provider came to, as its job's ending says it: the failure alone, where no code came with it. */
+const UNTAKEN = { failure: 'ModelCallRetryable' } as const;
+/** The later stages, each by the call it begins with. */
+const LATER = [{ stage: 2, caller: BRIEF_CALLER }, { stage: 3, caller: SCHEMA_CALLER }] as const;
+
+/** A started worker whose models answer as the stages' do, but for the calls of `caller`, which meet what `meets` gives where it gives anything. */
+async function meeting(t: TestContext, caller: string, meets: () => Outcome | undefined, given: Partial<IngestWorkerOptions> = {}) {
+    const models = providerDouble((sent) => (sent.caller.startsWith(caller) ? meets() : undefined) ?? stageAnswer(sent.caller));
+    const w = await worker(t, { models: { transport: models, lineup: TEST_LINEUP, requests: CACHE_ON_NO_FAST }, ...given });
+    await w.worker.start();
+    return { ...w, models, asked: () => callsOf(models, caller) };
+}
+
+/** A write's later stage `stage` after its first try, the stages before it written: its job. */
+async function triedOnce(w: { ended(n: number): Promise<void> }, j: NewIngestJob, stage: number): Promise<string> {
+    await enqueueIngestJob(s.db, j, new Date(T0));
+    await w.ended(stage);
+    return (await stagesOf(j))[stage - 1]!;
+}
+
+// @lesson -- red with a later stage's provider that took no call met as any failure is (ingestWorker.ts, failed, `untaken`): three tries in four seconds, and a document with no brief
+// for an outage of a minute; red with the pause not doubled, past an hour, or the same for every stage put off at once (awayPauseMs); and with the calls a work made not counted back
+// where their provider took none (workCalls.ts, made).
+test('@lesson a later stage whose provider takes none of its calls waits for it, its attempt not counted, at a pause that doubles from a second to an hour, each drawn in its upper half, its first wait stamped once; it asks one call a try, and is written by the first that is answered', WAITS, async (t) => {
+    const draws = [0, 0.5, 0.75];
+    for (const { stage, caller } of LATER) {
+        await emptyQueue();
+        let away = true;
+        let drawn = 0;
+        const w = await meeting(t, caller, () => (away ? { fail: 'TEST' } : undefined), { random: () => draws[drawn++ % draws.length]! });
+        const waiting = await triedOnce(w, job(await project(), 4_800 + stage), stage);
+        const pauses = [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1_024, 2_048, 3_600, 3_600, 3_600].map((seconds, n) => seconds * 1_000 * (1 + draws[n % draws.length]!) / 2);
+        const { since } = await waitedRow(waiting);
+        assert.notEqual(since, null);
+        let at = 0;
+        for (const [n, pause] of pauses.entries()) {
+            const row = await jobRow(waiting);
+            assert.deepEqual([row.state, row.attempts, row.deferrals, row.busy_deferrals, row.available_at.getTime() - T0 - at], ['queued', 0, n + 1, 0, pause], `stage ${stage}, try ${n + 1}`);
+            assert.deepEqual([w.endings.at(-1), (await waitedRow(waiting)).since], [{ jobId: waiting, attempt: 1, state: 'deferred', outcome: UNTAKEN }, since]);
+            away = n < pauses.length - 1;
+            at += pause;
+            w.setNow(at);
+            await endedFiring(t, w, stage + n + 1);
+        }
+        assert.deepEqual(w.endings[stage + pauses.length - 1], { jobId: waiting, attempt: 1, state: 'succeeded', outcome: { written: 1 } });
+        assert.equal(w.asked(), pauses.length + 1);
+        await w.worker.close({ drainMs: 1 });
+    }
+});
+
+test('@lesson the stages that one outage puts off at one instant come back at instants of their own, drawn by the worker itself', WAITS, async (t) => {
+    await emptyQueue();
+    const p = await project();
+    const w = await meeting(t, BRIEF_CALLER, () => ({ fail: 'TEST' }));
+    const jobs = Array.from({ length: 8 }, (_, n) => job(p, 4_810 + n));
+    await s.db.transaction(async (tx) => { for (const j of jobs) await enqueueIngestJob(tx, j, new Date(T0)); });
+    await w.ended(16);
+    const instants = await Promise.all(jobs.map(async (j) => (await briefOf(j)).at));
+    assert.ok(instants.every((at) => at >= 500 && at <= 1_000) && new Set(instants).size > 1, instants.join(' '));
+});
+
+// An answer's wait, whole, and the pause where it is the longer: a provider that says a minute each time is asked no more often than one that says none.
+// @lesson -- red with the longer of the two not waited (ingestWorker.ts, failed, waitMs): a wait cut short is met again, and a rate whose every refusal counts against it never ends.
+test('@lesson a later stage waits what its provider\'s answer said, whole, and its own pause where that is the longer', WAITS, async (t) => {
+    await emptyQueue();
+    const p = await project();
+    const w = await meeting(t, BRIEF_CALLER, () => ({ limited: 60_000 }), { random: () => 0 });
+    const waiting = await triedOnce(w, job(p, 4_820), 2);
+    let at = 0;
+    for (const [deferrals, waits] of [[0, 60_000], [6, 60_000], [7, 64_000], [20, 1_800_000]] as const) {
+        if (deferrals > 0) {
+            await s.sql`UPDATE core.ingest_jobs SET deferrals = ${deferrals} WHERE job_id = ${waiting}`;
+            w.setNow(at);
+            await endedFiring(t, w, w.endings.length + 1);
+        }
+        const row = await jobRow(waiting);
+        assert.deepEqual([row.attempts, row.deferrals, row.available_at.getTime() - T0 - at], [0, deferrals + 1, waits], `after ${deferrals} deferrals`);
+        at += waits;
+    }
+});
+
+// The queue's row has one count for what the provider keeps a stage waiting for, and one for the masker: a quota met after an absence waits longer at once, an hour at the most, and
+// an absence after a quota too; neither lengthens the masker's pause, which frees its turns in seconds, after the stage has paid for its calls.
+// @lesson -- red with an absence counted as a busy masker's (ingestWorker.ts, failed): the masker, met busy once the provider is back, put the stage and its paid calls off for minutes.
+test('@lesson a quota\'s pauses and an absent provider\'s double on one count, the provider\'s, and a busy masker\'s on its own', WAITS, async (t) => {
+    await emptyQueue();
+    const met: Outcome[] = [{ fail: 'TEST' }, { fail: 'TEST' }, { fail: 'TEST' }, { defer: null }, { fail: 'TEST' }];
+    const masker = stagesMasker();
+    let busy = 1;
+    const w = await meeting(t, BRIEF_CALLER, () => met.shift(), { random: () => 0, masker: { ...masker, async derivedMask(request) {
+        if (busy === 0) return masker.derivedMask(request);
+        busy -= 1;
+        throw new MaskerRefused('masker_busy');
+    } } });
+    const waiting = await triedOnce(w, job(await project(), 4_825), 2);
+    const waits = [];
+    for (let at = 0; ; at += waits.at(-1)!, w.setNow(at), await endedFiring(t, w, waits.length + 2)) {
+        const row = await jobRow(waiting);
+        if (row.state !== 'queued') break;
+        waits.push(row.available_at.getTime() - T0 - at);
+    }
+    assert.deepEqual(waits, [500, 1_000, 2_000, 8 * INGEST_JOB_DEFERRAL_PAUSE_MS, 8_000, INGEST_JOB_RETRY_PAUSES_MS[0]], 'absent three times, its quota spent, absent again, then the masker busy');
+    const row = await jobRow(waiting);
+    assert.deepEqual([row.state, row.attempts, row.deferrals, row.busy_deferrals], ['succeeded', 1, 6, 1]);
+});
+
+// What the queue holds says nothing of a 500 but that it came: the provider's outage, which ends, or this text's own doing, which does not.
+// @lesson -- red with a 500 waited for as a refused connection is, and a text that always meets one tried for a week; red with its tries counted from the first, and a night of 500s failing
+// every document written in it (ingestWorker.ts, INGEST_JOB_DOUBTFUL_DEFERRALS); red with a counted try's pause a retry's, its last three tries spent in three seconds.
+test('@lesson a later stage whose provider always answers 500 ends failed at its 39th try: thirty-six uncounted, a night and a day at the most, then its attempts, an hour apart at the most', WAITS, async (t) => {
+    await emptyQueue();
+    const { w, double } = await onAProvider(t, (schema) => (schema === 'document_brief' ? openaiError(500, 'server_error', null, ITS_WORDS) : stageAnswerTo(schema)));
+    await w.worker.start();
+    const waiting = await triedOnce(w, job(await project(), 4_830), 2);
+    const pauses: number[] = [];
+    for (let at = 0; ; w.setNow(at), await endedFiring(t, w, pauses.length + 2)) {
+        const row = await jobRow(waiting);
+        if (row.state !== 'queued') break;
+        pauses.push(row.available_at.getTime() - T0 - at);
+        at += pauses.at(-1)!;
+    }
+    const tries = w.endings.slice(1);
+    assert.deepEqual([tries.length, double.requests.length], [39, 39], 'one request a try');
+    assert.deepEqual(tries.map(({ state, attempt }) => `${state} ${attempt}`), [...Array.from({ length: INGEST_JOB_DOUBTFUL_DEFERRALS }, () => 'deferred 1'), 'retried 1', 'retried 2', 'failed 3']);
+    const row = await jobRow(waiting);
+    assert.deepEqual([row.state, row.attempts, row.deferrals, row.outcome], ['failed', 3, 36, UNTAKEN]);
+    const uncounted = pauses.slice(0, 36).reduce((sum, ms) => sum + ms, 0) / HOUR_MS;
+    assert.ok(uncounted > 12.5 && uncounted < 25.2, `${uncounted} hours before the first attempt that counts`);
+    assert.ok(pauses.slice(36).every((ms) => ms >= HOUR_MS / 2 && ms <= HOUR_MS), pauses.slice(36).join(' '));
+});
+
+// @lesson -- red with the count read of every deferral, a busy masker's among them, or with a provider that was away held to it (ingestWorker.ts, failed, `counted`): a week's horizon is
+// what bounds the wait for a provider that takes nobody's call, whatever it has lasted.
+test('@lesson past thirty-six deferrals but a busy masker\'s a failure its own text may cause counts a later stage\'s attempt, a 500 or a connection made and dropped; a rate, an overload, a front that reaches nothing do not, on its last attempt as on its first', WAITS, async (t) => {
+    const status = (code: number) => openaiError(code, 'server_error', null, ITS_WORDS);
+    for (const [n, [what, answer, deferrals, busy, attempts, state]] of ([
+        ['a 500, its thirty-sixth', status(500), 35, 0, 0, 'deferred'], ['a 500, past them', status(500), 36, 0, 0, 'retried'], ['a 500, seven of them a busy masker\'s', status(500), 42, 7, 0, 'deferred'],
+        ['a 500, past them, on its last attempt', status(500), 36, 0, 2, 'failed'], ['a connection dropped', { drop: true }, 36, 0, 0, 'retried'], ['a front\'s own 5xx', status(520), 36, 0, 0, 'retried'],
+        ['a 503', status(503), 36, 0, 2, 'deferred'], ['a 502', status(502), 200, 0, 2, 'deferred'], ['a rate', openaiError(429, 'requests', 'rate_limit_exceeded', ITS_WORDS), 200, 0, 2, 'deferred'],
+    ] as const).entries()) {
+        await emptyQueue();
+        let refusing = false;
+        const { w } = await onAProvider(t, (schema) => (schema === 'document_brief' && refusing ? answer : schema === 'document_brief' ? status(503) : stageAnswerTo(schema)));
+        await w.worker.start();
+        const waiting = await triedOnce(w, job(await project(), 4_840 + n), 2);
+        refusing = true;
+        await s.sql`UPDATE core.ingest_jobs SET deferrals = ${deferrals}, busy_deferrals = ${busy}, attempts = ${attempts} WHERE job_id = ${waiting}`;
+        w.setNow(1_000);
+        await endedFiring(t, w, 3);
+        const row = await jobRow(waiting);
+        assert.deepEqual([w.endings[2]!.state, row.attempts, row.deferrals, row.busy_deferrals], [state, attempts + (state === 'deferred' ? 0 : 1), deferrals + (state === 'deferred' ? 1 : 0), busy], what);
+        await w.worker.close({ drainMs: 1 });
+    }
+});
+
+// What an attempt paid for before its provider took no more: a call answered, if only with what is no JSON, or cut. Each such attempt counts, as a stage has three.
+// @lesson -- red with the attempt's last failure alone read (ingestWorker.ts, failed, `calls.taken`): a provider that answers a call and refuses the next has the first paid for at
+// every try for a week.
+test('@lesson an attempt whose provider took one call and refused the next counts, whichever was taken: a first answer that is no JSON, a call cut, the types before the records; one that took none does not', WAITS, async (t) => {
+    const [busy, cut, prose] = [openaiError(503, 'server_error', null, ITS_WORDS), openaiError(504, 'server_error', null, ITS_WORDS), chatAnswer('no JSON')];
+    for (const [n, [what, schema, answers, stage, state]] of ([
+        ['an answer that is no JSON, then a 503', 'document_brief', [prose, busy, busy], 2, 'retried'], ['a call cut, then a 503', 'document_brief', [cut, busy], 2, 'retried'],
+        ['a 503, then a call cut', 'document_brief', [busy, cut], 2, 'retried'], ['two 503s', 'document_brief', [busy, busy], 2, 'deferred'],
+        ['the types, then a 503 at the records', 'document_records', [busy, busy], 3, 'retried'], ['two 503s at the types', 'document_types', [busy, busy], 3, 'deferred'],
+    ] as const).entries()) {
+        await emptyQueue();
+        const left: Answer[] = [...answers];
+        // A records' call that the provider did not take is made again while their time lasts: here it is over with the last of them.
+        let past = () => {};
+        const { w } = await onAProvider(t, (asked) => {
+            const met = asked === schema ? left.shift() : undefined;
+            if (asked === 'document_records' && left.length === 0) past();
+            return met ?? stageAnswerTo(asked);
+        }, 2);
+        past = () => w.setNow(INGEST_JOB_DEADLINE_MS);
+        await w.worker.start();
+        const waiting = await triedOnce(w, job(await project(), 4_860 + n), stage);
+        const row = await jobRow(waiting);
+        assert.deepEqual([w.endings[stage - 1]?.jobId, w.endings[stage - 1]?.state, row.attempts, row.deferrals, left.length], [waiting, state, state === 'retried' ? 1 : 0, state === 'retried' ? 0 : 1, 0], what);
+        await w.worker.close({ drainMs: 1 });
+    }
+});
+
+// The vectors' provider is one a stage's work asks too. A typed write's third stage asks for its records' vectors and nothing else: refused, it has paid for nothing.
+test('@lesson a typed write\'s third stage waits for a provider that takes no request of its records\' vectors, uncounted, and is written once it does, no model asked', WAITS, async (t) => {
+    await emptyQueue();
+    let away = true;
+    const embeddings = embeddingDouble((sent) => (sent.caller.startsWith(RECORDS) && away ? { fail: 'TEST' } : { embed: true }));
+    const models = answering();
+    const w = await worker(t, { models: { transport: models, lineup: TEST_LINEUP, requests: CACHE_ON_NO_FAST }, embeddings: { transport: embeddings, embeddingModelName: 'text-embedding-3-large' } });
+    await w.worker.start();
+    const p = await project();
+    const waiting = await triedOnce(w, await typedJob(p, 4_870), 3);
+    const row = await jobRow(waiting);
+    assert.deepEqual([w.endings[2], row.attempts, row.deferrals], [{ jobId: waiting, attempt: 1, state: 'deferred', outcome: UNTAKEN }, 0, 1]);
+    away = false;
+    w.setNow(1_000);
+    await endedFiring(t, w, 4);
+    assert.deepEqual([w.endings[3]?.state, models.attempts.length, (await rowsOf(p.projectId)).length], ['succeeded', 0, 1]);
+});
+
+/** Numbers in [0, 1) drawn from `seed` (mulberry32): the same for the same seed. */
+function drawnFrom(seed: number): () => number {
+    let state = seed;
+    return () => {
+        state = (state + 0x6d2b79f5) | 0;
+        let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
+        mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
+        return ((mixed ^ (mixed >>> 14)) >>> 0) / 4_294_967_296;
+    };
+}
+
+// A provider that answers, cuts and refuses at random, each request of each call, until a version is written or has failed; what it took is its own account of it.
+// @lesson -- red with any request it took left out of what an attempt's end is decided by (client.ts, json.ts, workCalls.ts): a document pays for its calls for as long as they are
+// refused after one was taken.
+test('@lesson whatever a provider answers, cuts and refuses, in whatever order, a later stage pays for three attempts at the most: each one put off uncounted had no request taken, and each one counted had one', { timeout: 60_000 }, async (t) => {
+    const refusals: readonly Answer[] = [
+        openaiError(500, 'server_error', null, 'TEST'), openaiError(502, 'server_error', null, 'TEST'), openaiError(503, 'server_error', null, 'TEST'), openaiError(429, 'requests', 'rate_limit_exceeded', 'TEST'),
+        openaiError(429, 'requests', 'rate_limit_exceeded', 'TEST', null, { 'retry-after': '0' }), openaiError(503, 'server_error', null, 'TEST', null, { 'retry-after': '120' }), { drop: true },
+    ];
+    const seen = { deferred: 0, retried: 0, failed: 0, succeeded: 0 };
+    for (let seed = 1; seed <= 24; seed += 1) {
+        await emptyQueue();
+        const draw = drawnFrom(seed);
+        const [refused, cut] = [0.3 + 0.6 * draw(), 0.6 * draw()];
+        // The attempts that had a request taken, each by how many had ended before it: one write's stages run one after the other.
+        const paid = new Set<number>();
+        let endings: readonly JobEnded[] = [];
+        const { w } = await onAProvider(t, (schema) => {
+            const drawn = draw();
+            if (drawn < refused) return refusals[Math.floor(draw() * refusals.length)]!;
+            paid.add(endings.length);
+            return drawn < refused + cut * (1 - refused) ? openaiError(504, 'server_error', null, 'TEST') : draw() < 0.2 ? chatAnswer('no JSON') : stageAnswerTo(schema);
+        }, 1 + Math.floor(2 * draw()));
+        endings = w.endings;
+        await w.worker.start();
+        await enqueueIngestJob(s.db, job(await project(), 4_900 + seed), new Date(T0));
+        await w.ended(1);
+        for (;;) {
+            const [next] = await s.sql<Array<{ at: Date | null }>>`SELECT min(available_at) AS at FROM core.ingest_jobs WHERE kind = 'stage' AND state IN ('queued', 'running')`;
+            if (next!.at === null) break;
+            w.setNow(next!.at.getTime() - T0);
+            await endedFiring(t, w, w.endings.length + 1);
+        }
+        const counted = new Map<string, number>();
+        for (const [n, { jobId, state }] of w.endings.entries()) {
+            if (n === 0) continue;
+            assert.equal(paid.has(n), state !== 'deferred', `seed ${seed}, attempt ${n}: ${state}`);
+            if (state !== 'deferred') counted.set(jobId, (counted.get(jobId) ?? 0) + 1);
+            seen[state as keyof typeof seen] += 1;
+        }
+        assert.ok([...counted.values()].every((attempts) => attempts <= INGEST_JOB_ATTEMPTS), `seed ${seed}: ${[...counted.values()].join(' ')} attempts paid for`);
+        // Its connections with it: twenty-four workers' would be a hundred, held to the lesson's end.
+        await w.worker.close({ drainMs: 1 });
+        await w.database.close();
+    }
+    assert.ok(seen.deferred > 40 && seen.retried > 8 && seen.failed > 2 && seen.succeeded > 16, `the control: ${JSON.stringify(seen)}`);
+});
+
+/** A write's later stage waiting for its provider, at T0 + 1 s: put off once by `outcome`, which every call of its caller meets until the lesson has it answered. */
+async function putOff(t: TestContext, { stage, caller }: typeof LATER[number], outcome: Outcome, j: NewIngestJob) {
+    let away = true;
+    const w = await meeting(t, caller, () => (away ? outcome : undefined), { random: () => 1 - Number.EPSILON });
+    const waiting = await triedOnce(w, j, stage);
+    const row = await jobRow(waiting);
+    assert.deepEqual([w.endings.at(-1)?.state, row.state, row.attempts, row.deferrals, row.available_at.getTime() - T0], ['deferred', 'queued', 0, 1, 1_000], 'the control');
+    return { ...w, waiting, back: () => { away = false; } };
+}
+
+/** What may come to the document `documentId` of `p`, its one write under `memory`, while a stage of it waits: each by the statements that write it. */
+const MEANWHILE: Readonly<Record<string, (t: TestContext, p: Awaited<ReturnType<typeof project>>, documentId: string, memory: number) => Promise<unknown>>> = {
+    'its deletion': (_, p, documentId) => eraseDocument(s.db, { projectId: p.projectId, documentId }),
+    'its Space\'s deletion': (_, p) => s.sql`UPDATE core.clusters SET deleted_at = now() WHERE project_id = ${p.projectId}`,
+    'its project\'s deletion': (_, p) => s.sql`UPDATE core.projects SET deleted_at = now() WHERE project_id = ${p.projectId}`,
+    'the erasure of its writer': async (_, p) => {
+        const writer = writerOf(p.projectId, { kind: 'subject', id: p.owner }, TEST_CHANGE_OWNERS);
+        for (let part = await readWriterLeft(s.db, writer); part !== null; part = await readWriterLeft(s.db, writer)) await inTransaction(s.db, (tx) => WRITER_PARTS[part!]!.take(tx, writer, T0, 100));
+    },
+    'the erasure of a person it names': (_, p) => erasePerson(s.db, { projectId: p.projectId, tags: [PERSON], erasureKeys: [], pieceKeys: [] },
+        async (texts) => texts.map(({ text }) => ({ text, pieceKeys: [], entries: [] }))),
+    'a newer version of it': async (t, p, _, memory) => {
+        const next = job(p, memory, `Met ${PERSON} again, a week later.`);
+        await enqueueIngestJob(s.db, next, new Date(T0));
+        await until(t, async () => (await stagesOf(next)).length >= 2, 'the newer version\'s first stage committed');
+    },
+};
+
+// @lesson -- red with a provider's absence waited for past what ends the document, or otherwise than a quota's wait ends: a deleted document's text asked of the provider once it is back.
+test('@lesson what comes to a document while its stage waits for a provider that is away ends the wait as it ends a quota\'s, at the stage\'s next try: a deletion, its writer\'s erasure and a newer version have nothing of it asked, and a person erased from it is in nothing asked', WAITS, async (t) => {
+    const gone = { state: 'succeeded', outcome: { written: 0, unchanged: 'older_version' }, asked: 0 };
+    const ends: Readonly<Record<string, { readonly state: string; readonly outcome: object; readonly asked: number } | null>> = {
+        'its deletion': gone, 'its Space\'s deletion': { state: 'refused', outcome: { reason: 'space_not_found' }, asked: 0 },
+        'its project\'s deletion': { state: 'abandoned', outcome: { reason: 'project_gone' }, asked: 0 }, 'the erasure of its writer': null,
+        'the erasure of a person it names': { state: 'succeeded', outcome: { written: 1 }, asked: 1 }, 'a newer version of it': gone,
+    };
+    let memory = 5_000;
+    for (const later of LATER) {
+        for (const [what, comes] of Object.entries(MEANWHILE)) {
+            for (const [why, outcome] of [['a quota', { defer: 1_000 }], ['a provider away', { fail: 'TEST' }]] as const) {
+                await emptyQueue();
+                memory += 1;
+                const p = await project();
+                const j = job(p, memory);
+                const w = await putOff(t, later, outcome, j);
+                const [{ document_id: documentId }] = await s.sql<Array<{ document_id: string }>>`SELECT document_id FROM core.ingest_jobs WHERE job_id = ${w.waiting}`;
+                const [asked, tries] = [w.models.attempts.length, w.endings.length];
+                assert.ok(w.models.attempts.every((call) => call.prompt.includes(PERSON)), 'the control: each call so far names her');
+                await comes(t, p, documentId, memory);
+                w.back();
+                w.setNow(1_000);
+                await until(t, async () => {
+                    w.timer.fireUpTo(INGEST_QUEUE_SWEEP_INTERVAL_MS);
+                    return (await s.sql`SELECT 1 FROM core.ingest_jobs WHERE state IN ('queued', 'running')`).length === 0;
+                }, 'every stage ended');
+                const told = `${what}, stage ${later.stage}, ${why}`;
+                const since = w.models.attempts.slice(asked);
+                const row = await jobRow(w.waiting);
+                const own = w.endings.slice(tries).filter((one) => one.jobId === w.waiting).map(({ state, outcome: came }) => ({ state, outcome: came }));
+                await w.worker.close({ drainMs: 1 });
+                const end = ends[what]!;
+                if (end === null) {
+                    assert.deepEqual([row, own, since.length], [undefined, [], 0], `${told}: the stage gone with everything of hers`);
+                    continue;
+                }
+                assert.deepEqual([{ state: row.state, outcome: row.outcome }, own], [{ state: end.state, outcome: end.outcome }, [{ state: end.state, outcome: end.outcome }]], told);
+                // What was asked of this version's own text, and, a person erased from it, that nothing of hers was.
+                assert.equal(since.filter((call) => call.caller.startsWith(later.caller) && call.prompt.includes('yesterday')).length, end.asked, `${told}: what was asked of its text`);
+                assert.ok(what !== 'the erasure of a person it names' || since.every((call) => !call.prompt.includes(PERSON)), `${told}: nothing of hers`);
+            }
+        }
+    }
+});
+
+test('@lesson a worker that ends while a stage waits for its provider leaves the wait to the next, which goes on with it: its instant, its count, its first wait', WAITS, async (t) => {
+    for (const later of LATER) {
+        await emptyQueue();
+        const w = await putOff(t, later, { fail: 'TEST' }, job(await project(), 5_100 + later.stage));
+        const { since } = await waitedRow(w.waiting);
+        await w.worker.close({ drainMs: 1 });
+        const next = await meeting(t, later.caller, () => ({ fail: 'TEST' }), { random: () => 0 });
+        await until(t, () => next.timer.armed().includes(1_000), 'a timer armed for the stage');
+        assert.deepEqual([next.endings.length, next.asked()], [0, 0], 'not before its instant');
+        next.setNow(1_000);
+        await endedFiring(t, next, 1);
+        const row = await jobRow(w.waiting);
+        assert.deepEqual([next.endings[0]?.state, row.attempts, row.deferrals, row.available_at.getTime() - T0, (await waitedRow(w.waiting)).since], ['deferred', 0, 2, 2_000, since]);
+        await next.worker.close({ drainMs: 1 });
+    }
+});
+
+// @lesson -- red with a later stage's wait for its provider held to no horizon, or ending as another failure (ingestWorker.ts, putBack): a provider gone for good kept every document's brief to
+// come, and the one who asks for it waiting, for ever.
+test('@lesson a later stage whose provider is away a week ends as a quota\'s does, failed, wait_past_horizon, with the date of the try it would have waited for; its write\'s own end, and its passages, as they were', WAITS, async (t) => {
+    for (const later of LATER) {
+        await emptyQueue();
+        const p = await project();
+        const j = job(p, 5_110 + later.stage);
+        const w = await meeting(t, later.caller, () => ({ fail: 'TEST' }), { random: () => 0 });
+        const waiting = await triedOnce(w, j, later.stage);
+        const setBack = (ms: number) => s.sql`UPDATE core.ingest_jobs SET deferrals = 20, waiting_since = pg_catalog.now() - ${ms}::pg_catalog.float8 * interval '1 millisecond' WHERE job_id = ${waiting}`;
+        // Half an hour's pause within the horizon by ten minutes, then past it by as much, on the database's clock.
+        await setBack(INGEST_JOB_WAIT_HORIZON_MS - 40 * 60_000);
+        w.setNow(1_000);
+        await endedFiring(t, w, later.stage + 1);
+        assert.deepEqual([w.endings.at(-1)?.state, (await jobRow(waiting)).available_at.getTime() - T0], ['deferred', 1_000 + 30 * 60_000]);
+        await setBack(INGEST_JOB_WAIT_HORIZON_MS - 20 * 60_000);
+        w.setNow(1_000 + 30 * 60_000);
+        await endedFiring(t, w, later.stage + 2);
+        const outcome = { failure: 'wait_past_horizon', until: new Date(T0 + 1_000 + 60 * 60_000).toISOString() };
+        assert.deepEqual(w.endings.at(-1), { jobId: waiting, attempt: 1, state: 'failed', outcome });
+        const [row, page] = [await jobRow(waiting), await jobRow(j.jobId)];
+        assert.deepEqual([row.state, row.attempts, row.deferrals, row.outcome, page.state, page.outcome], ['failed', 1, 20, outcome, 'succeeded', { written: 1 }]);
+        assert.equal((await passagesOf(p.projectId)).length, 1);
+        await w.worker.close({ drainMs: 1 });
+    }
 });

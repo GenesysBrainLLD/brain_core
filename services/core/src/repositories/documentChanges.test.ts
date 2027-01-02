@@ -153,7 +153,7 @@ test('a third stage that writes no record writes the change row in its transitio
     const [two] = await claimed(s, [stageJob(written, 2)]);
     await runStageTwo(laterPorts(w, s.db, doubles), two!);
     const [three] = await claimed(s, [stageJob(written, 3)]);
-    assert.deepEqual(await runStageThree(laterPorts(w, s.db, doubles), three!), { kind: 'committed', written: 0 });
+    assert.deepEqual(await runStageThree(laterPorts(w, s.db, doubles), three!), { kind: 'committed', written: 0, unread: { sections: 1, unread: 1, inPart: 0, failure: null } });
     assert.deepEqual(told((await changeOf(written.documentId))!), { version: 1, stage: 3, change: 'stage', changes: 3, typeIds: [], typeIdsEver: [] });
 });
 
@@ -284,6 +284,7 @@ function eventsBySection(base: LaterDoubles) {
     const asked = { records: 0 };
     const doubles: LaterDoubles = { ...base, model: { ...base.model, model: { async completeJson(call) {
         if (!call.caller.startsWith(RECORDS_CALLER)) return inner.completeJson(call);
+        if (call.prompt.includes('<part>')) return { passages: [], records: [] };
         const n = ++asked.records;
         const passage = Number(/<passage ordinal="(\d+)"/u.exec(call.prompt)?.[1]);
         return { passages: [], records: Array.from({ length: MAX_RECORDS }, (_, k) => ({
@@ -339,7 +340,7 @@ test('a third stage of more records than a lot writes its change row once, with 
     log.clear();
     const records = SECTIONS * MAX_RECORDS;
     assert.deepEqual(await runStageThree(laterPorts(w, logged.db, doubles), three!), { kind: 'committed', written: records });
-    assert.equal(asked.records, SECTIONS, 'the control: its records asked once a section');
+    assert.equal(asked.records, SECTIONS, 'the control: its records given by one answer a section');
     const [event] = await s.sql<Array<{ type_id: string }>>`SELECT type_id FROM core.record_types WHERE project_id = ${w.projectId} AND type_name = 'event' AND version = 1`;
     const held = await s.sql<Array<{ type_id: string | null; n: number }>>`SELECT type_id, count(*)::int AS n FROM core.memories WHERE document_id = ${written.documentId} GROUP BY type_id`;
     assert.deepEqual(held.map((r) => [r.type_id, r.n]), [[event!.type_id, records]], 'every record under its type\'s id');

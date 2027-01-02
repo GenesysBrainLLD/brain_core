@@ -99,8 +99,8 @@ Three refusals of status 503 are to be sent again, as they are: `deadline_exceed
 nothing was written; and `unavailable`, among them a turn of the chat that wrote nothing because a deletion, an erasure or a retired answer
 met it meanwhile ([The chat](chat.md)), and one that is written, its reply in clear not made (below). Each is asked again after its
 `Retry-After`, a write under the same Idempotency-Key, which makes it the same write; the CLI and the SDKs do so themselves where they may,
-as [The two SDKs](sdks.md#what-a-call-does) say. A tool of the MCP takes no such key: the hosted server says of a write what it knows of it
-([The MCP](mcp.md#the-hosted-server)), and so does the local one, which says too for how long the same call is the same write ([The
+as [The two SDKs](sdks.md#what-a-call-does) say. A tool of the MCP takes no such key: the hosted server says of a write what it knows of it,
+and for how long the same call is the same write ([The MCP](mcp.md#the-hosted-server)), and so does the local one ([The
 MCP](mcp.md#the-local-server)). Two 503s are not. `answer_unavailable` says that the answer cannot be made here, its model not configured or
 stopped, and the rows alone are answered meanwhile. `model_provider_refused` says that the model provider refuses the installation's calls
 -- its key or the key's scope, its account, or an address that sends them elsewhere --: no wait ends that, so a program stops there and
@@ -119,7 +119,8 @@ refuses the call for another reason, a model or a path it does not serve among t
 that a wait may not end it: where asking again meets it once more, stop, and tell whoever runs the installation. A refusal never says what
 the provider wrote, its address or a model's name; [the core's line](../../deploy/README.md#7-what-the-processes-ask-of-the-deployment) does
 say the cause, under "Why the provider refused" there. A write's job waits while the provider's quota is spent, and fails where that wait
-passes a week ([Limits](limits.md#writes)).
+passes a week; its version's brief and records wait so for a provider that is away too, where the write's own job, its first stage's, fails
+after three attempts ([Limits](limits.md#writes)).
 
 ## Bounds, and the pages of a list
 

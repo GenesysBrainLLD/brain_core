@@ -71,9 +71,10 @@ test('@lesson an older host\'s exchange with the hosted MCP, at each revision, w
             [200, ['tools'], ['genesysbrain_get_job', 'genesysbrain_ingest', 'genesysbrain_search', 'genesysbrain_spaces'], [CREDENTIAL]], what);
         const ping = await posted(world, bearer, header, older(2, 'ping'));
         assert.deepEqual([ping.status, ping.said.result, ping.calls], [200, {}, [CREDENTIAL]], what);
-        const wrote = { name: 'genesysbrain_ingest', arguments: { projectId: PROJECT, spaceId: SPACE, content: `Met ${CANARY} at noon.` } };
-        const written = await posted(world, bearer, header, older(3, 'tools/call', wrote));
-        assert.deepEqual([written.status, Object.keys(written.said.result ?? {}), written.calls], [200, ['content', 'structuredContent'], (await todays(world, bearer, wrote)).calls], `${what}: ${written.text}`);
+        // A text of each one's own, the same twice being one write, which makes fewer calls.
+        const wrote = (by: string) => ({ name: 'genesysbrain_ingest', arguments: { projectId: PROJECT, spaceId: SPACE, content: `Met ${CANARY} at noon, by ${by} beside ${what}.` } });
+        const written = await posted(world, bearer, header, older(3, 'tools/call', wrote('an older host')));
+        assert.deepEqual([written.status, Object.keys(written.said.result ?? {}), written.calls], [200, ['content', 'structuredContent'], (await todays(world, bearer, wrote('a host of today\'s'))).calls], `${what}: ${written.text}`);
         const { jobId } = written.said.result?.structuredContent as { jobId: string };
         for (const params of [
             { name: 'genesysbrain_get_job', arguments: { projectId: PROJECT, jobId, fields: 'state' } }, { name: 'genesysbrain_spaces', arguments: { projectId: PROJECT } },

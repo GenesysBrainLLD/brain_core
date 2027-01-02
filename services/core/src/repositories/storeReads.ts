@@ -26,7 +26,8 @@ import { InvalidCandidateQuery, ReadRuleDisagreement } from './statementFailures
 import { blobEpochOf } from '../ingest/contract.ts';
 import { EMBEDDING_DIMENSIONS, IDENTITY_TAG, IDENTITY_TAG_ANYWHERE, NAME_TYPES, PGVECTOR_SCHEMA, TIER3_TAG, TRIMMED } from '../schema/columns.ts';
 import {
-    closingGrants, documents, enclaveWraps, familyTier3Dictionaries, memories, passages, recordParticipants, recordTypes, tableLines, tier3Namespaces, vocabularyUnits, writtenAsOne,
+    closingGrants, documents, enclaveWraps, familyTier3Dictionaries, memories, passages, recordParticipants, recordTypes, recordsShort, tableLines, tier3Namespaces, vocabularyUnits,
+    writtenAsOne,
 } from '../schema/index.ts';
 import {
     clearMaterialOf, levelsRead, releaseColumn, releaseLineOf, releaseOf, releasedTags, renderingColumn, servedCounts, servedInClear, writingsRead, type ClearMaterial, type ClearRead,
@@ -3033,10 +3034,61 @@ export const FRONT_STATEMENT_US = 82;
 export const FRONT_READ_US = 4;
 export const WALK_US_MOST = 5_000_000;
 
+/**
+ * The documents not read whole that a statement counts, at the most -- past them they are said to be that many at the least --, and those of them it names. Each
+ * that it meets is held to the rule, some 6 us: 5 ms for a thousand, and 1.2 s for the 200,000 of a Space where every one is so.
+ */
+export const NOT_WHOLE_COUNTED = 1_000;
+export const NOT_WHOLE_NAMED = 5;
+/**
+ * The documents within a read's reach whose records are short of their text (stageThree.ts, RecordsResidue) -- read only in part, or not at all since a type
+ * proposed for them was refused --: how many, the sections they have, those nothing was read of, those read in part, and the first NOT_WHOLE_NAMED of them, those
+ * with the most of their sections left first; or, past NOT_WHOLE_COUNTED, that they are that many at the least. Any other that nothing was read of is none of
+ * them: no type was chosen for it, as for most of the short memories a project keeps, or its project's records were off, or its every section is past the
+ * masker's budget, and its row does not say which. Told of, they would stand on every set for ever, and a document short of its records be lost among them.
+ */
+export type NotReadWhole = { readonly documents: number; readonly sections: number; readonly unread: number; readonly inPart: number; readonly first: readonly string[] }
+    | { readonly documents: number; readonly atLeast: true };
+/** The same as its statement gives it, each document it names by its read facts. */
+export type NotReadWholeStored = (Omit<Extract<NotReadWhole, { first: unknown }>, 'first'> & { readonly first: ReadonlyArray<Parameters<typeof documentReadFacts>[0]> })
+    | Extract<NotReadWhole, { atLeast: true }>;
+
+/**
+ * NotReadWhole as one value of a statement, NULL where there is no such document: of each that the rule, the read's filters, the documents it names
+ * and the days it asks of a document leave, whatever records came of it, since what was not read may state any. It finds them by
+ * documents_not_read_whole_idx, which holds no other, so that it costs nothing where there is none, whatever the Spaces hold. A statement evaluates it
+ * where it says it, and nowhere else.
+ */
+function notReadWhole(db: Executor, read: StoreRead & Pick<RecordFilter, 'documentIds' | 'documentIn'>) {
+    const short = db.select({
+        ...documentFactsAs,
+        sections: sql<number>`(${documents.recordsResidue} ->> 'sections')::pg_catalog.int4`.as('sections'),
+        unread: sql<number>`(${documents.recordsResidue} ->> 'unread')::pg_catalog.int4`.as('unread'),
+        inPart: sql<number>`(${documents.recordsResidue} ->> 'saturated')::pg_catalog.int4`.as('in_part'),
+    }).from(documents).where(and(...readRuleConditions(DOCUMENT_READ_COLUMNS, read.reader, read.scope, read.filters),
+        read.documentIds === undefined ? undefined : anyOf(documents.documentId, read.documentIds),
+        read.documentIn === undefined ? undefined : not(statedOutside(documents.statedDay, documents.dayStated, read.documentIn)),
+        recordsShort(documents.recordsResidue),
+    )).limit(NOT_WHOLE_COUNTED + 1);
+    const mostLeft = sql`s.unread + s.in_part DESC, s.document_id`;
+    return sql<NotReadWholeStored | null>`(WITH short AS MATERIALIZED (${short})
+        SELECT CASE WHEN pg_catalog.count(*) > ${NOT_WHOLE_COUNTED}::pg_catalog.int8 THEN pg_catalog.jsonb_build_object('documents', ${NOT_WHOLE_COUNTED}::pg_catalog.int4, 'atLeast', true)
+            ELSE pg_catalog.jsonb_build_object('documents', pg_catalog.count(*), 'sections', pg_catalog.sum(d.sections), 'unread', pg_catalog.sum(d.unread), 'inPart', pg_catalog.sum(d.in_part),
+                'first', (SELECT pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object('projectId', s.project_id, 'clusterId', s.cluster_id, 'documentId', s.document_id, 'ownerKind', s.owner_kind,
+                    'ownerId', s.owner_id, 'spacePublication', s.space_publication) ORDER BY ${mostLeft})
+                    FROM (SELECT * FROM short AS s ORDER BY ${mostLeft} LIMIT ${NOT_WHOLE_NAMED}::pg_catalog.int8) AS s)) END
+        FROM short AS d HAVING pg_catalog.count(*) > 0)`;
+}
+
+/** NotReadWhole as its statement gave it, each document it names decided again by the kernel, and named by its id. */
+export const decidedNotWhole = (stored: NotReadWholeStored | null, read: StoreRead): NotReadWhole | null => (stored === null || 'atLeast' in stored ? stored
+    : { ...stored, first: readableRows(stored.first, documentReadFacts, read).map((row) => row.documentId) });
+
 // A page of a type's units in their key's order, each front formed by the rule of proof, in one statement: the units the about-filters
 // choose, what holds tested on each front, the units after the cursor's, one more than the page, a filter of what holds examining them
 // until its fronts weigh `walkMost`; where a participant, mention, role or document bounds them and nothing that holds is asked, how many
-// units match; and the records each period filter could not place. A type-wide read, and a filter of what holds, count no total.
+// units match; and the records each period filter could not place. A type-wide read, and a filter of what holds, count no total. Where the
+// set starts and where it ends, the documents in its reach not read whole (notReadWhole), which a page between them reads no document for.
 export async function readUnitPage(db: Executor, read: StoreRead & ClassRead & HoldsAt & UnitAsk & SaidAsked) {
     checkRead(read, [...recordNames(read), read.typeId, read.day, ...read.keyFields, ...[read.after, read.at].filter((k) => k !== undefined),
         ...periodNames(read.heldIn, read.day)]);
@@ -3114,7 +3166,10 @@ export async function readUnitPage(db: Executor, read: StoreRead & ClassRead & H
         .from(documents).where(and(...readRuleConditions(DOCUMENT_READ_COLUMNS, read.reader, read.scope, read.filters),
             sql`${documents.documentId} IN (SELECT r.value ->> 'documentId' FROM ${page} AS p CROSS JOIN LATERAL pg_catalog.jsonb_each(p.shown) AS r)`))
         .as('documents_of_set');
+    const ends = sql`((SELECT pg_catalog.count(*) FROM ${page}) <= ${read.rows}::pg_catalog.int8 AND NOT ${walkLeft})`;
+    const notWhole = notReadWhole(db, read);
     const counts = db.$with('counts').as(db.select({
+        notWhole: (read.after === undefined && read.at === undefined ? notWhole : sql<NotReadWholeStored | null>`(CASE WHEN ${ends} THEN ${notWhole} END)`).as('not_whole'),
         total: total.as('total'), dayOrders: sql<Record<string, number> | null>`${dayOrderOfSet(pageDocuments)}`.as('day_orders'),
         anyOfType: sql<boolean>`EXISTS (${anyOfType})`.as('any_of_type'), walkEnd: walkEnd.as('walk_end'), walkLeft: walkLeft.as('walk_left'),
         undated: counted(unknownEvent ?? sql`false`).as('undated'), noDocumentDay: counted(unknownDocument ?? sql`false`).as('no_document_day'),
@@ -3122,10 +3177,10 @@ export async function readUnitPage(db: Executor, read: StoreRead & ClassRead & H
         ...FIRST,
     }).from(memories).where(and(...readRuleConditions(MEMORY_READ_COLUMNS, read.reader, read.scope, read.filters), eq(memories.typeId, read.typeId),
         bound, placing ?? sql`false`)));
-    const { rows, counts: { walkEnd: end, walkLeft: left, ...tallies } } = countedPage(await db.with(...withClasses(classes, candidates, units,
+    const { rows, counts: { walkEnd: end, walkLeft: left, notWhole: short, ...tallies } } = countedPage(await db.with(...withClasses(classes, candidates, units,
         ...(matches === undefined ? [] : [reach, ...(whole ? [] : [found]), walked]), page, counts))
         .select({
-            counts: fieldsOf(counts, ['total', 'dayOrders', 'anyOfType', 'undated', 'noDocumentDay', 'noRolePeriod', 'mentionedOnly', 'walkEnd', 'walkLeft', 'one'] as const),
+            counts: fieldsOf(counts, ['notWhole', 'total', 'dayOrders', 'anyOfType', 'undated', 'noDocumentDay', 'noRolePeriod', 'mentionedOnly', 'walkEnd', 'walkLeft', 'one'] as const),
             numbered: fieldsOf(page, ['key', 'digest', 'words', 'roots', 'front', 'shown', 'told', 'nth'] as const),
         }).from(counts).fullJoin(page, eq(page.nth, counts.one)).where(classes?.held ?? generationHeld(read)).orderBy(asc(page.nth)));
     // Every record a front names is one the rule read: the kernel decides each again, and marks it its reader's own or not.
@@ -3133,7 +3188,10 @@ export async function readUnitPage(db: Executor, read: StoreRead & ClassRead & H
         [at, readableRows([r], (one) => memoryReadFacts({ ...one, deletedAt: one.deletedAt === null ? null : new Date(one.deletedAt) }), read)[0]!])) }));
     const kept = decided.slice(0, read.rows);
     // The next page starts after the last unit a full page holds, or after the last a filter's walk examined, of fewer or none.
-    return { units: kept, next: decided.length > read.rows ? kept[kept.length - 1]!.digest : left ? end : null, counts: tallies };
+    return {
+        units: kept, next: decided.length > read.rows ? kept[kept.length - 1]!.digest : left ? end : null, counts: tallies,
+        notWhole: decidedNotWhole(short, read),
+    };
 }
 
 /** A statement's place in its unit's history: its day, then its record's id, which its document's id mints one in its project (recordMemoryId). */

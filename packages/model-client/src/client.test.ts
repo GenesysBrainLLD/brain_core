@@ -11,9 +11,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { inspect } from 'node:util';
-import { ModelClient, EmbeddingModelSwapped, cacheKeyOf, surfaceUrl, type CallOptions, type ChatAnswer, type ChatTextPart, type ModelClientOptions, type ProjectRef } from './client.ts';
 import {
-    ModelCallDeferred, ModelCallFailure, ModelCallMisconfigured, ModelCallRefused, ModelCallRetryable, ModelCallStopped, ModelCallTimedOut, ModelNotServed,
+    ModelClient, EmbeddingModelSwapped, UNDER_WAY_MS, cacheKeyOf, surfaceUrl, type CallOptions, type ChatAnswer, type ChatTextPart, type ModelClientOptions, type ProjectRef,
+} from './client.ts';
+import {
+    ModelCallDeferred, ModelCallFailure, ModelCallMisconfigured, ModelCallRefused, ModelCallRetryable, ModelCallStopped, ModelCallTimedOut, ModelNotServed, wasCut,
 } from './outcomes.ts';
 import { CHAT_PURPOSES, MODEL_SETTINGS, readModelSettings } from './settings.ts';
 import { EVERY_MODEL } from './testing/models.ts';
@@ -427,6 +429,128 @@ test('a dropped connection and an attempt past its budget are failures another a
             assert.ok(took >= 950 && took < 5_000, `${at.name}: an embeddings request of a 1 s budget took ${Math.round(took)} ms`);
         });
     }
+});
+
+/** What a failure says of its provider: whether it took the call, and whether it was away. */
+const saysOf = (error: unknown) => (error instanceof ModelCallFailure ? { taken: error.taken, away: error.away } : error);
+const [ANSWERED, AWAY, UNSAID] = [{ taken: true, away: false }, { taken: false, away: true }, { taken: false, away: false }];
+
+/** What Node's fetch rejects with where its request failed: `cause`, a system's or undici's error, an aggregate's among them, with its code and its call. */
+const failedBy = (cause: { readonly code: string; readonly syscall?: string; readonly errors?: readonly object[] }) =>
+    new TypeError('fetch failed', { cause: Object.assign(new Error('TEST'), cause) });
+
+// @lesson -- red with what a provider took read off a status or a time alone (outcomes.ts, failureOfAnswer; client.ts, requestFailure): a work that paid for nothing is counted as one
+// that paid, and its queue gives it up; or one cut each time under way is taken for one that paid for nothing, and its queue has it paid for again for as long as it waits.
+test('@lesson a failure says whether its provider took the call, answered or cut, and may have it paid for; and, where it did not, whether it was away for any call alike: a rate, an overload, no connection made', async (t) => {
+    // The clock a request's time is read on, which the suite alone moves: a machine that stalls makes no connection's drop late.
+    const clock = { ms: 0 };
+    t.mock.method(performance, 'now', () => clock.ms);
+    const answers: ReadonlyArray<readonly [string, Answer, object]> = [
+        ['a rate', OPENAI_ERRORS.rateLimited('0'), AWAY], ['a 502', { status: 502, body: '<html>Bad Gateway</html>' }, AWAY], ['a 503', OPENAI_ERRORS.overloaded(), AWAY],
+        ['a 529', openaiError(529, 'server_error', null, 'overloaded'), AWAY], ['a rate by its code alone', openaiError(200, 'requests', 'rate_limit_exceeded', 'TEST'), AWAY],
+        ['a 500', OPENAI_ERRORS.serverError(), UNSAID], ['a 5xx of a front\'s own', { status: 520, body: 'TEST' }, UNSAID], ['a connection dropped at once', { drop: true }, UNSAID],
+        ['a 408', { status: 408, body: 'TEST' }, ANSWERED], ['a 504', { status: 504, body: 'TEST' }, ANSWERED],
+        ['an answer that is no JSON', { status: 200, body: 'TEST' }, ANSWERED], ['an answer of no choice', { status: 200, body: { choices: [] } }, ANSWERED],
+        ['an error met on the way, on a success', openaiError(200, 'server_error', null, 'TEST'), ANSWERED], ['a replay', gatewayError('idempotency_key_replayed'), ANSWERED],
+        ['the model\'s own refusal', chatAnswer(null, { refusal: 'TEST' }), ANSWERED], ['a key refused', OPENAI_ERRORS.invalidKey(KEY), UNSAID], ['a quota', OPENAI_ERRORS.quota(), UNSAID],
+    ];
+    for (const at of DOUBLES) {
+        for (const [what, answer, says] of answers) assert.deepEqual(saysOf((await outcomeOf(at.make, () => answer)).error), says, `${at.name}, ${what}`);
+    }
+    // A port nothing listens on, and a name of two addresses at which nothing does.
+    const nowhere = await withDouble(openaiDouble, [], async (double) => double.url);
+    for (const url of [nowhere, nowhere.replace('127.0.0.1', 'localhost')]) assert.deepEqual(saysOf(await chat(clientOf({ url } as DoubleServer)).catch((error: unknown) => error)), AWAY, url);
+    // What a fetch of the suite's comes to, `ms` after it was asked: the time counts for a connection that was made, and no answer that began is one not taken.
+    const begun = () => new Response(new ReadableStream({ start: (body) => { body.enqueue(new TextEncoder().encode('{"id":')); body.error(failedBy({ code: 'UND_ERR_SOCKET' })); } }));
+    const failing = (cause: Parameters<typeof failedBy>[0]) => () => { throw failedBy(cause); };
+    assert.equal(UNDER_WAY_MS, 1_000);
+    for (const ms of [0, UNDER_WAY_MS - 1, UNDER_WAY_MS, 60_000]) {
+        const dropped = ms < UNDER_WAY_MS ? UNSAID : ANSWERED;
+        for (const [what, comes, says] of [
+            ['an address not found', failing({ code: 'ENOTFOUND', syscall: 'getaddrinfo' }), AWAY], ['a connection not made in time', failing({ code: 'UND_ERR_CONNECT_TIMEOUT' }), AWAY],
+            ['no address of several reached', failing({ code: 'ETIMEDOUT', errors: [{ code: 'ETIMEDOUT', syscall: 'connect' }, { code: 'ENETUNREACH', syscall: 'connect' }] }), AWAY],
+            ['a connection reset', failing({ code: 'ECONNRESET', syscall: 'read' }), dropped], ['a connection closed', failing({ code: 'UND_ERR_SOCKET' }), dropped],
+            ['a connection dropped once the answer had begun', begun, ANSWERED],
+        ] as const) {
+            const by = async () => { clock.ms += ms; return comes(); };
+            const client = clientOf({ url: 'http://127.0.0.1:8/v1' } as DoubleServer, { [MODEL_SETTINGS.attempts]: '1' }, { fetch: by });
+            assert.deepEqual(saysOf(await chat(client).catch((error: unknown) => error)), says, `${what}, after ${ms} ms`);
+        }
+    }
+});
+
+// @lesson -- red with a call known by its last attempt alone (client.ts, #call, `taken`): one cut, and then refused as it is sent again, is taken for one never paid for.
+test('@lesson a call that its provider took once was taken, whatever its last attempt met; what it met is the call\'s all the same, its status, its wait and its cause', async (t) => {
+    t.mock.method(performance, 'now', () => 0);
+    for (const at of DOUBLES) {
+        const spent = (script: readonly Answer[]) => outcomeOf(at.make, script, (client) => chat(client), (double) => clientOf(double, { [MODEL_SETTINGS.attempts]: '3' }));
+        const cut: Answer = { status: 504, body: 'TEST' };
+        for (const [what, script, taken] of [
+            ['cut, then refused', [cut, { drop: true }, at.busy(120)], true], ['refused, cut, then refused', [at.busy(0), cut, at.busy(120)], true],
+            ['answered with no JSON, then refused', [{ status: 200, body: 'TEST' }, at.busy(120)], true], ['refused each time', [{ drop: true }, at.busy(0), at.busy(120)], false],
+        ] as const) {
+            const { error, requests } = await spent(script);
+            assert.ok(exactly(error, ModelCallRetryable) && requests === script.length, `${at.name}, ${what}: ${String(error)}`);
+            const { status, code, retryAfterMs, away } = error as ModelCallFailure;
+            assert.deepEqual([(error as ModelCallFailure).taken, status, code, retryAfterMs, away], [taken, 429, 'rate_limit_exceeded', 120_000, true], `${at.name}, ${what}`);
+        }
+        const dropped = (await spent([cut, { drop: true }, { drop: true }])).error as ModelCallFailure;
+        assert.deepEqual([dropped.taken, dropped.status, String(dropped.cause).startsWith('Error: the request failed')], [true, null, true], `${at.name}: the last attempt's own cause`);
+    }
+});
+
+/** Node's own fetch, its bound on the time an answer may take to begin `ms` in place of its 300 s. */
+async function fetchWaiting(ms: number): Promise<typeof fetch> {
+    await fetch('data:,');
+    const { constructor: Agent } = (globalThis as unknown as Record<symbol, { readonly constructor: new (options: object) => object }>)[Symbol.for('undici.globalDispatcher.1')]!;
+    const dispatcher = new Agent({ headersTimeout: ms });
+    return (url, init) => fetch(url, { ...init, dispatcher } as RequestInit);
+}
+
+// @lesson -- red with a cut tried again whoever calls (client.ts, callerGoesOn): an answer longer than its time is paid twice, and lost twice, where its caller
+// would ask for a shorter one; red with the transport's own bound read as a connection dropped (requestFailure).
+test('a call whose caller goes on past its failure is tried once where it was cut -- its budget spent, a 408, a 504, the transport\'s own bound --, and again, as any, where it was not; a caller that does not go on has every attempt', async () => {
+    const goesOn = { ...CALL, callerGoesOn: true };
+    for (const at of DOUBLES) {
+        const cut: ReadonlyArray<readonly [string, Script, number, typeof fetch | undefined]> = [
+            ['its budget', () => ({ hang: true }), 1_000, undefined], ['a 408', () => at.error(openaiError(408, 'server_error', null, 'TEST')), 20_000, undefined],
+            ['a 504', () => at.error(openaiError(504, 'server_error', null, 'TEST')), 20_000, undefined], ['the transport', () => ({ hang: true }), 20_000, await fetchWaiting(1_000)],
+        ];
+        await Promise.all(cut.flatMap(([why, script, timeoutMs, by]) => ([[goesOn, 1], [CALL, 2]] as const).map(([caller, attempts]) => withDouble(at.make, script, async (double) => {
+            const client = clientOf(double, { [MODEL_SETTINGS.attempts]: '2' }, by === undefined ? {} : { fetch: by });
+            const error = await chat(client, { ...caller, timeoutMs }).then(() => null, (e: unknown) => e);
+            assert.ok(error instanceof ModelCallRetryable && wasCut(error), `${at.name}, ${why}: ${String(error)}`);
+            assert.equal(double.requests.length, attempts, `${at.name}, ${why}: ${attempts === 1 ? 'asked once' : 'the control, asked twice'}`);
+        }))));
+        for (const [why, script] of [['a dropped connection', [{ drop: true }, at.success(chatAnswer('{}'))]], ['a 429', [at.busy(), at.success(chatAnswer('{}'))]]] as const) {
+            assert.deepEqual(await outcomeOf(at.make, script, (client) => chat(client, goesOn)), { error: null, requests: 2 }, `${at.name}, ${why}`);
+        }
+    }
+});
+
+// @lesson -- red with each attempt of such a call given its whole time (client.ts, #call, `ends`): a connection dropped near its end is followed by an attempt
+// as long again, past the time the caller's work has, and everything the work read is lost with it.
+test('a call whose caller goes on past its failure ends within the time it is given, its attempts and the waits between them in all: a connection dropped late leaves the next attempt what is left, and is the last where a wait would outlast it', async () => {
+    const reset = () => new TypeError('fetch failed', { cause: Object.assign(new Error('TEST'), { code: 'ECONNRESET' }) });
+    const spent = async (dropsAt: number, callerGoesOn: boolean): Promise<{ readonly ms: number; readonly deadlines: number[] }> => {
+        const deadlines: number[] = [];
+        const late: typeof fetch = async (_, init) => {
+            deadlines.push(Number((init!.headers as Record<string, string>)['x-deadline-ms']));
+            if (deadlines.length === 1) { await new Promise((resolve) => { setTimeout(resolve, dropsAt); }); throw reset(); }
+            return new Promise((_resolve, reject) => { init!.signal!.addEventListener('abort', () => reject(init!.signal!.reason as Error), { once: true }); });
+        };
+        return withDouble(DOUBLES[0]!.make, [], async (double) => {
+            const client = clientOf(double, { [MODEL_SETTINGS.attempts]: '2', [MODEL_SETTINGS.gatewayHeaders]: 'on', [MODEL_SETTINGS.deadlineHeader]: 'x-deadline-ms' }, { fetch: late, random: () => 1 });
+            const began = performance.now();
+            await assert.rejects(chat(client, { ...CALL, callerGoesOn, timeoutMs: 1_500 }), ModelCallRetryable);
+            return { ms: performance.now() - began, deadlines };
+        });
+    };
+    const [whole, each, last] = await Promise.all([spent(600, true), spent(600, false), spent(1_480, true)]);
+    assert.ok(whole.ms >= 1_450 && whole.ms < 1_900, `${Math.round(whole.ms)} ms of 1,500`);
+    assert.ok(each.ms > 2_000, `the control: ${Math.round(each.ms)} ms, each attempt its budget`);
+    assert.ok(whole.deadlines.length === 2 && whole.deadlines[1]! < 900 && each.deadlines[1] === 1_500, JSON.stringify([whole.deadlines, each.deadlines]));
+    assert.ok(last.deadlines.length === 1 && last.ms < 1_700, `${last.deadlines.length} attempts in ${Math.round(last.ms)} ms: no time is left for another`);
 });
 
 test('the call\'s signal ends the request in flight at once, on any attempt, and the pause before another: the call rejects with the caller\'s own reason, the double sees the connection go', async () => {

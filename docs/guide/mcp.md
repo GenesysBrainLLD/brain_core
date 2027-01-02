@@ -113,10 +113,12 @@ answer to each request, as this one does, which closes it then -- or after two m
 slash is written `\/` here, as JavaScript allows. A write through `genesysbrain_ingest` has its operation's key and its memory id minted by
 the server, never the model, and kept in that process's memory 300 seconds from their minting for the same arguments, each one left out
 taken as its default: the same call asked again of that process within them, its answer lost, is the same write; other arguments, past them,
-or after the server's restart, another. So a write whose job failed is sent anew past them: within them, the same call is given the failed
-job back. It counts an untyped memory's text -- no `type`, no `records` -- before sealing it, as the SDKs do: one past 20,000 UTF-16 code
-units that copies no tag is refused before it leaves, naming its length and the bound; one that copies a tag, and a typed write, the masker
-counts once it has made them, naming neither ([Limits](limits.md#writes)).
+or after the server's restart, another. So a write whose job failed, or whose memory has been deleted, is sent anew past them: within them,
+the same call is given that job back, and once the job has ended the result's text says so, in a `nextStep` beside it, as [the hosted
+server's](#the-hosted-server) does, with 300 seconds in place of its ten minutes. It counts an untyped memory's text -- no `type`, no
+`records` -- before sealing it, as the SDKs do: one past 20,000 UTF-16 code units that copies no tag is refused before it leaves, naming its
+length and the bound; one that copies a tag, and a typed write, the masker counts once it has made them, naming neither
+([Limits](limits.md#writes)).
 
 Where a refused call may be made again, its next step says so in the server's words, by the tool to call, since no tool takes a key, an id
 of a write or a header. Of a `genesysbrain_ingest` that the core refused before it wrote it says that nothing was written, and has it called
@@ -226,17 +228,28 @@ whatever its use. Each mint, from a code or a refresh, asks the identity provide
 there renews nothing, `invalid_grant`. A renewal fetches no client document, and the family keeps the client id, redirect, resource and
 scope it was granted with.
 
-The hosted server keeps nothing between its replicas: it mints each write's key and memory id anew at every call, so a call of
-`genesysbrain_ingest` sent again is another write, never the same one ([Limits](limits.md#types-and-agents)). A write refused with
-`unavailable` or `deadline_exceeded` says in its next step what is known of it, in the tool's result, or, where the request's deadline
-passed, in a JSON-RPC error, HTTP `503`:
+A write through `genesysbrain_ingest` has its operation's key and its memory id drawn by the server of the call itself, never by the model:
+of its person and its host, of the project and the Space, and of its arguments, each one left out taken as its default. So the same call
+made again within 300 seconds of the first is the same write, and is answered with the first's job, `repeated` true: whether the first's
+answer was lost or not, whichever replica takes the second, the server started again or the host's token renewed between them. The server
+keeps nothing for that. Where the first is still under way, the two may each be answered with a job of its own, of the one memory. Ten
+minutes after the first, the same call is another write; between the five minutes and the ten it is either, by where in the clock the first
+fell. Any other argument makes another write at once, and so does another person or another host. A write whose job failed, or whose memory
+has been deleted, is sent anew ten minutes on, since the same call may be given the first's job back until then. Where that job has ended,
+the result's text says so, in a `nextStep` beside it: how the job ended, that the memory of one that succeeded may have been deleted since,
+to look for it with `genesysbrain_search`, and to call again ten minutes after the first to write it anew. The result's
+`structuredContent` is the job alone.
 
-- **It may have been made**, where it was sent to the core's queue and no answer said whether it was, nor gave its job's id. Wait a minute
-  and look for it with `genesysbrain_search`: found, it need not be written again; not found, it may still be waiting to be indexed, where no
-  search finds it, so look again later, or stop and tell your person before any other call. A failure of the core's own at its queue,
-  `internal`, says the same, and to report it where it comes again.
-- **Nothing was written**, where it reached no queue: the call may be sent again, after the seconds the step says, since a tool's result has
-  no `Retry-After`.
+A write refused with `unavailable` or `deadline_exceeded` says in its next step what is known of it, in the tool's result, or, where the
+request's deadline passed, in a JSON-RPC error, HTTP `503`:
+
+- **It may have been made**, where it was sent to the core's queue and no answer said whether it was, nor gave its job's id. Call again with
+  the same arguments, after the seconds the step says: within 300 seconds of the first call it is the same write. Past them, look for it
+  first with `genesysbrain_search`: found, it need not be written again; not found, it may still be waiting to be indexed, where no search
+  finds it, so look again later, or stop and tell your person before any other call. A failure of the core's own at its queue, `internal`,
+  says the same, and to report it where it comes again.
+- **This call wrote nothing**, where it reached no queue, or the core refused it there: it may be made again, after the seconds the step
+  says, since a tool's result has no `Retry-After`. The step says nothing of a call before it that may have written.
 
 Its writes are an agent's, said, unless the call says otherwise, and carry its person's mandate; it serves no turn of the chat. It counts no
 write before the masker does: a memory past the masker's bound, its body within the edge's 256 KiB, reaches it and is refused,

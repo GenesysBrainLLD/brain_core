@@ -141,20 +141,25 @@ export function ticketOf(value: unknown): number | null {
 export const ticketColumn = (takes: SQL): SQL<string | null> =>
     sql<string | null>`CASE WHEN ${takes} THEN pg_catalog.nextval('core.receipt_tickets'::pg_catalog.regclass) END`;
 
+/** The columns of a job that a door's first statement reads of the one its operation names. */
+export const NAMED_JOB = Object.freeze({
+    jobId: ingestJobs.jobId, requestFingerprint: ingestJobs.requestFingerprint, state: ingestJobs.state, documentId: ingestJobs.documentId,
+    documentVersion: ingestJobs.documentVersion, replacesDocument: ingestJobs.replacesDocument, replacesBecause: ingestJobs.replacesBecause,
+});
+
+/** A lateral of a first statement's FROM that reads one job at the most by NAMED_JOB's columns, with the subquery of it that the statement's columns ask. */
+export const jobNamed = <Row extends Readonly<Record<keyof typeof NAMED_JOB, SQLWrapper>>>(row: Row) => ({
+    row,
+    job: sql`SELECT ${row.jobId} AS job_id, ${row.requestFingerprint} AS request_fingerprint, ${row.state} AS state, ${row.documentId} AS document_id,
+        ${row.documentVersion} AS document_version, ${row.replacesDocument} AS replaces_document, ${row.replacesBecause} AS replaces_because WHERE ${row.jobId} IS NOT NULL`,
+});
+
 /**
  * The job a door's operation names, read once in its first statement, a lateral of its FROM by ingest_jobs_operation_uq: its row, and `job`, a
  * subquery of that row alone, empty where none, which every column that asks whether a job names the operation reads with no probe more.
  */
-export function namedJob(db: Executor, actorKind: 'subject' | 'api_key', actorId: SQLWrapper, idempotencyKeyDigest: string) {
-    const row = db.select({
-        jobId: ingestJobs.jobId, requestFingerprint: ingestJobs.requestFingerprint, state: ingestJobs.state, documentId: ingestJobs.documentId,
-        documentVersion: ingestJobs.documentVersion, replacesDocument: ingestJobs.replacesDocument, replacesBecause: ingestJobs.replacesBecause,
-    }).from(ingestJobs).where(and(eq(ingestJobs.actorKind, actorKind), sql`${ingestJobs.actorId} = ${actorId}`, eq(ingestJobs.idempotencyKeyDigest, idempotencyKeyDigest)))
-        .as('named_job');
-    const job = sql`SELECT ${row.jobId} AS job_id, ${row.requestFingerprint} AS request_fingerprint, ${row.state} AS state, ${row.documentId} AS document_id,
-        ${row.documentVersion} AS document_version, ${row.replacesDocument} AS replaces_document, ${row.replacesBecause} AS replaces_because WHERE ${row.jobId} IS NOT NULL`;
-    return { row, job };
-}
+export const namedJob = (db: Executor, actorKind: 'subject' | 'api_key', actorId: SQLWrapper, idempotencyKeyDigest: string) => jobNamed(db.select(NAMED_JOB).from(ingestJobs)
+    .where(and(eq(ingestJobs.actorKind, actorKind), sql`${ingestJobs.actorId} = ${actorId}`, eq(ingestJobs.idempotencyKeyDigest, idempotencyKeyDigest))).as('named_job'));
 
 /**
  * A typed write's version as its first statement reads it: its contract whole, as its third stage reads it, its state, and how its type's rows

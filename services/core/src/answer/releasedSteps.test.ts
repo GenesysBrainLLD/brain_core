@@ -69,7 +69,8 @@ test('@lesson what was asked of a marked name keeps every row, whole or in part,
     assert.deepEqual(released(step('entity', { tag: OTHER, list: 'passages' }, fragment)), { call: null, reply: told }, 'a passage longer than a reply');
 
     const units: Required<Omit<RecordsReply, 'complete'>> & { complete: boolean } = { type: 'event', ...page, day: '2026-01-01', held_in: { from: '2025-01-01', to: '2025-12-31' }, reread: 'TEST', undated: 3, no_document_day: 1, no_role_period: 4,
-        period_note: 'TEST', mentioned_only: 2, mention_note: 'TEST', roles_written: [{ role: 'host', records: 4 }], roles_total: 9, roles_note: 'TEST', table_lines_no_record_holds: [{ document: DOC, lines: 15, held: 2 }], lines_note: 'TEST', key_note: 'TEST', empty: 'TEST',
+        period_note: 'TEST', mentioned_only: 2, mention_note: 'TEST', roles_written: [{ role: 'host', records: 4 }], roles_total: 9, roles_note: 'TEST', table_lines_no_record_holds: [{ document: DOC, lines: 15, held: 2 }], lines_note: 'TEST', key_note: 'TEST',
+        documents_not_read_whole: { documents: 7, sections: 60, unread: 9, in_part: 2, first: [DOC, LEASE] }, unread_note: 'TEST', empty: 'TEST',
         rows: [{ unit: { name: 'the fair', participants: [PLACE] }, front: {}, sources: 1, next_change: null }] };
     const where = { participant: NAME, mentions: STRANGER, event_in: ['2025-01-01', '2025-12-31'] };
     assert.deepEqual(released(step('records', { type: 'event', where }, units)), { call: { tool: 'records', type: 'event', where: { '...': '...', event_in: where.event_in } }, reply: units });

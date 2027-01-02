@@ -342,15 +342,50 @@ test('@lesson the local genesysbrain_ingest takes no key, no memory id and no pa
         assert.notEqual(pairs[at]![1], pairs[0]![1], `${what}: and another memory id`);
     }
     assert.deepEqual(called.map((input) => [input.projectId, input.spaceId]), Array(6).fill([PROJECT, SPACE]), 'the manifest\'s');
-    // What each server says: the local ingest idempotent within the time it keeps the pair, the hosted one not, each saying why.
+    // What each server says: its ingest idempotent within that time, each saying how.
     const view = JSON.parse(readFileSync(join(REPO, 'packages', 'surface', 'emitted', 'mcp.json'), 'utf8')) as { tools: Array<{ server: string; name: string; description: string; annotations: { idempotentHint?: boolean } }> };
     const ingest = (server: string) => view.tools.find((tool) => tool.server === server && tool.name === 'genesysbrain_ingest')!;
-    assert.deepEqual([ingest('local').annotations.idempotentHint, ingest('hosted').annotations.idempotentHint], [true, false]);
+    assert.deepEqual([ingest('local').annotations.idempotentHint, ingest('hosted').annotations.idempotentHint], [true, true]);
     assert.match(ingest('local').description, new RegExp(`keeps them for the call's arguments ${MCP_KEEPS_SECONDS} seconds`));
-    assert.match(ingest('hosted').description, /anew at each call/);
-    // The publication as the local server reads it: no key the model holds, the other choice another write.
-    const publication = String((ingest('local') as unknown as { inputSchema: { properties: { publishToSpace: { description: string } } } }).inputSchema.properties.publishToSpace.description);
-    assert.ok(!/Idempotency-Key/.test(publication) && /The call with the other choice is another write/.test(publication), publication);
+    assert.match(ingest('hosted').description, new RegExp(`the same call asked again by the same caller within ${MCP_KEEPS_SECONDS} seconds of the first, its answer lost, is the same operation`));
+    // The publication as each server reads it: no key the model holds, the other choice another write.
+    for (const server of ['local', 'hosted']) {
+        const publication = String((ingest(server) as unknown as { inputSchema: { properties: { publishToSpace: { description: string } } } }).inputSchema.properties.publishToSpace.description);
+        assert.ok(!/Idempotency-Key/.test(publication) && /The call with the other choice is another write/.test(publication), `${server}: ${publication}`);
+    }
+});
+
+// @lesson -- red with the step left out of the answer to a call given an earlier one's job, or written in its structured content too, which a program of 1.0.0 reads
+// (apps/cli/src/mcp/server.ts, callTool); or with a call told of another before it where the job it is given is of a try of its own.
+test('@lesson the local genesysbrain_ingest, answered with the job of the same call made before it, says in its text what to do once that job has ended, by how it ended, and when the same call is another write; nothing while it waits or runs, of a state this release does not know, or where a try of its own made the job; its structured content the answer alone', async () => {
+    const meta = { 'io.modelcontextprotocol/protocolVersion': MCP_PROTOCOL_VERSION, 'io.modelcontextprotocol/clientCapabilities': {} };
+    const stepOf = (ended: string) => `This job is an earlier call's, the same as this one: it ${ended}. Look for the memory with genesysbrain_search; to write it again, call genesysbrain_ingest 5 minutes after that call.`;
+    const cases: ReadonlyArray<readonly [string, string, string | undefined]> = [
+        ['TEST one', 'succeeded', undefined], ['TEST one', 'queued', undefined], ['TEST one', 'running', undefined], ['TEST one', 'postponed', undefined],
+        ['TEST one', 'succeeded', stepOf('succeeded, and its memory may have been deleted since')], ['TEST one', 'failed', stepOf('failed')], ['TEST one', 'refused', stepOf('was refused')],
+        ['TEST one', 'abandoned', stepOf('was abandoned')], ['TEST two', 'failed', undefined],
+    ];
+    const written: string[] = [];
+    let next!: () => void;
+    let at = 0;
+    const answerOf = (state: string) => ({ status: 'Accepted', jobId: `job_${'1'.repeat(32)}`, state, repeated: true });
+    await serveMcp({
+        version: 'TEST', err: () => {}, signal: new AbortController().signal, now: () => 1_000_000, manifest: { format: 'gb-manifest/1', project: PROJECT, spaces: [SPACE] },
+        out: (line) => { written.push(line); next(); },
+        lines: async function* () {
+            for (const [id, [content]] of cases.entries()) {
+                const answered = new Promise<void>((resolve) => { next = resolve; });
+                yield JSON.stringify({ jsonrpc: '2.0', id, method: 'tools/call', params: { _meta: meta, name: 'genesysbrain_ingest', arguments: { content } } });
+                await answered;
+            }
+        },
+        client: async () => ({ call: async () => answerOf(cases[at++]![1]) }) as unknown as GenesysBrain,
+    });
+    const results = written.map((line) => (JSON.parse(line) as { result: { isError?: boolean; content: Array<{ text: string }>; structuredContent: unknown } }).result);
+    for (const [n, [content, state, step]] of cases.entries()) {
+        const { isError, content: said, structuredContent } = results[n]!;
+        assert.deepEqual([isError, structuredContent, said.length, JSON.parse(said[0]!.text)], [undefined, answerOf(state), 1, { ...answerOf(state), ...(step === undefined ? {} : { nextStep: step }) }], `${n}: ${content}, ${state}`);
+    }
 });
 
 // @lesson -- red with replaces withheld from the local ingest's schema, or dropped on its way to the SDK (apps/cli/src/mcp/server.ts, callTool),
