@@ -525,7 +525,12 @@ export const ingest: Handler<IngestPrepared> = {
         else if (ctx.format === 'ndjson') ctx.io.streams.out(`${jsonText(accepted)}\n`);
         sayChosen(ctx, run);
         if (wait === 'none') return EXIT.ok;
-        return followed(ctx, run, String(input.projectId), accepted.jobId, undefined, wait);
+        return followed(ctx, run, String(input.projectId), accepted.jobId, undefined, wait).catch((error: unknown) => {
+            // What the core answered the write is printed with its job's end alone, but for NDJSON: a wait that fails first says by which id it goes on.
+            const follow = `gb jobs get ${accepted.jobId} ${wait === 'version' ? '--wait-all' : '--wait'}`;
+            printDiagnostic(ctx.io.streams)`gb: the write was taken: ${follow} follows its job, until a day after its end`;
+            throw error;
+        });
     },
 };
 

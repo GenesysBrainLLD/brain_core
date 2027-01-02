@@ -17,6 +17,7 @@ import { GenesysBrainError, refusedHere, type GenesysBrain, type Job } from '../
 import { problemOf } from '../../packages/surface/src/problems.ts';
 import { RECORDS_CALLER } from '../../services/core/src/ingest/document/records.ts';
 import { worldStageAnswer } from '../sealed/testing/worker.ts';
+import { loopbackFront, profileThrough } from './testing/front.ts';
 import { relayOf } from './testing/lyingCore.ts';
 import { ok, personMakesAgent } from './testing/person.ts';
 import { clientsWorld } from './testing/world.ts';
@@ -486,4 +487,22 @@ test('@lesson through the core and its worker: a later stage that waits for its 
     const last = JSON.parse(run.stdout.trimEnd().split('\n').at(-1)!) as Job;
     assert.deepEqual([run.status, last.laterStages?.map(({ stage, state }) => [stage, state])], [0, [[2, 'succeeded'], [3, 'succeeded']]], run.stderr);
     await back.close();
+});
+
+// @lesson -- red with a memory's job named only where its wait ends well (apps/cli/src/commands/memories.ts): as JSON the write's own answer is not printed, and a wait that
+// fails says that a write may have been made, to be sent again, and names no job to ask.
+test('@lesson a memory whose job cannot be read: its wait says by which id the job goes on, and that line follows it; the stdout holds the failure alone', async (t) => {
+    const world = await clientsWorld(t);
+    const { agent } = await personMakesAgent(world);
+    const front = await loopbackFront(t, world.connect);
+    ok(await world.gb([...profileThrough(world, 'default', front.url), '--force']), 'gb profile add, through the front');
+    await world.worker(t);
+    for (const flag of ['--wait', '--wait-all']) {
+        front.arm((method, path) => method === 'GET' && path.includes('/jobs/'), { drop: true });
+        const cut = await world.gb(['--no-retry', 'memories', 'ingest', '--content', TEXT, flag], agent);
+        assert.deepEqual([cut.status, (JSON.parse(cut.stdout) as { readonly code: string }).code], [7, 'transport_failed'], cut.stdout + cut.stderr);
+        const jobId = new RegExp(`^gb: the write was taken: gb jobs get (job_[0-9a-f]{32}) ${flag} follows its job, until a day after its end$`, 'mu').exec(cut.stderr)?.[1];
+        assert.ok(jobId !== undefined, cut.stderr);
+        assert.equal(ok<Job>(await world.gb(['jobs', 'get', jobId, flag], agent), 'the line it says').state, 'succeeded');
+    }
 });
