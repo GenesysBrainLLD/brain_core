@@ -343,6 +343,23 @@ test('@lesson whoever waits on a write, or on a page of a document, whose job en
     }
 });
 
+// @lesson -- red with the file of a version that a newer one overtook to be sent again as any other (apps/cli/src/commands/jobs.ts, sayKnown): a page of it refused before
+// keeps its reason, and whoever sends the file again puts the older edition in the newer one's place.
+test('@lesson a document sent whole that a newer edition overtook, a page of it refused: every page known, its file is to be sent again only where it is still the edition to be read', async (t) => {
+    const sent = { sourceDoc: `pdf_${'0'.repeat(16)}`, version: { id: '0'.repeat(32), pages: '1-2' }, pages: [1, 2].map((number) => ({ number, jobId: `job_TEST_${number}` })) };
+    const overtaken = { jobId: 'job_TEST_1', state: 'succeeded', outcome: { written: 0, unchanged: 'older_version' }, laterStages: [] as Stages } as unknown as Job;
+    const refused = { jobId: 'job_TEST_2', state: 'refused', outcome: { reason: 'credential_revoked' }, laterStages: [] as Stages } as unknown as Job;
+    for (const all of [false, true]) {
+        const { status, err } = await following(t, [overtaken, refused], (ctx, client) => followPages(ctx, client, 'prj_TEST', sent, all));
+        assert.deepEqual([status, err], [all ? 2 : 0, [
+            'gb: page 2\'s job job_TEST_2 ended refused (credential_revoked): nothing of it is written, and no later stage follows it',
+            'gb: next step: where this file is still the edition to be read (a page of it changed nothing: older_version), put right what its outcome names, '
+                + `then send the document again with --whole, and "sourceDoc": "${sent.sourceDoc}" in its file, or its pages are a new document's.`,
+            ...(all ? ['gb: the write changed nothing (older_version): no later stage follows it'] : []),
+        ]]);
+    }
+});
+
 // @lesson -- red with an abort left as the platform throws it (apps/cli/src/commands/jobs.ts, readJob): the command line says that it has itself failed, and to run the line
 // again, which sends a second document.
 test('@lesson a signal that comes while a job is read ends the wait as one that comes between two reads: interrupted, by the id of the job, at a page\'s first read and at its later stages\'', async (t) => {

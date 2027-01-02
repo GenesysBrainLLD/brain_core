@@ -272,7 +272,10 @@ function sayKnown(ctx: Context, sent: Sent, ends: readonly Job[]): void {
         printDiagnostic(ctx.io.streams)`gb: the document ${what}, and what became of its ${which} is not known: ${follow}, and the ingest's answer holds the jobId of each`;
     }
     if (!wrong) return;
-    sayAgain(ctx, documentAgain(sent), left.length > 0 ? 'see what became of every page; where this file is still the edition to be read, ' : '');
+    const unchanged = ends.map(({ outcome }) => unchangedBy(outcome)).find((why) => why !== null);
+    const still = 'where this file is still the edition to be read';
+    const first = left.length > 0 ? `see what became of every page; ${still}, ` : unchanged === undefined ? '' : `${still} (a page of it changed nothing: ${unchanged}), `;
+    sayAgain(ctx, documentAgain(sent), first);
 }
 
 /**
