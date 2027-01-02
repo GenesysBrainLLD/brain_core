@@ -414,7 +414,7 @@
 {"path":"services/core/src/http/toolRoute.ts","service":"core","layer":"service","owner":"core/service","loc":169,"is_test":false}
 {"path":"services/core/src/http/turnRoute.ts","service":"core","layer":"service","owner":"core/service","loc":976,"is_test":false}
 {"path":"services/core/src/http/turnThread.test.ts","service":"core","layer":"service","owner":"core/service","loc":202,"is_test":true}
-{"path":"services/core/src/http/typeRoutes.test.ts","service":"core","layer":"service","owner":"core/service","loc":822,"is_test":true}
+{"path":"services/core/src/http/typeRoutes.test.ts","service":"core","layer":"service","owner":"core/service","loc":828,"is_test":true}
 {"path":"services/core/src/http/typeRoutes.ts","service":"core","layer":"service","owner":"core/service","loc":351,"is_test":false}
 {"path":"services/core/src/ingest/contract.test.ts","service":"core","layer":"service","owner":"core/service","loc":967,"is_test":true}
 {"path":"services/core/src/ingest/contract.ts","service":"core","layer":"service","owner":"core/service","loc":797,"is_test":false}
@@ -433,12 +433,12 @@
 {"path":"services/core/src/ingest/document/periods.ts","service":"core","layer":"service","owner":"core/service","loc":131,"is_test":false}
 {"path":"services/core/src/ingest/document/records.test.ts","service":"core","layer":"service","owner":"core/service","loc":1452,"is_test":true}
 {"path":"services/core/src/ingest/document/records.ts","service":"core","layer":"service","owner":"core/service","loc":1397,"is_test":false}
-{"path":"services/core/src/ingest/document/schemaStep.test.ts","service":"core","layer":"service","owner":"core/service","loc":495,"is_test":true}
-{"path":"services/core/src/ingest/document/schemaStep.ts","service":"core","layer":"service","owner":"core/service","loc":534,"is_test":false}
+{"path":"services/core/src/ingest/document/schemaStep.test.ts","service":"core","layer":"service","owner":"core/service","loc":496,"is_test":true}
+{"path":"services/core/src/ingest/document/schemaStep.ts","service":"core","layer":"service","owner":"core/service","loc":542,"is_test":false}
 {"path":"services/core/src/ingest/document/sectionParts.test.ts","service":"core","layer":"service","owner":"core/service","loc":424,"is_test":true}
 {"path":"services/core/src/ingest/document/sectionParts.ts","service":"core","layer":"service","owner":"core/service","loc":247,"is_test":false}
 {"path":"services/core/src/ingest/document/stageOne.ts","service":"core","layer":"service","owner":"core/service","loc":507,"is_test":false}
-{"path":"services/core/src/ingest/document/stageThree.ts","service":"core","layer":"service","owner":"core/service","loc":551,"is_test":false}
+{"path":"services/core/src/ingest/document/stageThree.ts","service":"core","layer":"service","owner":"core/service","loc":555,"is_test":false}
 {"path":"services/core/src/ingest/document/stageTwo.ts","service":"core","layer":"service","owner":"core/service","loc":88,"is_test":false}
 {"path":"services/core/src/ingest/document/subjects.test.ts","service":"core","layer":"service","owner":"core/service","loc":64,"is_test":true}
 {"path":"services/core/src/ingest/document/subjects.ts","service":"core","layer":"service","owner":"core/service","loc":220,"is_test":false}
@@ -566,7 +566,7 @@
 {"path":"services/core/src/repositories/documentStagePublication.test.ts","service":"core","layer":"data","owner":"core/data","loc":141,"is_test":true}
 {"path":"services/core/src/repositories/documentStageRecords.test.ts","service":"core","layer":"data","owner":"core/data","loc":1474,"is_test":true}
 {"path":"services/core/src/repositories/documentStageReferences.test.ts","service":"core","layer":"data","owner":"core/data","loc":191,"is_test":true}
-{"path":"services/core/src/repositories/documentStageTypes.test.ts","service":"core","layer":"data","owner":"core/data","loc":376,"is_test":true}
+{"path":"services/core/src/repositories/documentStageTypes.test.ts","service":"core","layer":"data","owner":"core/data","loc":414,"is_test":true}
 {"path":"services/core/src/repositories/documentStageVetoes.test.ts","service":"core","layer":"data","owner":"core/data","loc":139,"is_test":true}
 {"path":"services/core/src/repositories/documentStages.test.ts","service":"core","layer":"data","owner":"core/data","loc":818,"is_test":true}
 {"path":"services/core/src/repositories/documentStages.ts","service":"core","layer":"data","owner":"core/data","loc":1724,"is_test":false}
