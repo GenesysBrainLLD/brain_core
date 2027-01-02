@@ -38,10 +38,14 @@ const indexes = async () => (await s.sql<Array<{ name: string; table: string; pa
 const asks = async (...kinds: readonly string[]) => (await s.sql<Array<{ kind: string; target: string; asked: number; served: number }>>`SELECT kind, target, asked::int AS asked, served::int AS served
     FROM core.upkeep_asks WHERE kind = ANY (${[...kinds]}::text[]) ORDER BY kind, target`).map(({ kind, target, asked, served }) => [`${kind}:${target}`, asked, served] as const);
 
-/** One pass of the worker's upkeep at `at`, every ask due served or put off: how many indexes it rebuilt. */
-async function passed(at = Date.now() + 1_000): Promise<number> {
+/** One pass of the worker's upkeep at `at`, every ask due served or put off: how many indexes it rebuilt. The delays it armed its timers for are added to `wakes`, its next pass's the last. */
+async function passed(at = Date.now() + 1_000, wakes: number[] = []): Promise<number> {
     const client = watched(s.db);
-    const runner = createUpkeepRunner({ database: { db: client.db } as DatabaseHandle, now: () => at, timer: () => () => {} });
+    const timer = (ms: number) => {
+        wakes.push(ms);
+        return () => {};
+    };
+    const runner = createUpkeepRunner({ database: { db: client.db } as DatabaseHandle, now: () => at, timer });
     try {
         await runner.pass();
     } finally {
@@ -103,7 +107,8 @@ test('a deletion that leaves the writer there begins no round: a document\'s, a 
 });
 
 // @lesson -- red with a round for each deletion, or for those of a day before the day is over (writerIndexes.ts, beginRound, ROUND_MS): an app whose users leave one an hour had the
-// indexes rebuilt every hour; with the day counted from a round's end or from a deletion, or kept past it with nothing asked; and with a deletion that waits for the next lost (nextRound).
+// indexes rebuilt every hour; with the day counted from a round's end, from the first round or from a deletion, or kept past it with nothing asked; and with a deletion that waits for the next
+// lost (nextRound), or served only once something else woke the worker (worker/upkeepRunner.ts, nextDue).
 test('the indexes are rebuilt in rounds, one a day at the most: at the first deletion that takes a writer, and a day after that round began for every one since, together', WAITS, async () => {
     await forgotten();
     const at = Date.now() + 1_000;
@@ -113,23 +118,30 @@ test('the indexes are rebuilt in rounds, one a day at the most: at the first del
     assert.ok(all > 5, 'the first has them rebuilt at once');
     assert.deepEqual([await passed(at + hour), await nextRound(s.db)], [0, null], 'none waits');
     await erased();
-    assert.deepEqual([await passed(at + 2 * hour), await nextRound(s.db)], [0, at + ROUND_MS], 'the second waits for a day after the first round began');
+    const wakes: number[] = [];
+    assert.deepEqual([await passed(at + 2 * hour, wakes), await nextRound(s.db), wakes.at(-1)], [0, at + ROUND_MS, ROUND_MS - 2 * hour],
+        'the second waits for a day after the first round began, and the worker wakes for it then');
     await erased();
     await endUserDeleted();
     assert.equal(await passed(at + ROUND_MS - 1), 0);
     const both = await passed(at + ROUND_MS);
     assert.ok(both > all, 'the three together, an end user\'s indexes among them');
-    assert.deepEqual([await passed(at + ROUND_MS + hour), await nextRound(s.db)], [0, null]);
     await erased();
-    assert.equal(await passed(at + 3 * ROUND_MS), all, 'days with none asked: the next has its own at once');
+    assert.deepEqual([await passed(at + ROUND_MS + hour), await nextRound(s.db)], [0, at + 2 * ROUND_MS], 'a day from the last round, not from the first');
+    assert.equal(await passed(at + 2 * ROUND_MS), all);
+    assert.deepEqual([await passed(at + 2 * ROUND_MS + hour), await nextRound(s.db)], [0, null]);
+    await erased();
+    assert.equal(await passed(at + 4 * ROUND_MS), all, 'days with none asked: the next has its own at once');
 });
 
 // @lesson -- red with a deletion made while a round runs counted among those the round began for (writerIndexes.ts, TAKEN, owed): what it took after an index was rebuilt stayed in it, and
-// nobody asked for it again.
+// nobody asked for it again; and with a round begun before the tables of its deletion were asked (WAITED_FOR), its indexes rebuilt over the rows that their vacuums were to take.
 test('a deletion made while a round runs is the next round\'s, and the round goes on to its end', WAITS, async () => {
     await forgotten();
     const at = Date.now() + 1_000;
     await erased();
+    await beginRound(s.db, at);
+    assert.deepEqual([await asks('index', 'round'), await nextRound(s.db)], [[], null], 'none while the tables of the deletion are yet to be asked: their vacuums come first');
     await askedOf(at);
     await beginRound(s.db, at);
     const asked = (await asks('index')).length;
@@ -153,7 +165,7 @@ async function askedOf(at: number): Promise<void> {
 }
 
 // @lesson -- red with an index that a round before left still waiting counted rebuilt for the next by a rebuild that began before it (writerIndexes.ts, askWriterIndexes, asked + 1; upkeep.ts,
-// endUpkeep): what a deletion between the two took stayed in the index.
+// endUpkeep), or rebuilt under a snapshot older than the next (horizon): what a deletion between the two took stayed in the index.
 test('an index still waiting a day later serves both rounds: a rebuild begun before the second ends it for neither, and one begun since for both', WAITS, async () => {
     await forgotten();
     const at = Date.now() + 1_000;
@@ -166,6 +178,7 @@ test('an index still waiting a day later serves both rounds: a rebuild begun bef
     await askedOf(at);
     await beginRound(s.db, at + ROUND_MS);
     assert.deepEqual(await asks('index'), before.map(([target]) => [target, 2, 2]), 'one row each, asked of two rounds');
+    assert.equal((await s.sql`SELECT DISTINCT horizon FROM core.upkeep_asks WHERE kind IN ('round', 'index')`).length, 1, 'no snapshot older than the second round is left when one is rebuilt');
     await endUpkeep(s.db, late, at + ROUND_MS);
     assert.equal((await asks('index')).length, before.length, 'the rebuild that began before the second round ends nothing');
     assert.equal(await passed(at + ROUND_MS + 1), before.length);
