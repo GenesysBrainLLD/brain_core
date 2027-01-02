@@ -638,6 +638,8 @@ OPERATIONS: dict[str, Any] = {
             "operation_not_permitted",
             "project_not_found",
             "request_timeout",
+            "type_not_declarable",
+            "type_not_declared",
             "type_not_found",
             "unauthorized",
             "unavailable",
@@ -675,9 +677,9 @@ OPERATIONS: dict[str, Any] = {
                 "minted": False,
                 "name": "state",
                 "python": "state",
-                "required": True,
+                "required": False,
                 "schema": {
-                    "description": "closed: the version takes no new record, a typed write refused before the masker; open: again.",
+                    "description": "closed: the version takes no new record, a typed write refused before the masker; open: again. Given with version, and never without it.",
                     "enum": [
                         "open",
                         "closed",
@@ -688,11 +690,22 @@ OPERATIONS: dict[str, Any] = {
             {
                 "in": "body",
                 "minted": False,
+                "name": "typedWritesOnly",
+                "python": "typed_writes_only",
+                "required": False,
+                "schema": {
+                    "description": "Whether typed writes alone fill the type, every version of it: true, no record of it is read out of a text from now on; false, texts fill it too. Given alone, or beside a version and its state.",
+                    "type": "boolean",
+                },
+            },
+            {
+                "in": "body",
+                "minted": False,
                 "name": "version",
                 "python": "version",
-                "required": True,
+                "required": False,
                 "schema": {
-                    "description": "The version of the type whose state it sets.",
+                    "description": "The version of the type whose state it sets: given with state, and never without it.",
                     "minimum": 1,
                     "type": "integer",
                 },
@@ -701,7 +714,7 @@ OPERATIONS: dict[str, Any] = {
         "keyBinding": None,
         "mcp": None,
         "method": "POST",
-        "nextStep": "A closed version takes no record: agents write under an open one (listTypes), and closeType with the state open opens it again.",
+        "nextStep": "A closed version takes no record: agents write under an open one (listTypes), and closeType with the state open opens it again. Which types typed writes alone fill, listTypes says, and closeType with typedWritesOnly false has texts fill one again.",
         "operationId": "closeType",
         "path": "/v1/projects/{projectId}/types/{typeId}/state",
         "proof": "request",
@@ -717,7 +730,7 @@ OPERATIONS: dict[str, Any] = {
         ],
         "safe": False,
         "sessionUse": "admin",
-        "summary": "Sets the state of a version of a type, its owner or an administrator alone: closed, it takes no new record; open, again.",
+        "summary": "Sets the state of a version of a type, or who fills the type, its owner or an administrator alone: a version closed takes no new record, and open takes them again; a type left to typed writes alone takes none from a text.",
     },
     "confirmErasure": {
         "body": "json",
@@ -2276,6 +2289,17 @@ OPERATIONS: dict[str, Any] = {
             {
                 "in": "body",
                 "minted": False,
+                "name": "typedWritesOnly",
+                "python": "typed_writes_only",
+                "required": False,
+                "schema": {
+                    "description": "Whether typed writes alone fill the type: true, no record of it is read out of a text -- a document, a memory, a turn of a chat --, whose passages are stored and searched as any; false, texts fill it too, as they do where nobody says. It is the type's, the same for all its versions: a next version that leaves it out keeps it, and closeType changes it with no new version.",
+                    "type": "boolean",
+                },
+            },
+            {
+                "in": "body",
+                "minted": False,
                 "name": "unitKey",
                 "python": "unit_key",
                 "required": True,
@@ -2292,7 +2316,7 @@ OPERATIONS: dict[str, Any] = {
         "keyBinding": None,
         "mcp": None,
         "method": "POST",
-        "nextStep": "Agents write records of the version by its typeId and version (ingestMemory); its next version is declared by the same typeId, compatibly, and closeType closes a version or opens it again.",
+        "nextStep": "Agents write records of the version by its typeId and version (ingestMemory); its next version is declared by the same typeId, compatibly, and closeType closes a version or opens it again, and changes whether typed writes alone fill the type.",
         "operationId": "declareType",
         "path": "/v1/projects/{projectId}/types",
         "proof": "request",
@@ -5490,7 +5514,7 @@ OPERATIONS: dict[str, Any] = {
         ],
         "safe": True,
         "sessionUse": "data",
-        "summary": "The project's catalog, a page of its types' versions by their type's id and their number, an order no rename moves: each with its id, its origin, its state, who wrote it -- by its class, never a subject -- and its contract.",
+        "summary": "The project's catalog, a page of its types' versions by their type's id and their number, an order no rename moves: each with its id, its origin, its state, who wrote it -- by its class, never a subject -- and its contract; and typedWritesOnly where typed writes alone fill its type.",
     },
     "proposeErasure": {
         "body": "json",
@@ -19194,6 +19218,10 @@ SCHEMAS: dict[str, Any] = {
                 "pattern": "^typ_[a-f0-9]{24}$",
                 "type": "string",
             },
+            "typedWritesOnly": {
+                "description": "Whether typed writes alone fill the type: true, no record of it is read out of a text -- a document, a memory, a turn of a chat --, whose passages are stored and searched as any; false, texts fill it too, as they do where nobody says. It is the type's, the same for all its versions: a next version that leaves it out keeps it, and closeType changes it with no new version.",
+                "type": "boolean",
+            },
             "unitKey": {
                 "description": "The fields that make its unit's key, in order: [] for none, each record its own unit. Never a field of type amount, number or boolean, and with succession state never a list or a day its period names, and one field at least.",
                 "items": {
@@ -19298,30 +19326,30 @@ SCHEMAS: dict[str, Any] = {
     },
     "TypeStateChange": {
         "additionalProperties": False,
-        "description": "A state an administrator sets on one version of a type.",
+        "description": "What an administrator sets on a type with no new version: a version's state, whether typed writes alone fill the type, or both.",
         "properties": {
             "state": {
-                "description": "closed: the version takes no new record, a typed write refused before the masker; open: again.",
+                "description": "closed: the version takes no new record, a typed write refused before the masker; open: again. Given with version, and never without it.",
                 "enum": [
                     "open",
                     "closed",
                 ],
                 "type": "string",
             },
+            "typedWritesOnly": {
+                "description": "Whether typed writes alone fill the type, every version of it: true, no record of it is read out of a text from now on; false, texts fill it too. Given alone, or beside a version and its state.",
+                "type": "boolean",
+            },
             "version": {
-                "description": "The version of the type whose state it sets.",
+                "description": "The version of the type whose state it sets: given with state, and never without it.",
                 "minimum": 1,
                 "type": "integer",
             },
         },
-        "required": [
-            "version",
-            "state",
-        ],
         "type": "object",
     },
     "TypeVersion": {
-        "description": "A version of a type of the project's catalog: its id, name and number, its origin, its state, who wrote it, and its contract.",
+        "description": "A version of a type of the project's catalog: its id, name and number, its origin, its state, whether typed writes alone fill its type, who wrote it, and its contract.",
         "properties": {
             "commonOrder": {
                 "description": "Whether any writer's dated change of the type's facts holds, such as an item one agent leaves open and another closes; without it another writer's close stands beside the item as a challenge. Given by whoever declares the type; a later version keeps it.",
@@ -19439,6 +19467,10 @@ SCHEMAS: dict[str, Any] = {
                 "description": "Its id, typ_ and 24 lowercase hex, which every version and every rename keeps: what a typed write names.",
                 "pattern": "^typ_[a-f0-9]{24}$",
                 "type": "string",
+            },
+            "typedWritesOnly": {
+                "description": "true where typed writes alone fill the type, whatever its version: no record of it is read out of a text. Left out where texts fill it too.",
+                "type": "boolean",
             },
             "unitKey": {
                 "description": "The fields that make its unit's key, in order: [] for none, each record its own unit. Never a field of type amount, number or boolean, and with succession state never a list or a day its period names, and one field at least.",
@@ -22708,6 +22740,9 @@ READ_SCHEMAS: dict[str, Any] = {
                 "pattern": "^typ_[a-f0-9]{24}$",
                 "type": "string",
             },
+            "typedWritesOnly": {
+                "type": "boolean",
+            },
             "unitKey": {
                 "items": {
                     "pattern": "^[a-z][a-z0-9_]{0,62}$",
@@ -23327,7 +23362,7 @@ PROBLEMS: dict[str, Any] = {
     },
     "type_not_declared": {
         "action": "fix_request",
-        "nextStep": "Name a version an administrator declared, by its typeId and version as listTypes lists it, or ask an administrator to declare it (declareType).",
+        "nextStep": "Name a version an administrator declared, by its typeId and version as listTypes lists it, or ask an administrator to declare it (declareType), which says too who fills the type.",
         "retryable": False,
         "status": 409,
     },
@@ -24676,6 +24711,7 @@ class TypeDeclaration(TypedDict, total=False):
     subject: Required[list[list[str]]]
     succession: Required[Literal["state", "each"]]
     typeId: str
+    typedWritesOnly: bool
     unitKey: Required[list[str]]
 
 class TypeField(TypedDict, total=False):
@@ -24690,8 +24726,9 @@ class TypePage(TypedDict, total=False):
     nextCursor: Required[Optional[str]]
 
 class TypeStateChange(TypedDict, total=False):
-    state: Required[Literal["open", "closed"]]
-    version: Required[int]
+    state: Literal["open", "closed"]
+    typedWritesOnly: bool
+    version: int
 
 class TypeVersion(TypedDict, total=False):
     commonOrder: Required[bool]
@@ -24708,6 +24745,7 @@ class TypeVersion(TypedDict, total=False):
     subject: Required[list[list[str]]]
     succession: Required[Literal["state", "each"]]
     typeId: Required[str]
+    typedWritesOnly: bool
     unitKey: Required[list[str]]
     version: Required[int]
 

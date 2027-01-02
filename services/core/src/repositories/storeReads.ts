@@ -3761,11 +3761,14 @@ const unsaid = (source: SQLWrapper): SQL => sql`${source} IS DISTINCT FROM 'said
 /** A type's creators as the first context reads them: the write that created each version of it, by its namespace and its class. */
 type CreatorColumns = readonly [kind: string, id: string | null, creatorClass: string];
 
+/** A version of the catalog as the first context's list reads it. */
+type VersionColumns = readonly [typeId: string, typeName: string, version: number, origin: string, state: string, typedWritesOnly: boolean, creatorClass: string | null, stamp: string];
+
 /**
  * The columns of a version of the catalog its stamp reads: all but the ids of the write that created it, which the deletion of that writer's rows
- * clears; a deletion that strips it, a person's erasure that rewrites it and an administrator who sets its state each move some of them.
+ * clears; a deletion that strips it, a person's erasure that rewrites it and an administrator who sets its state or who fills its type each move some of them.
  */
-const STAMPED = ['type_name', 'origin', 'state', 'created_by_class', 'description', 'fields', 'standard', 'unit_key', 'subject', 'succession', 'reference',
+const STAMPED = ['type_name', 'origin', 'state', 'typed_writes_only', 'created_by_class', 'description', 'fields', 'standard', 'unit_key', 'subject', 'succession', 'reference',
     'common_order', 'personal_values', 'period'] as const;
 
 /** A version's stamp, its row named `of`: what the first context reads of it and a turn's write compares (maskedIngest.ts, turnHeadPart), one text. */
@@ -3812,16 +3815,16 @@ export async function readAgentContext(db: Executor, read: StoreRead & { readonl
         reference: sql<string | null>`${recordTypes.reference}`.as('reference'), commonOrder: sql<boolean>`${recordTypes.commonOrder}`.as('common_order'),
     })
         .from(recordTypes).where(eq(recordTypes.projectId, read.scope.projectId)).orderBy(asc(recordTypes.typeName), desc(recordTypes.version));
-    // The versions listed to a reader who may list the catalog, as its list gives each: its type's id, name and number, its origin, its state, the
-    // class of the write that created it and its stamp (versionStamp); of each type it reads a record of and of each no write created, in their
+    // The versions listed to a reader who may list the catalog, as its list gives each: its type's id, name and number, its origin, its state, whether typed
+    // writes alone fill its type, the class of the write that created it and its stamp (versionStamp); of each type it reads a record of and of each no write created, in their
     // names' bytes' and numbers' order, which no host's collation changes, the first CONTEXT_VERSIONS; and how many it holds. None, and no read, for a reader who may not.
     const projectId = read.scope.projectId;
-    const versions = read.lists ? sql<Array<[string, string, number, string, string, string | null, string]>>`(SELECT coalesce(pg_catalog.jsonb_agg(
-            pg_catalog.jsonb_build_array(v.type_id, v.type_name, v.version, v.origin, v.state, v.created_by_class, v.stamp) ORDER BY v.type_name COLLATE "C", v.version), '[]'::pg_catalog.jsonb)
-        FROM (SELECT t.type_id, t.type_name, t.version, t.origin, t.state, t.created_by_class, ${versionStamp('t')} AS stamp FROM core.record_types t
+    const versions = read.lists ? sql<VersionColumns[]>`(SELECT coalesce(pg_catalog.jsonb_agg(
+            pg_catalog.jsonb_build_array(v.type_id, v.type_name, v.version, v.origin, v.state, v.typed_writes_only, v.created_by_class, v.stamp) ORDER BY v.type_name COLLATE "C", v.version), '[]'::pg_catalog.jsonb)
+        FROM (SELECT t.type_id, t.type_name, t.version, t.origin, t.state, t.typed_writes_only, t.created_by_class, ${versionStamp('t')} AS stamp FROM core.record_types t
             WHERE t.project_id = ${projectId} AND (t.type_name IN (SELECT c.type FROM ${ofType} c)
                 OR t.type_name NOT IN (SELECT w.type_name FROM core.record_types w WHERE w.project_id = ${projectId} AND w.origin = 'auto'))
-            ORDER BY t.type_name COLLATE "C", t.version LIMIT ${CONTEXT_VERSIONS}) AS v)` : sql<Array<[string, string, number, string, string, string | null, string]>>`'[]'::pg_catalog.jsonb`;
+            ORDER BY t.type_name COLLATE "C", t.version LIMIT ${CONTEXT_VERSIONS}) AS v)` : sql<VersionColumns[]>`'[]'::pg_catalog.jsonb`;
     const versionsHeld = read.lists ? sql<number>`(SELECT pg_catalog.count(*)::pg_catalog.int4 FROM core.record_types t WHERE t.project_id = ${projectId})` : sql<number>`0`;
     const epoch = currentEpochOf(read.scope.projectId, read.space);
     const counts = db.$with('counts').as(db.select({
@@ -3848,7 +3851,7 @@ export async function readAgentContext(db: Executor, read: StoreRead & { readonl
         typeName, description, fields, origin, succession, subject, reference, commonOrder, records: counted.records[typeName] ?? 0,
         creators: (creators ?? []).map(([createdByKind, createdBy, createdByClass]) => ({ createdByKind, createdBy, createdByClass })),
     }));
-    const listedVersions = counted.versions.map(([typeId, typeName, version, origin, state, createdByClass, stamp]) => ({ typeId, typeName, version, origin, state, createdByClass, stamp }));
+    const listedVersions = counted.versions.map(([typeId, typeName, version, origin, state, typedWritesOnly, createdByClass, stamp]) => ({ typeId, typeName, version, origin, state, typedWritesOnly, createdByClass, stamp }));
     return {
         documents: documentsRead, documentsTotal: counted.documents, lines: counted.lines, types, versions: listedVersions, versionsTotal: counted.versionsHeld,
         sealing: { currentEpoch: counted.currentEpoch, epochKeys: counted.epochKeys.map(wrapOf) },

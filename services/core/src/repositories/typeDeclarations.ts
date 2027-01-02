@@ -1,17 +1,20 @@
-// The types a project's administrators declare, in Postgres (core.record_types): a version of origin 'declared', and a version's state,
-// open or closed. A declaration is two statements: its caller with the type it names, the newest version of its id or the type that holds
-// its name; then, once the masker read its text, the version written behind the caller's own lock (administration.ts, callerAgain), only
-// where the type stands as the first statement read it -- a new type's name held by none, a next version's predecessor still the newest
-// -- with its audit line. A state is one statement. The instant is the caller's; a failure is reduced to its code, since the driver's
-// error carries every parameter. Lessons: services/core/src/http/typeRoutes.test.ts.
+// The types a project's administrators declare, in Postgres (core.record_types): a version of origin 'declared'; a version's state, open or
+// closed; and whether typed writes alone fill a type, or texts too. A declaration is two statements: its caller with the type it names, the
+// newest version of its id or the type that holds its name; then, once the masker read its text, the version written behind the caller's own
+// lock (administration.ts, callerAgain), only where the type stands as the first statement read it -- a new type's name held by none, a next
+// version's predecessor still the newest -- with its audit line. A state is one statement. WHO FILLS A TYPE is the type's and no version's:
+// every version of its id holds the one choice, so that whoever reads a version reads the type's. A version declared takes the newest's, unless it
+// gives its own, which the versions before it then take; and a choice changed with no version is written to them all. The two take turns on the
+// type's lock, and the second reads what the first committed: a version declared as the choice changes holds the choice that stands. The instant is
+// the caller's; a failure is reduced to its code, since the driver's error carries every parameter. Lessons: services/core/src/http/typeRoutes.test.ts.
 
 import { sql, type SQL } from 'drizzle-orm';
-import type { Executor } from '../../../../packages/db/src/index.ts';
+import type { Database, Executor } from '../../../../packages/db/src/index.ts';
 import type { TypeContract } from '../catalog/typeContract.ts';
 import type { SessionProof } from '../session/ports.ts';
 import {
-    administrationCallerCte, administrationCallerOf, AGAIN_COLUMNS, CALLER_COLUMNS, callerAgain, instant, writeCallerOf, type AdministrationCaller,
-    type AdministrationCallerRow, type WriteCallerRow,
+    administrationCallerCte, administrationCallerOf, administrationRefusal, AGAIN_COLUMNS, CALLER_COLUMNS, callerAgain, instant, writeCallerOf,
+    type AdministrationCaller, type AdministrationCallerRow, type WriteCallerRow,
 } from './administration.ts';
 import type { AdministrationAuditAction } from '../schema/identity-access.ts';
 import { versionObject } from './catalogNames.ts';
@@ -43,8 +46,8 @@ async function rowsOf<T>(db: Executor, statement: SQL): Promise<T[]> {
 /** A version's state: open to new records, or closed to them. */
 export type TypeState = 'open' | 'closed';
 
-/** A version of a type as the catalog holds it: its id, its contract, its state, its origin and the class of the write that created it. */
-export type StoredVersion = TypeContract & { readonly typeId: string; readonly state: TypeState; readonly createdByClass: string | null };
+/** A version of a type as the catalog holds it: its id, its contract, its state, whether typed writes alone fill its type, its origin and the class of the write that created it. */
+export type StoredVersion = TypeContract & { readonly typeId: string; readonly state: TypeState; readonly typedWritesOnly: boolean; readonly createdByClass: string | null };
 
 /** What a declaration names: a type of the catalog by its id, for its next version; or a name, for a new type. */
 export type Named = { readonly typeId: string } | { readonly typeName: string };
@@ -92,14 +95,27 @@ export type DeclaredVersion = Omit<TypeContract, 'origin'> & { readonly typeId: 
 /** What a declaration's write came to: its caller, as read again behind their lock, and the version it wrote, or none. */
 export type Declaration = { readonly caller: AdministrationCaller; readonly declared: StoredVersion | null };
 
+/** A type's lock for a transaction, by its id, a key space of its own beside the catalog's (documentStages.ts, catalogLock): what declares its versions and what changes who fills it. */
+const typeLock = (projectId: string, typeId: string): SQL => sql`pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(pg_catalog.json_build_array('type',
+    ${projectId}::pg_catalog.text, ${typeId}::pg_catalog.text)::pg_catalog.text, 0))`;
+
+/** The audit's act of a type left to typed writes alone, or filled by texts too, `closed` saying which, each written whole from the typed list. */
+const textsAct = (closed: SQL): SQL => {
+    const acts: readonly [AdministrationAuditAction, AdministrationAuditAction] = ['type_closed_to_texts', 'type_open_to_texts'];
+    return sql`CASE WHEN ${closed} THEN ${acts[0]} ELSE ${acts[1]} END`;
+};
+
 /**
  * Writes the version `version` declares, for the administrator the session `proof` names, in one statement: the row, its audit line and its
  * texts' vocabulary from the administrator read again, open, of origin 'declared'; only where the type stands as the first statement read
- * it -- a version 1 whose name no type holds, or a later one whose predecessor is the newest of its id --, else nothing.
+ * it -- a version 1 whose name no type holds, or a later one whose predecessor is the newest of its id --, else nothing. Whether typed writes
+ * alone fill the type is what it gives, on every version of the type's then, or with none what the newest holds; a change has its own audit line.
  */
 export async function declareVersion(db: Executor, proof: SessionProof, projectId: string, version: DeclaredVersion, at: number,
-    vocabulary: { readonly entries: readonly string[]; readonly uncounted: readonly string[] }): Promise<Declaration> {
+    vocabulary: { readonly entries: readonly string[]; readonly uncounted: readonly string[] }, typedWritesOnly?: boolean): Promise<Declaration> {
     const json = (value: unknown): SQL => sql`${JSON.stringify(value)}::pg_catalog.jsonb`;
+    // The newest version's choice, its row read at its last version once the type's lock is taken: whoever changed it meanwhile has committed.
+    const held = sql`coalesce((SELECT n.typed_writes_only FROM newest n), false)`;
     const [row] = await rowsOf<WriteCallerRow & { declared: StoredVersion | null }>(db, sql`WITH ${administrationCallerCte(db, proof, projectId)},
 ${callerAgain(db, proof, projectId)},
 standing AS (
@@ -108,20 +124,31 @@ standing AS (
         ELSE (SELECT pg_catalog.max(t.version) FROM core.record_types t WHERE t.project_id = ${projectId} AND t.type_id = ${version.typeId})
             = ${version.version - 1}::pg_catalog.int4 END AS held
 ),
+in_turn AS MATERIALIZED (SELECT a.subject, ${typeLock(projectId, version.typeId)} AS taken FROM admin a),
+newest AS MATERIALIZED (
+    SELECT t.typed_writes_only FROM in_turn, core.record_types AS t
+    WHERE t.project_id = ${projectId} AND t.type_id = ${version.typeId} AND t.version = ${version.version - 1}::pg_catalog.int4 FOR SHARE OF t
+),
 ins AS (
     INSERT INTO core.record_types AS t (project_id, type_name, version, type_id, origin, standard, description, fields, unit_key, personal_values, period,
-        succession, subject, reference, common_order, state, created_at)
+        succession, subject, reference, common_order, state, created_at, typed_writes_only)
     SELECT ${projectId}, ${version.typeName}, ${version.version}::pg_catalog.int4, ${version.typeId}, 'declared', ${version.standard}::pg_catalog.text,
         ${version.description}, ${json(version.fields)}, ${json(version.unitKey)}, ${json(version.personalValues)},
         ${version.period === null ? sql`NULL::pg_catalog.jsonb` : json(version.period)}, ${version.succession}, ${json(version.subject)},
-        ${version.reference}::pg_catalog.text, ${version.commonOrder}, 'open', ${instant(at)}
-    FROM admin WHERE (SELECT held FROM standing)
+        ${version.reference}::pg_catalog.text, ${version.commonOrder}, 'open', ${instant(at)}, coalesce(${typedWritesOnly ?? null}::pg_catalog.bool, ${held})
+    FROM in_turn WHERE (SELECT held FROM standing)
     ON CONFLICT DO NOTHING
     RETURNING t.*
+),
+alike AS (
+    UPDATE core.record_types AS t SET typed_writes_only = i.typed_writes_only FROM ins i
+    WHERE t.project_id = i.project_id AND t.type_id = i.type_id AND t.version < i.version AND i.typed_writes_only <> ${held}
 ),
 audit AS (
     INSERT INTO core.audit_logs (project_id, actor_kind, actor_id, action, target_collection, target_doc_path)
     SELECT i.project_id, 'subject', admin.subject, 'type_declared', 'record_types', 'record_types:' || i.type_id || ':' || i.version FROM ins i, admin
+    UNION ALL SELECT i.project_id, 'subject', admin.subject, ${textsAct(sql`i.typed_writes_only`)}, 'record_types', 'record_types:' || i.type_id FROM ins i, admin
+        WHERE i.typed_writes_only <> ${held}
 ),
 units AS (
     INSERT INTO core.vocabulary_units (project_id, type_name, type_version, entries, uncounted)
@@ -133,7 +160,7 @@ FROM caller`);
     return { caller: writeCallerOf(row), declared: row?.declared ?? null };
 }
 
-/** What a state's statement came to: its caller, as read again behind their lock, and the version as it stands, or none of that id and number. */
+/** What a change of a type with no version came to: its caller, as read again behind their lock, and the version as it stands, or none of that id and number. */
 export type StateSet = { readonly caller: AdministrationCaller; readonly version: StoredVersion | null };
 
 /** The audit's act of each state a version is set to, written whole from the typed list, as every act of the log is (auditActions.test.ts). */
@@ -163,4 +190,51 @@ audit AS (
 SELECT ${CALLER_COLUMNS}, ${AGAIN_COLUMNS}, coalesce((SELECT ${versionObject('m')} FROM moved m), (SELECT ${versionObject('f')} FROM found f)) AS "version"
 FROM caller`);
     return { caller: writeCallerOf(row), version: row?.version ?? null };
+}
+
+/** What a change of who fills a type came to, beside a state's: the origin of the type's newest version, null for no such type; where it is not declared, nothing is written. */
+export type WritersSet = StateSet & { readonly origin: TypeContract['origin'] | null };
+
+/**
+ * Sets whether typed writes alone fill the type `typeId`, on every version of it, and with it the state of the version `of` names where it gives one, for the
+ * administrator the session `proof` names, in one transaction: the administrator read again behind their lock with the type's lock taken; then every version
+ * of the type as it stands then, locked FOR UPDATE as setTypeState locks one, and for the same turns, written, an audit line for the choice where it changes and
+ * one for the state. Nothing of a type whose newest version no administrator declared, nor where the version named is not there. Answered: that version, or
+ * with none named the newest.
+ */
+export async function setTypeWriters(db: Database, proof: SessionProof, projectId: string, typeId: string, typedWritesOnly: boolean,
+    of: { readonly version: number; readonly state?: TypeState } | null): Promise<WritersSet> {
+    const only = sql`${typedWritesOnly}::pg_catalog.bool`;
+    const asked = sql`${of?.version ?? null}::pg_catalog.int4`;
+    const state = of?.state;
+    // A version's state where it is the one named and a state is given, else its own.
+    const stateOf = (row: string): SQL => (state === undefined ? sql.raw(`${row}.state`) : sql`CASE WHEN ${sql.raw(row)}.version = a.version THEN ${state} ELSE ${sql.raw(row)}.state END`);
+    return db.transaction(async (tx): Promise<WritersSet> => {
+        const [row] = await rowsOf<WriteCallerRow>(tx, sql`WITH ${administrationCallerCte(tx, proof, projectId)},
+${callerAgain(tx, proof, projectId)},
+in_turn AS MATERIALIZED (SELECT a.subject, ${typeLock(projectId, typeId)} AS taken FROM admin a)
+SELECT ${CALLER_COLUMNS}, ${AGAIN_COLUMNS}, (SELECT t.subject FROM in_turn t) AS "inTurn"
+FROM caller`);
+        const caller = writeCallerOf(row);
+        if (caller.session === null || administrationRefusal(caller, 'admin') !== null) return { caller, version: null, origin: null };
+        const line = (act: SQL, path: SQL, where: SQL): SQL => sql`SELECT a.project_id, 'subject', ${caller.session.subject}, ${act}, 'record_types', ${path} FROM asked a WHERE ${where}`;
+        const [set] = await rowsOf<{ version: StoredVersion | null; origin: TypeContract['origin'] | null }>(tx, sql`WITH found AS MATERIALIZED (
+    SELECT t.* FROM core.record_types AS t WHERE t.project_id = ${projectId} AND t.type_id = ${typeId} ORDER BY t.version FOR UPDATE OF t
+),
+newest AS (SELECT f.version, f.origin FROM found f ORDER BY f.version DESC LIMIT 1),
+asked AS (SELECT f.* FROM found f, newest n WHERE n.origin = 'declared' AND f.version = coalesce(${asked}, n.version)),
+moved AS (
+    UPDATE core.record_types AS t SET typed_writes_only = ${only}, state = ${stateOf('t')} FROM asked a
+    WHERE t.project_id = a.project_id AND t.type_id = a.type_id AND (t.typed_writes_only <> ${only} OR t.state <> ${stateOf('t')})
+    RETURNING t.*
+),
+audit AS (
+    INSERT INTO core.audit_logs (project_id, actor_kind, actor_id, action, target_collection, target_doc_path)
+    ${line(textsAct(only), sql`'record_types:' || a.type_id`, sql`EXISTS (SELECT 1 FROM found f WHERE f.typed_writes_only <> ${only})`)}${state === undefined ? sql`` : sql`
+    UNION ALL ${line(sql`${STATE_ACTS[state]}`, sql`'record_types:' || a.type_id || ':' || a.version`, sql`true`)}`}
+)
+SELECT coalesce((SELECT ${versionObject('m')} FROM moved m, asked a WHERE m.version = a.version), (SELECT ${versionObject('a')} FROM asked a)) AS "version",
+    (SELECT n.origin FROM newest n) AS "origin"`);
+        return { caller, version: set?.version ?? null, origin: set?.origin ?? null };
+    });
 }

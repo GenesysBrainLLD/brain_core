@@ -257,7 +257,7 @@ export const ERASURE_COLUMNS: { readonly [table: string]: { readonly [column: st
         // namespace a writer's id, left to its own erasure, the creator's kind, document and class no person's, a version's state none.
         project_id: 'none', type_name: 'identifier', version: 'none', origin: 'none', standard: 'identifier', description: 'text', fields: 'json',
         unit_key: 'identifier', personal_values: 'identifier', period: 'identifier', created_at: 'none', type_id: 'none', succession: 'none',
-        subject: 'identifier', reference: 'identifier', common_order: 'none', created_by_kind: 'none', created_by: 'owner', created_by_document: 'none',
+        subject: 'identifier', reference: 'identifier', common_order: 'none', typed_writes_only: 'none', created_by_kind: 'none', created_by: 'owner', created_by_document: 'none',
         created_by_class: 'none', state: 'none',
     },
     memories: {

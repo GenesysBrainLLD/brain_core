@@ -1,0 +1,288 @@
+// Who fills a type, held where a third stage writes its records (stageThree.ts; documentStages.ts, insertRecords; documentChanges.ts, typesNamed), on the
+// stages' world (testing/stageWorld.ts): a type an administrator leaves to typed writes alone, or whose version they close, takes no record of a text,
+// whenever they say so -- before the stage begins, after it chose its types, while its sections are read, at its commit, after its catalog moved, or as they
+// adopt a type a write created --, and what the text states beside it is written as ever, none of it asked again. And a typed write's stage goes on. A line of a
+// page that begins TICKET is a fact of the type an administrator declared, one that begins FACT an event. Every value is invented; needs a server.
+
+import { after, before, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { eq, sql } from 'drizzle-orm';
+import { renderRecords, type TypedField } from '../../../../packages/masker-wire/src/index.ts';
+import type { AnswerSchema } from '../../../../packages/model-client/src/index.ts';
+import { RECORDS_CALLER } from '../ingest/document/records.ts';
+import { SCHEMA_CALLER } from '../ingest/document/schemaStep.ts';
+import { runStageThree } from '../ingest/document/stageThree.ts';
+import { passagesAsked } from '../ingest/document/testing/doubles.ts';
+import { documents, recordsShort } from '../schema/index.ts';
+import { createScratchDatabase, type ScratchDatabase } from './testing/scratchDatabase.ts';
+import { WAITS, embedder, laterDoubles, laterPorts, lockWaits, reachedBy, receive, relayed, stageWorld, throughStages, type Received, type StageWorld } from './testing/stageWorld.ts';
+
+let s: ScratchDatabase;
+before(async () => { s = await createScratchDatabase({ client: 'product' }); });
+after(async () => { await s?.drop(); });
+
+const TICKET = 'support_ticket';
+const TICKET_FIELDS = [{ name: 'ticket', type: 'identifier', description: 'TEST Its reference.', required: true }, { name: 'status', type: 'string', description: 'TEST Where it stands.', required: false }];
+
+/** A version of the ticket's type as an administrator declares one, or a write created: its id. */
+async function ticketType(w: StageWorld, { version = 1, auto = false, typeId, state = 'open', only = false }: { version?: number; auto?: boolean; typeId?: string; state?: string; only?: boolean } = {}): Promise<string> {
+    const creator = auto ? { created_by_kind: 'subject', created_by: w.member, created_by_document: `doc_${'9'.repeat(32)}`, created_by_class: 'person' } : {};
+    const fields = [...TICKET_FIELDS, ...Array.from({ length: version - 1 }, (_, i) => ({ name: `note_${i}`, type: 'string', description: 'TEST A note.', required: false, default: 'none' }))];
+    const [row] = await s.sql<Array<{ id: string }>>`INSERT INTO core.record_types ${s.sql({ project_id: w.projectId, type_name: TICKET, version, origin: auto ? 'auto' : 'declared',
+        description: 'TEST A support ticket: where it stands.', fields: s.sql.json(fields), unit_key: s.sql.json(['ticket']), succession: 'state', subject: s.sql.json([['ticket']]), state,
+        typed_writes_only: only, ...(typeId === undefined ? {} : { type_id: typeId }), ...creator } as never)} RETURNING type_id AS id`;
+    return row!.id;
+}
+
+/** What an administrator says of the type, as closeType writes it: every version of it left to typed writes alone, or filled by texts; or a version's state. */
+const left = (w: StageWorld, only = true) => s.sql`UPDATE core.record_types SET typed_writes_only = ${only} WHERE project_id = ${w.projectId} AND type_name = ${TICKET}`;
+const closed = (w: StageWorld, version = 1, state = 'closed') => s.sql`UPDATE core.record_types SET state = ${state} WHERE project_id = ${w.projectId} AND type_name = ${TICKET} AND version = ${version}`;
+
+/** A page of two sections: in each a fact of a ticket and one of an event, then words of no fact. */
+const filler = (paragraphs: number) => Array.from({ length: paragraphs }, () => 'p'.repeat(998)).join('\n\n');
+const PAGE = `TICKET TEST-1 is waiting.\nFACT the relay was replaced.\n\n${filler(18)}\n\nTICKET TEST-2 is open.\nFACT the board met.\n\n${filler(3)}`;
+
+type Call = { readonly kind: 'types' | 'records'; readonly offered: readonly string[]; readonly nth: number };
+/** What the model does: at its `types` call, uses each type it is offered that the page holds facts of, and creates `create`; at a `records` call, a record a line of a type it was given. `at` is done as a call comes. */
+function reading(at: (call: Call) => Promise<unknown> = async () => {}, create: readonly string[] = []) {
+    const calls: Call[] = [];
+    const doubles = laterDoubles([]);
+    const inner = doubles.model.model;
+    const namesOf = (schema: AnswerSchema): string[] => {
+        const properties = (schema.schema as { properties: { use?: { items: { enum?: string[] } }; records?: { items: { anyOf: Array<{ properties: { type: { enum: string[] } } }> } } } }).properties;
+        return properties.use?.items.enum ?? properties.records!.items.anyOf.map((one) => one.properties.type.enum[0]!);
+    };
+    const model = { async completeJson(call: Parameters<typeof inner.completeJson>[0]): Promise<unknown> {
+        const kind = call.caller.startsWith(SCHEMA_CALLER) ? 'types' : call.caller.startsWith(RECORDS_CALLER) ? 'records' : null;
+        if (kind === null) return inner.completeJson(call);
+        const offered = namesOf(call.schema!);
+        const one = { kind, offered, nth: calls.filter((c) => c.kind === kind).length + 1 } as const;
+        calls.push(one);
+        await at(one);
+        if (kind === 'types') {
+            return { use: [TICKET, 'event'].filter((name) => offered.includes(name)), create: create.map((name) => ({ name, standard: null, description: 'TEST A visit to a site.',
+                fields: [{ name: 'site', type: 'string', description: 'TEST The site.' }], succession: 'each', subject: [], unit_key: [], reference: null, personal_values: [], period: null })) };
+        }
+        const record = (type: string, fields: Record<string, unknown>, line: string, passage: number) => ({ type, fields, participants: [], statement: line, evidence: line, passage,
+            event: { from: null, to: null, label: null }, mark: { asserts: 'states', fields: null }, attribution: [] });
+        return { passages: [], records: passagesAsked(call.prompt).flatMap(({ ordinal, text }) => text.split('\n').flatMap((line) => (
+            line.startsWith('TICKET') && offered.includes(TICKET) ? [record(TICKET, { ticket: line.split(' ')[1], status: line.split(' ').slice(2).join(' ') }, line, ordinal)]
+                : line.startsWith('FACT') && offered.includes('event') ? [record('event', { name: line, date: null, end_date: null, location: null, participants: null, outcome: null }, line, ordinal)]
+                    : line.startsWith('FACT') && offered.includes('site_visit') ? [record('site_visit', { site: line }, line, ordinal)] : []))) };
+    } };
+    return { calls, doubles, model };
+}
+
+/** The document after its third stage: its records by their type's name and version, what its row says was left, and whether a set of records tells of it as not read whole. */
+async function written(document: Received) {
+    const records = (await s.sql<Array<{ of: string; n: number }>>`SELECT memory_type || ' ' || type_version AS of, count(*)::int AS n FROM core.memories WHERE document_id = ${document.documentId}
+        GROUP BY 1 ORDER BY 1`).map((r) => `${r.of}: ${r.n}`);
+    const [row] = await s.db.select({ residue: documents.recordsResidue, short: sql<boolean | null>`${recordsShort(documents.recordsResidue)}` }).from(documents).where(eq(documents.documentId, document.documentId));
+    const { unread, refused, typesRefused } = row!.residue as { unread: number; refused: number; typesRefused: Record<string, number> };
+    return { records, unread, refused, typesRefused, short: row!.short === true };
+}
+/** A third stage of a page on `model`, its vectors' port told when it is asked: after every section answered and before the commit. */
+async function third(w: StageWorld, page: string, { doubles, model }: Pick<ReturnType<typeof reading>, 'doubles' | 'model'>, atVectors: (nth: number) => Promise<unknown> = async () => {}, before: () => Promise<unknown> = async () => {}) {
+    const document = await receive(s, w, { content: page });
+    const job = await throughStages(s, w, document, 3, doubles);
+    await before();
+    const vectors = embedder();
+    let nth = 0;
+    const ports = { ...laterPorts(w, s.db, { ...doubles, embed: vectors }), model };
+    const outcome = await runStageThree({ ...ports, embedRecords: async (texts) => { await atVectors(nth += 1); return ports.embedRecords(texts); } }, job);
+    return { outcome, document, ...await written(document) };
+}
+
+const WHOLE = { unread: 0, refused: 0, typesRefused: {}, short: false };
+
+/** When an administrator speaks: `say` done at a point of the stage, its calls and its vectors told. */
+const POINTS: ReadonlyArray<readonly [string, (w: StageWorld, say: () => Promise<unknown>) => ReturnType<typeof third>, number]> = [
+    ['after the stage chose its types', (w, say) => third(w, PAGE, reading(async (call) => { if (call.kind === 'types') await say(); })), 2],
+    ['while its sections are read', (w, say) => third(w, PAGE, reading(async (call) => { if (call.kind === 'records' && call.nth === 2) await say(); })), 2],
+    ['once every section answered, before its commit', (w, say) => third(w, PAGE, reading(), async (nth) => { if (nth === 1) await say(); }), 2],
+];
+
+// @lesson -- red at each point with the choice, or the state, left to the schema step alone (documentStages.ts, insertRecords): two records under a type that the
+// administrator was told takes none. Nothing is asked of the model again, and what the text states beside is there.
+for (const [when, run] of POINTS) {
+    test(`@lesson a type left to typed writes alone ${when} takes none of its records, and no loss is told: what the text states beside them is written, nothing asked again`, WAITS, async () => {
+        const w = await stageWorld(s);
+        await ticketType(w);
+        const { outcome, document: _document, ...rest } = await run(w, () => left(w));
+        assert.deepEqual([outcome, rest], [{ kind: 'committed', written: 2 }, { records: ['event 1: 2'], ...WHOLE }]);
+    });
+    test(`@lesson a version closed ${when} takes none of its records, which are counted refused, their type told closed: what the text states beside them is written`, WAITS, async () => {
+        const w = await stageWorld(s);
+        await ticketType(w);
+        const { outcome, document: _document, ...rest } = await run(w, () => closed(w));
+        assert.deepEqual([outcome, rest], [{ kind: 'committed', written: 2, recordsDropped: 2 }, { records: ['event 1: 2'], unread: 0, refused: 2, typesRefused: { closed: 1 }, short: false }]);
+    });
+    test(`a type filled by texts again, or a version opened again, ${when} by a stage that read it otherwise gives no record it was not read for; one that was left and given back meanwhile keeps its records`, WAITS, async () => {
+        const w = await stageWorld(s);
+        await ticketType(w, { only: true });
+        const back = await run(w, () => left(w, false));
+        assert.deepEqual([back.outcome, back.records, back.short], [{ kind: 'committed', written: 2 }, ['event 1: 2'], false]);
+        const twice = await stageWorld(s);
+        await ticketType(twice);
+        const kept = await run(twice, async () => { await left(twice); await closed(twice); await left(twice, false); await closed(twice, 1, 'open'); });
+        assert.deepEqual([kept.outcome, kept.records], [{ kind: 'committed', written: 4 }, ['event 1: 2', `${TICKET} 1: 2`]]);
+    });
+}
+
+test('a type left to typed writes alone, or closed, before the stage begins is offered to no call: what the text states beside it is written, its two calls a section as ever', WAITS, async () => {
+    for (const say of [left, closed]) {
+        const w = await stageWorld(s);
+        await ticketType(w);
+        const model = reading();
+        const { outcome, document: _document, ...rest } = await third(w, PAGE, model, undefined, () => say(w));
+        assert.deepEqual([outcome, rest], [{ kind: 'committed', written: 2 }, { records: ['event 1: 2'], ...WHOLE }]);
+        assert.deepEqual(model.calls.map((call) => [call.kind, call.offered.includes(TICKET)]), [['types', false], ['records', false], ['records', false]]);
+    }
+});
+
+// @lesson -- red with a page whose only facts are of such a type told as one not read whole (core-hierarchy.ts, recordsShort): with a use or a proposal by the type's
+// name counted as a refusal (schemaStep.ts, `elsewhere`). Beside it, what a closed type's proposal leaves, which is told.
+test('@lesson a text whose only facts are of a type left to typed writes alone is no document to be told of as not read whole, whether the model leaves them, uses the type all the same or proposes its name; of a closed type a proposal refused is told', WAITS, async () => {
+    const page = 'TICKET TEST-1 is waiting.';
+    const proposal = { name: TICKET, standard: null, description: 'TEST A ticket.', fields: TICKET_FIELDS.map(({ name, type, description }) => ({ name, type, description })), succession: 'state', subject: [['ticket']],
+        unit_key: ['ticket'], reference: null, personal_values: [], period: null };
+    const answering = (answer: unknown) => { const base = reading(); return { ...base, model: { completeJson: async (call: Parameters<typeof base.model.completeJson>[0]) => (call.caller.startsWith(SCHEMA_CALLER) ? answer : base.model.completeJson(call)) } }; };
+    for (const [what, answer] of [['leaves them', { use: [], create: [] }], ['uses it', { use: [TICKET], create: [] }], ['proposes it', { use: [], create: [proposal] }]] as const) {
+        const w = await stageWorld(s);
+        await ticketType(w, { only: true });
+        const { outcome, records, unread, typesRefused, short } = await third(w, page, answering(answer));
+        assert.deepEqual([outcome, records, unread, typesRefused, short], [{ kind: 'committed', written: 0, unread: { sections: 1, unread: 1, inPart: 0, failure: null } }, [], 1, {}, false], what);
+    }
+    for (const only of [false, true]) {
+        const w = await stageWorld(s);
+        await ticketType(w, { state: 'closed', only });
+        const { typesRefused, short } = await third(w, page, answering({ use: [], create: [proposal] }));
+        assert.deepEqual([typesRefused, short], only ? [{}, false] : [{ closed: 1 }, true], `a closed one, ${only ? 'left to typed writes too' : 'the control'}`);
+    }
+});
+
+// @lesson -- red with what the commit said of a version left aside (stageThree.ts, `stopped`): the newest version is open, so the records of the one before it, closed, are
+// tried again until the stage gives up, or are lost.
+test('@lesson a version closed while its text is read, its type having a later one open, gives its facts under the later one: the sections that held some read again for that type alone', WAITS, async () => {
+    const w = await stageWorld(s);
+    const typeId = await ticketType(w);
+    const model = reading();
+    const { outcome, document: _document, ...rest } = await third(w, PAGE, model, async (nth) => { if (nth === 1) { await ticketType(w, { version: 2, typeId }); await closed(w); } });
+    assert.deepEqual([outcome, rest], [{ kind: 'committed', written: 4 }, { records: ['event 1: 2', `${TICKET} 2: 2`], ...WHOLE }]);
+    assert.deepEqual(model.calls.map((call) => `${call.kind} ${call.offered.length === 1 ? call.offered[0] : 'several'}`), ['types several', 'records several', 'records several', `records ${TICKET}`, `records ${TICKET}`]);
+    // A later version closed too leaves them nowhere to go, and one the administrator leaves to typed writes takes them as no loss.
+    for (const [what, later, expected] of [['closed too', { state: 'closed' }, { refused: 2, typesRefused: { closed: 1 } }], ['left to typed writes', { only: true }, { refused: 0, typesRefused: {} }]] as const) {
+        const other = await stageWorld(s);
+        const id = await ticketType(other);
+        const end = await third(other, PAGE, reading(), async (nth) => { if (nth === 1) { await ticketType(other, { version: 2, typeId: id, ...later }); await closed(other); if ('only' in later) await left(other); } });
+        assert.deepEqual([end.records, end.refused, end.typesRefused], [['event 1: 2'], expected.refused, expected.typesRefused], what);
+    }
+    // The control: a later version alone, the one read still open, takes nothing from it.
+    const open = await stageWorld(s);
+    const openId = await ticketType(open);
+    const asked = reading();
+    assert.deepEqual((await third(open, PAGE, asked, async (nth) => { if (nth === 1) await ticketType(open, { version: 2, typeId: openId }); })).records, ['event 1: 2', `${TICKET} 1: 2`]);
+    assert.equal(asked.calls.length, 3, 'nothing asked again');
+});
+
+// @lesson -- red with the choice held on the version an administrator declares alone: the stage reads under the version the write created, which says nothing.
+test('@lesson a type that a write created, adopted for typed writes alone while a text is read under it, takes none of its records; adopted with no such choice, it takes them', WAITS, async () => {
+    for (const only of [true, false]) {
+        const w = await stageWorld(s);
+        const typeId = await ticketType(w, { auto: true });
+        const { outcome, records, short } = await third(w, PAGE, reading(), async (nth) => { if (nth === 1) { await ticketType(w, { version: 2, typeId, only }); if (only) await left(w); } });
+        assert.deepEqual([outcome, records, short], only ? [{ kind: 'committed', written: 2 }, ['event 1: 2'], false] : [{ kind: 'committed', written: 4 }, ['event 1: 2', `${TICKET} 1: 2`], false]);
+    }
+});
+
+// @lesson -- red with a stage started again reading what its catalog moved for alone (stageThree.ts): the choice made in between is not looked at, and its next commit
+// is refused; red with a type joined while closed (schemaStep.ts, joins reads no state): records under a version that takes none.
+test('@lesson after its catalog moved, a stage that reads again leaves out the records of a type left to typed writes, or closed, since; a type it creates whose name an administrator declared meanwhile for typed writes alone goes as no loss, and one declared closed as a refusal', WAITS, async () => {
+    for (const [say, refused] of [[left, 0], [closed, 2]] as const) {
+        const w = await stageWorld(s);
+        await ticketType(w);
+        // The stage creates site_visit for the facts, and another stage's of that name is there at its first commit; the administrator speaks as it reads those again.
+        const taken = () => s.sql`INSERT INTO core.record_types ${s.sql({ project_id: w.projectId, type_name: 'site_visit', version: 1, origin: 'auto', description: 'TEST Another visit.',
+            fields: s.sql.json([{ name: 'site', type: 'string', description: 'TEST The site.', required: false }]), unit_key: s.sql.json([]), succession: 'each', subject: s.sql.json([]), created_by_kind: 'subject',
+            created_by: w.member, created_by_document: `doc_${'8'.repeat(32)}`, created_by_class: 'person' } as never)}`;
+        const model = reading(async (call) => { if (call.kind === 'records' && call.nth === 3) await say(w); }, ['site_visit']);
+        const only = { ...model, model: { completeJson: async (call: Parameters<typeof model.model.completeJson>[0]) => {
+            const answer = await model.model.completeJson(call) as { use?: string[] };
+            return call.caller.startsWith(SCHEMA_CALLER) ? { ...answer, use: [TICKET] } : answer;
+        } } };
+        const { outcome, records, short } = await third(w, PAGE, only, async (nth) => { if (nth === 1) await taken(); });
+        assert.deepEqual([outcome, records, short], [{ kind: 'committed', written: 2, ...(refused === 0 ? {} : { recordsDropped: refused }) }, ['site_visit 1: 2'], false]);
+    }
+    for (const [type, loss] of [[{ only: true }, {}], [{ state: 'closed' }, { recordsDropped: 2 }]] as const) {
+        const w = await stageWorld(s);
+        const model = reading(undefined, []);
+        const creating = { ...model, model: { completeJson: async (call: Parameters<typeof model.model.completeJson>[0]) => (call.caller.startsWith(SCHEMA_CALLER)
+            ? { use: ['event'], create: [{ name: TICKET, standard: null, description: 'TEST A ticket.', fields: TICKET_FIELDS.map(({ name, type: of, description }) => ({ name, type: of, description })), succession: 'state',
+                subject: [['ticket']], unit_key: ['ticket'], reference: null, personal_values: [], period: null }] } : model.model.completeJson(call)) } };
+        const { outcome, records, typesRefused, short } = await third(w, PAGE, creating, async (nth) => { if (nth === 1) await ticketType(w, type); });
+        assert.deepEqual([outcome, records, typesRefused, short], [{ kind: 'committed', written: 2, ...loss }, ['event 1: 2'], 'only' in type ? {} : { closed: 1 }, false]);
+    }
+});
+
+// @lesson -- red with the types read where the records are written and not held (documentChanges.ts, typesNamed's FOR SHARE): the administrator is answered while the stage
+// has written the records and not committed them, and they are there after the answer.
+test('@lesson an administrator who leaves a type to typed writes while a stage\'s records are being committed is answered once they are; one whose change is being written has the stage wait for it, and write none', WAITS, async (t) => {
+    const w = await stageWorld(s);
+    await ticketType(w);
+    const document = await receive(s, w, { content: PAGE });
+    const { doubles, model } = reading();
+    const job = await throughStages(s, w, document, 3, doubles);
+    const { relay, db } = await relayed(t, s, { holdingText: 'commit\0' });
+    relay.hold(true);
+    const held = relay.nextHeld();
+    const stage = runStageThree({ ...laterPorts(w, db, doubles), model }, job);
+    await reachedBy(held, stage, 'the stage\'s COMMIT, held at the relay');
+    let answered = false;
+    const change = (async () => { await left(w); answered = true; })();
+    await lockWaits(t, s, 1, 'the administrator\'s change waiting on the stage', change);
+    assert.equal(answered, false);
+    relay.hold(false);
+    relay.release();
+    assert.deepEqual(await stage, { kind: 'committed', written: 4 });
+    await change;
+    assert.deepEqual((await written(document)).records, ['event 1: 2', `${TICKET} 1: 2`], 'what was committed before the answer stays');
+
+    // The other way: the change written and not committed as the stage comes to its records.
+    const other = await stageWorld(s);
+    await ticketType(other);
+    let commit = () => {};
+    let wrote = () => {};
+    const writing = new Promise<void>((resolve) => { wrote = resolve; });
+    let changed: Promise<unknown> = Promise.resolve();
+    const second = third(other, PAGE, reading(), async (nth) => {
+        if (nth !== 1) return;
+        changed = s.sql.begin(async (tx) => {
+            await tx`UPDATE core.record_types SET typed_writes_only = true WHERE project_id = ${other.projectId} AND type_name = ${TICKET}`;
+            wrote();
+            await new Promise<void>((resolve) => { commit = resolve; setTimeout(resolve, 20_000).unref(); });
+        });
+        await reachedBy(writing, changed, 'the change written');
+    });
+    await reachedBy(writing, second, 'the change written');
+    await lockWaits(t, s, 1, 'the stage waiting on the administrator\'s change', second);
+    commit();
+    await changed;
+    const { outcome, records } = await second;
+    assert.deepEqual([outcome, records], [{ kind: 'committed', written: 2 }, ['event 1: 2']]);
+});
+
+test('a typed write of a type left to typed writes alone, or closed since its door admitted it, goes on through its stages: its records written, and asked of no model', WAITS, async () => {
+    for (const say of [left, closed]) for (const when of ['before its third stage', 'at its commit'] as const) {
+        const w = await stageWorld(s);
+        const id = await ticketType(w);
+        const records = [{ ticket: 'TEST-7', status: 'open' }];
+        const rendered = renderRecords(TICKET, records, TICKET_FIELDS as readonly TypedField[]);
+        const document = await receive(s, w, { content: rendered.text, source: 'said', typed: { type: { id, version: 1 }, records, at: rendered.starts } });
+        const { doubles, model, calls } = reading();
+        const job = await throughStages(s, w, document, 3, doubles);
+        if (when === 'before its third stage') await say(w);
+        const ports = { ...laterPorts(w, s.db, doubles), model };
+        const outcome = await runStageThree({ ...ports, embedRecords: async (texts) => { if (when === 'at its commit') await say(w); return ports.embedRecords(texts); } }, job);
+        assert.deepEqual([outcome, (await written(document)).records, calls.length], [{ kind: 'committed', written: 1 }, [`${TICKET} 1: 1`], 0], when);
+    }
+});

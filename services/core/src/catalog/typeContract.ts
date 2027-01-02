@@ -97,12 +97,17 @@ export const TYPES_A_WRITER_CREATES = 20;
  * (search/written.ts, creatorClassOf); none of them for a base type or a declared one. The namespace's id is never shown.
  */
 export type CatalogType = TypeContract & {
-    /** The newest version's state: a closed one takes no record, the extraction's either (schemaStep.ts); open where none is read. */
+    /** The newest version's state: a closed one takes no record, the extraction's either (takesFromTexts); open where none is read. */
     readonly state?: 'open' | 'closed';
+    /** Whether typed writes alone fill the type, as the administrator who declared it chose: no text gives a record of it. Not where none is read. */
+    readonly typedWritesOnly?: boolean;
     readonly createdByKind?: string | null;
     readonly createdBy?: string | null;
     readonly createdByClass?: string | null;
 };
+
+/** Whether a type takes the records that a text states: its newest version open, and its records not left to typed writes alone. */
+export const takesFromTexts = (type: CatalogType): boolean => type.state !== 'closed' && type.typedWritesOnly !== true;
 
 /** A value frozen to its leaves, so that no reader of the vocabulary changes it for the next. */
 function frozen<T>(value: T): T {

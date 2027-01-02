@@ -105,4 +105,16 @@ $step$;`,
         at: 'ba63899f4e7228ddf2d028ae22d4f4c393be346d',
         sql: indexOf('documents_not_read_whole_idx'),
     },
+    {
+        // Whether typed writes alone fill a type, false of every type there is, which texts fill too; and the audit's two acts of its change. No row is written. The
+        // audit's check is read again over every line of the log, which no administrator's change and no answer in clear writes meanwhile: first, and alone, in
+        // some tenths of a second for a million lines. The types are then held for as long as their own few rows take.
+        from: 'genesysbrain schema 88b66fecaeb7838c5851605650fa801aff95c9a06b6e3409c5e2202e96489724',
+        to: 'genesysbrain schema 2cf94068ab87c61d5b486af89da090825bb84fd6a50c1ca7ebc91119fb3d3103',
+        at: 'c8099bb33bd2207ae8d03a40fd9f7421906b223e',
+        sql: `ALTER TABLE "core"."audit_logs" DROP CONSTRAINT "audit_logs_action_chk",
+    ADD CONSTRAINT "audit_logs_action_chk" CHECK (action IN ('app_created','app_updated','host_approval_changed','app_deleted','api_key_issued','api_key_rotated','api_key_adopted','api_key_revoked','api_keys_revoked_held_by','project_updated','exit_switch_changed','release_switch_changed','administrator_added','administrator_removed','member_added','member_removed','identities_linked','identities_vetoed','identities_unmerged','identities_unmerge_removed','person_erasure_confirmed','person_request_closed','closing_grant_created','closing_grant_deleted','type_declared','type_open','type_closed','type_open_to_texts','type_closed_to_texts','masking_profile_changed','served_in_clear'));
+ALTER TABLE "core"."record_types" ADD COLUMN "typed_writes_only" boolean NOT NULL DEFAULT false,
+    ADD CONSTRAINT "record_types_typed_writes_only_chk" CHECK (NOT typed_writes_only OR origin <> 'standard');`,
+    },
 ]);

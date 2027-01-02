@@ -71,7 +71,7 @@ async function refusal(write: PromiseLike<unknown>): Promise<{ code: string; con
 type Row = {
     project_id: string; type_name: string; version: number; origin: string; standard: string | null; description: string;
     fields: unknown; unit_key: unknown; personal_values?: unknown; period: unknown; succession: unknown; subject: unknown; reference: unknown;
-    type_id?: string; created_by_kind?: string; created_by?: string | null; created_by_document?: string; created_by_class?: string; state?: string;
+    type_id?: string; created_by_kind?: string; created_by?: string | null; created_by_document?: string; created_by_class?: string; state?: string; typed_writes_only?: boolean;
 };
 
 /** The JSON documents of a row, each bound as JSON: SQL's NULL for none. */
@@ -331,6 +331,7 @@ const REFUSED: Refused[] = [
     refusedBy('record_types_version_chk')('version 0', { version: 0 }),
     refusedBy('record_types_origin_chk')('an origin outside the three', { origin: 'seed' }),
     refusedBy('record_types_state_chk')('a state neither open nor closed', { state: 'retired' }),
+    refusedBy('record_types_typed_writes_only_chk')('a type of the base vocabulary left to typed writes alone', { origin: 'standard', typed_writes_only: true }),
     refusedBy('record_types_standard_chk')('a standard that is no schema.org type', { standard: 'https://schema.org/Role' }),
     refusedBy('record_types_description_chk')('an empty description', { description: '' }),
     refusedBy('record_types_description_chk')('a description of 2,001 characters', { description: 'd'.repeat(2001) }),
@@ -361,7 +362,7 @@ test('each rule refuses by its own constraint\'s name, and the row it refuses is
         SELECT conname AS name FROM pg_constraint WHERE conrelid = 'core.record_types'::regclass
         UNION SELECT c.relname FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid WHERE i.indrelid = 'core.record_types'::regclass AND i.indisunique`;
     assert.deepEqual([...new Set(seen)].sort(), declared.map((d) => d.name).sort());
-    assert.equal(declared.length, 14, 'the key, the foreign key, the id\'s unique index and eleven CHECKs');
+    assert.equal(declared.length, 15, 'the key, the foreign key, the id\'s unique index and twelve CHECKs');
 });
 
 // ------------------------------------------------------------------------------------------------ NULL

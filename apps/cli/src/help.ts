@@ -110,7 +110,12 @@ const SAID: Readonly<Record<string, Said>> = Object.freeze({
     'gb erasures list --state': { takes: '<confirmed|erasing|erased>,...', says: 'Those in these states alone: confirmed,erasing lists the ones not finished. All with none.' },
     'gb types declare --unit-key': { takes: '<field>,...' },
     'gb types declare --subject': { takes: '<field>,...', says: 'What a record is about: a group of the key\'s fields, each whole enough, a flag a group; \'[]\' with no key.' },
+    'gb types declare --typed-writes-only': { says: 'Whether typed writes alone fill the type, those an app sends with --type and --records: no text, a document or a memory, then gives a record '
+        + 'of it, though it is stored and searched as any. Without it, a new type is filled by texts too, and a next version keeps what the type has. --no-typed-writes-only: texts fill it again.' },
     'gb types state --type-id': { says: 'The type, by its id.' },
+    'gb types state --state': { says: 'With --type-version: closed, the version takes no new record, typed or read in a text; open, it takes them again.' },
+    'gb types state --typed-writes-only': { says: 'For the whole type, every version of it: no record of it comes from a text any more, a document or a memory, while typed writes go on. '
+        + '--no-typed-writes-only: texts fill it too, from the next one on. What was read before stays as it is.' },
     'gb init --project': { says: 'The project the folder\'s commands act in, by its id.' },
     'gb init --app': { says: 'The app whose key the folder\'s commands call with, by its id.' },
     'gb init --space': { says: 'A Space of the folder\'s commands, by its id, one a flag: the first is the one they write in.' },
@@ -191,6 +196,7 @@ export const EXAMPLES: Readonly<Record<string, string>> = Object.freeze({
   --fields '[{"name":"depot","type":"string","description":"The depot leased","required":true},{"name":"tenant","type":"entity","description":"Who holds the lease","required":true},{"name":"ends","type":"date","description":"The day the lease ends","required":false}]' \\
   --unit-key depot --subject depot --succession state`,
     'gb types list': 'gb types list',
+    'gb types state': 'gb --admin types state <typeId> --typed-writes-only',
 });
 
 /** The command that calls each operation, as a person types it, by the operation's id. */

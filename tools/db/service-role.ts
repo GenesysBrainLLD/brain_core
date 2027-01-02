@@ -77,7 +77,7 @@ import { administratorOf, readAdministrationCaller } from '../../services/core/s
 import { createApp, deleteApp, getApp, listApps, readAppOperation, updateApp } from '../../services/core/src/repositories/apps.ts';
 import { addAdministrator, addMember, listAdministrators, listMembers, readGrant, readMembership, removeMember } from '../../services/core/src/repositories/people.ts';
 import { createClosingGrant, deleteClosingGrant, listClosingGrants, readClosingGrantOperation } from '../../services/core/src/repositories/closingGrants.ts';
-import { declareVersion, readDeclaration, setTypeState } from '../../services/core/src/repositories/typeDeclarations.ts';
+import { declareVersion, readDeclaration, setTypeState, setTypeWriters } from '../../services/core/src/repositories/typeDeclarations.ts';
 import { getKeyStatement, listKeysStatement, readBarAccount, readDelegationAfter, readKeyAsked, revokeKeyStatement } from '../../services/core/src/repositories/delegation.ts';
 import { readProjectCreation, readSpaceCreation, writeProject, writeSpace } from '../../services/core/src/repositories/creations.ts';
 import { discoverProjects } from '../../services/core/src/repositories/discovery.ts';
@@ -1458,13 +1458,16 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
         const deletions = [await deleteClosingGrant(db, adminProof, PROJECT, GRANTS[0]), await deleteClosingGrant(db, adminProof, PROJECT, GRANTS[1]),
             await deleteClosingGrant(db, adminProof, PROJECT, GRANTS[0])];
         // The declarations as the role (typeDeclarations.ts): the type read by its id and a name by its own, its next version written with its
-        // vocabulary, the same version again writing nothing, and its first version closed.
+        // vocabulary, the same version again writing nothing, its first version closed, and both left to typed writes alone.
         const byId = await readDeclaration(db, adminProof, PROJECT, { typeId: typeId ?? `typ_${'0'.repeat(24)}` });
         const byName = await readDeclaration(db, adminProof, PROJECT, { typeName: 'gate_no_type' });
         const nextVersion = { ...byId.newest!, version: 2, typeId: typeId!, fields: [...byId.newest!.fields, { name: 'kind', type: 'string' as const, description: 'Its kind.', required: false, default: 'site' }] };
         const declaredVersion = await declareVersion(db, adminProof, PROJECT, nextVersion, adminProof.at, { entries: [], uncounted: [] });
         const twice = await declareVersion(db, adminProof, PROJECT, nextVersion, adminProof.at, { entries: [], uncounted: [] });
         const closed = await setTypeState(db, adminProof, PROJECT, typeId!, 1, 'closed');
+        const kept = await setTypeWriters(db, adminProof, PROJECT, typeId!, true, { version: 1, state: 'open' });
+        const [{ alike }] = await db.execute<{ alike: number }>(sql`SELECT pg_catalog.count(*)::pg_catalog.int4 AS alike FROM core.record_types
+            WHERE project_id = ${PROJECT} AND type_name = ${GRANTED_TYPE} AND typed_writes_only AND state = 'open'`) as unknown as [{ alike: number }];
         await db.execute(sql`DELETE FROM core.record_types WHERE project_id = ${PROJECT} AND type_name = ${GRANTED_TYPE}`);
         const loggedOut = await sessions.revoke(adminProof);
         return first(
@@ -1481,6 +1484,8 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
                 : `the deletions answered ${JSON.stringify(deletions)}`,
             byId.newest?.typeId === typeId && byName.newest === null && declaredVersion.declared?.version === 2 && twice.declared === null
                 && closed.version?.state === 'closed' ? undefined : `the declarations answered ${JSON.stringify([byId.newest, byName.newest, declaredVersion.declared, twice.declared, closed.version])}`,
+            kept.origin === 'declared' && kept.version?.version === 1 && kept.version.typedWritesOnly && kept.version.state === 'open' && alike === 2 ? undefined
+                : `the type left to typed writes alone answered ${JSON.stringify([kept.origin, kept.version, alike])}, where both its versions hold the choice`,
         );
     });
     await run(STEP.delegation, async () => {
@@ -2492,7 +2497,7 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
             const more = Array.from({ length: RECORD_BATCH }, (_, k) => recordMemoryId(documentId, 2, k + 1)).map((memoryId) => ({ ...record, memoryId,
                 content: 'TEST A lease of the flat.', extractedFields: { party: 'TEST the tenant' }, entityAnchors: [], spacePublication: published(memoryId), tags: [] }));
             await stage.insertRecords([record, ...more],
-                [{ projectId: PROJECT, clusterId: SPACE, memoryId: recordId, ordinal: 1, participant: `[PERSON_${RECORD_PERSON}]`, role: 'tenant' }]);
+                [{ projectId: PROJECT, clusterId: SPACE, memoryId: recordId, ordinal: 1, participant: `[PERSON_${RECORD_PERSON}]`, role: 'tenant' }], true);
             await stage.recordsVocabulary([{ memoryId: recordId, entries: [RECORD_ENTRY], uncounted: [], tags: [`[PERSON_${RECORD_PERSON}]`] }],
                 inserted.map((type) => ({ typeName: type.typeName, version: type.version, entries: [TYPE_ENTRY], uncounted: [`2${'U'.repeat(20)}`] })));
             await stage.attributePassages(new Map([[table!.ordinal, { [`[AMOUNT_${masked(0x603).namespace}_1]`]: [personOf(0x603)] }]]));

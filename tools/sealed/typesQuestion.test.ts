@@ -4,7 +4,7 @@
 // no write created; none of a type an app's write created that she reads nothing of, the thread unmarked. The answer rests on those versions,
 // partial where the list leaves out some she may read; a key that may chat and not search is shown the types it reads records of as their cards,
 // no version, and its answer rests on none. A question on records is answered directly, by its rows. A turn whose answer rests on a version a
-// deletion in another Space holds or rewrites meanwhile keeps nothing. Invented names only.
+// deletion in another Space holds or rewrites meanwhile, or whose type an administrator leaves to typed writes, keeps nothing. Invented names only.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -12,7 +12,7 @@ import { BASE_VOCABULARY } from '../../services/core/src/catalog/typeContract.ts
 import { documentsTyped, eraseDocument } from '../../services/core/src/repositories/storeErasure.ts';
 import { WRITER_PARTS } from '../../services/core/src/repositories/writerRows.ts';
 import { RETIRED_NOTES } from '../../services/core/src/repositories/derivedAnswers.ts';
-import { setTypeState } from '../../services/core/src/repositories/typeDeclarations.ts';
+import { setTypeState, setTypeWriters } from '../../services/core/src/repositories/typeDeclarations.ts';
 import { sessionProof } from '../../services/core/src/repositories/testing/classesWorld.ts';
 import { reachedBy } from '../../services/core/src/repositories/testing/stageWorld.ts';
 import { heldWaiters, heldWaitsReach } from '../../services/core/src/repositories/testing/waits.ts';
@@ -454,6 +454,63 @@ async function waitedOn(sql: Awaited<ReturnType<typeof sealedWorld>>['h']['scrat
     }
     throw new Error('no backend waited on the lock');
 }
+
+// @lesson -- red with who fills a type left out of the version's line (prompts.ts, contextText) or of its stamp (storeReads.ts, STAMPED): the agent answers that documents fill a
+// type that they do not, or an answer is written on what the catalog said before the administrator was told otherwise.
+test('@lesson the agent\'s first context says of a version, and of it alone, that typed writes alone fill its type; an answer resting on one is refused where that changes while the turn is answered, done or being written, and written where it is set as it was', WAITS, async (t) => {
+    const world = await sealedWorld(t, { ner: nerDouble({ names: [] }) });
+    const member = await world.signIn();
+    const owner = await world.h.signIn('owner', { use: 'admin' });
+    const sql = world.h.scratch.sql;
+    const declared = async (name: string) => (await sql<Array<{ id: string }>>`INSERT INTO core.record_types (project_id, type_name, version, origin, description, fields, unit_key, succession, subject)
+        VALUES (${PROJECT}, ${name}, 1, 'declared', ${SURVEY.description}, ${sql.json(SURVEY.fields)}, ${sql.json(SURVEY.unitKey)}, 'state', ${sql.json(SURVEY.subject)}) RETURNING type_id AS id`)[0]!.id;
+    const [survey, other] = [await declared(SURVEY.name), await declared('jetty_log')];
+    const choose = async (typedWritesOnly: boolean) => {
+        const set = await world.proven(owner.bearer, `/v1/projects/${PROJECT}/types/${survey}/state`, { typedWritesOnly });
+        assert.equal(set.status, 200, set.text);
+    };
+    const conversation = await world.conversation(member);
+    const written = async () => Number((await sql<Array<{ n: string }>>`SELECT pg_catalog.count(*) AS n FROM core.conversation_messages WHERE project_id = ${PROJECT} AND conversation_id = ${conversation}`)[0]!.n);
+    /** A turn whose answer rests on the type's version, `act` done while its agent's first step runs: what it was answered, and the lines its first context has of the two types. */
+    const turnOn = async (act: () => Promise<void>) => {
+        world.model.script = (attempt) => (attempt.purpose === 'answer' ? { text: JSON.stringify(chatWritten('The rows do not say.', [], [], [], 'unknown', ['what fills the survey items'])) }
+            : { text: JSON.stringify({ tool: 'answer', call: null, answer: { text: 'The survey items, as the catalog lists them.', rows: [{ type: survey, version: 1 }], from: 'memory', remember: [], forget: [] } }) });
+        const seen = world.model.attempts.length;
+        world.model.during = async () => {
+            if (world.model.attempts.length - seen !== 1) return;
+            world.model.during = null;
+            await act();
+        };
+        const turn = await world.chatted(member, conversation, { text: 'What fills the survey items?' }, { consent: 'clear' });
+        const first = world.model.attempts.slice(seen).find((a) => a.purpose === 'reason')!.prompt.split('\n');
+        return { answer: [turn.answer.status, turn.answer.body.code ?? null], lines: [survey, other].map((id) => first.find((line) => line.startsWith(`${id} |`))) };
+    };
+    const line = (id: string, name: string, more = '') => `${id} | ${name} | 1 | an administrator's declaration | an administrator | open${more}`;
+    const ONLY = ', filled by typed writes alone, never from a text';
+    assert.deepEqual(await turnOn(async () => {}), { answer: [200, null], lines: [line(survey, SURVEY.name), line(other, 'jetty_log')] }, 'filled by texts: its line as it always was');
+    const messages = await written();
+    assert.deepEqual((await turnOn(() => choose(true))).answer, [503, 'unavailable'], 'left to typed writes while the turn is answered');
+    assert.equal(await written(), messages, 'nothing written');
+    assert.deepEqual(await turnOn(() => choose(true)), { answer: [200, null], lines: [line(survey, SURVEY.name, ONLY), line(other, 'jetty_log')] }, 'set as it was');
+    // The change being written as the turn is: refused at once.
+    let commit: () => void = () => {};
+    let setting: Promise<unknown> = Promise.resolve();
+    const kept = await written();
+    assert.deepEqual((await turnOn(async () => {
+        const by = await sessionProof(world.h.scratch, 'owner', 'admin', world.h.clock.now());
+        let done: () => void = () => {};
+        const set = new Promise<void>((resolve) => { done = resolve; });
+        setting = world.h.scratch.db.transaction(async (tx) => {
+            await setTypeWriters(tx, by, PROJECT, survey, false, null);
+            done();
+            await new Promise<void>((resolve) => { commit = resolve; setTimeout(resolve, 20_000).unref(); });
+        });
+        await reachedBy(set, setting, 'the choice written, its transaction open');
+    })).answer, [503, 'unavailable'], 'filled by texts again, its transaction open');
+    commit();
+    await setting;
+    assert.equal(await written(), kept, 'nothing written');
+});
 
 // @lesson -- red with a version's stamp its row's rather than its own columns (storeReads.ts, versionStamp), the versions a turn's write holds FOR
 // SHARE (maskedIngest.ts, turnHeadPart), a state set to the one it has writing its row, or a state set that locks its version late or compares its

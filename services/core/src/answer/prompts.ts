@@ -506,11 +506,16 @@ export type ContextType = {
 
 /**
  * A version of the catalog as the first context lists it, as the catalog's list gives it: its type's id, its name and its number, its origin,
- * who created it in a writer's words (never a subject's id; an administrator for a declared one; none for the base vocabulary), its state.
+ * who created it in a writer's words (never a subject's id; an administrator for a declared one; none for the base vocabulary), its state, and
+ * whether typed writes alone fill its type.
  */
 export type ContextVersion = {
     readonly typeId: string; readonly typeName: string; readonly version: number; readonly origin: string; readonly creator: string | null; readonly state: string;
+    readonly typedWritesOnly?: boolean;
 };
+
+/** What a version's line says past its state where typed writes alone fill its type: nothing of any other's. */
+const TYPED_WRITES_WORDS = ', filled by typed writes alone, never from a text';
 
 /** A version's origin as the first context's list says it. */
 const ORIGIN_WORDS: Readonly<Record<string, string>> = { standard: 'the base vocabulary', auto: "a write's schema step", declared: "an administrator's declaration" };
@@ -580,7 +585,7 @@ export function contextText(context: FirstContext, released = false): string {
             `The catalog's versions (${context.versions.length} of ${context.versionsTotal ?? context.versions.length}), by id | type | version | origin | who created it | state: `
                 + "every version of each type no write created and of each type above, by their types' names; a record's writer is not who created its type:",
             ...(context.versions.length === 0 ? ['(none)'] : context.versions.map((v) => `${v.typeId} | ${v.typeName} | ${v.version} | ${ORIGIN_WORDS[v.origin] ?? v.origin} | `
-                + `${v.creator ?? 'no one'} | ${v.state}`)),
+                + `${v.creator ?? 'no one'} | ${v.state}${v.typedWritesOnly === true ? TYPED_WRITES_WORDS : ''}`)),
             '',
         ]),
         ...(released ? [] : [
