@@ -28,7 +28,7 @@ import { blobUnder, commitmentOf } from '../repositories/testing/maskedJob.ts';
 import { createScratchDatabase, maintenanceUrl, type ScratchDatabase } from '../repositories/testing/scratchDatabase.ts';
 import { lexicalText, recordVectorsOfSpace, spaceKeyOf } from '../search/lexical.ts';
 import {
-    AT, claimed, clusterPast, embedder, firstPorts, laterDoubles, laterPorts, lockWaits, markOf, markTaken, passedUntil, pauseOf, receive, snapshotsGone, stageJob, stageWorld,
+    AT, CLUSTER_WAITS, claimed, clusterPast, embedder, firstPorts, laterDoubles, laterPorts, lockWaits, markOf, markTaken, passedUntil, pauseOf, receive, snapshotsGone, stageJob, stageWorld,
     threadOf, throughStages, upkeepServed, watched, type LaterDoubles, type StageWorld, type StageWrite,
 } from '../repositories/testing/stageWorld.ts';
 import { bounded, createErasureRunner, type ErasureRunner, type ErasureRunnerOptions } from './erasureRunner.ts';
@@ -154,8 +154,8 @@ async function confirmed(w: StageWorld, admin: string, of: string, erasureId: st
 }
 
 /** A runner on the suite's client, closed at the end of its lesson: its timer and its pass ended. */
-const runner = (t: TestContext, masker: ErasureRunnerOptions['masker'], now = () => AT.getTime() + 10_000) => {
-    const made = createErasureRunner({ changeOwners: TEST_CHANGE_OWNERS, database: { db: s.db } as DatabaseHandle, masker, now });
+const runner = (t: TestContext, masker: ErasureRunnerOptions['masker'], now = () => AT.getTime() + 10_000, db = s.db) => {
+    const made = createErasureRunner({ changeOwners: TEST_CHANGE_OWNERS, database: { db } as DatabaseHandle, masker, now });
     t.after(() => made.close());
     return made;
 };
@@ -1147,7 +1147,7 @@ test('the step of the Spaces under a lease another runner took writes nothing: t
 
 // @lesson -- red with the stores' step's ask telling the upkeep nothing (personErasureRecord.ts, recordErasureStep, told): the upkeep's
 // runner, listening, never serves her Space, which waits for another ask's commit, and her erasure is put off at every try.
-test('the stores\' step tells the upkeep\'s runner at its commit: listening, it serves her Space, woken by nothing else, and her erasure ends with no put-off', async (t) => {
+test('the stores\' step tells the upkeep\'s runner at its commit: listening, it serves her Space, woken by nothing else, and her erasure ends with no put-off', CLUSTER_WAITS, async (t) => {
     const { w, admin } = await planted();
     const erasureId = `era_${'e6'.repeat(16)}`;
     await confirmed(w, admin, HER, erasureId);
@@ -1160,13 +1160,17 @@ test('the stores\' step tells the upkeep\'s runner at its commit: listening, it 
     await upkeep.start();
     await upkeep.pass();
     const { masker } = maskerDouble();
-    // Served while her erasure is held before its first call after that commit: no other writer tells the upkeep's runner anything.
-    const resealing = { ...masker, async erasureReseal(request: Parameters<typeof masker.erasureReseal>[0], signal: AbortSignal) {
-        for (const until = Date.now() + 10_000; await spaceAsk(w) !== null && Date.now() < until;) await new Promise((resolve) => setTimeout(resolve, 20));
+    // Served while her erasure is held before its first transaction after that commit: no other writer tells the upkeep's runner anything, and no snapshot of hers is open
+    // meanwhile. A writer begun before her ask, of any database of the cluster, puts her Space off for as long as it runs; then it is due again within as long as that.
+    async function spaceServed(): Promise<void> {
+        const asked = Date.now();
+        const [ask] = await s.sql<{ horizon: string }[]>`SELECT horizon::text AS horizon FROM core.upkeep_asks WHERE kind = 'space' AND target = ${spaceKeyOf(w.projectId, w.clusterId)}`;
+        if (ask === undefined) return;
+        await clusterPast(s, ask.horizon);
+        for (const until = Date.now() + (Date.now() - asked) + 10_000; await spaceAsk(w) !== null && Date.now() < until;) await new Promise((resolve) => setTimeout(resolve, 20));
         assert.equal(await spaceAsk(w), null, 'her Space served by the listening runner, its row gone');
-        return masker.erasureReseal(request, signal);
-    } };
-    assert.equal(await runner(t, resealing).pass(), 1);
+    }
+    assert.equal(await runner(t, masker, undefined, watched(s.db, spaceServed).db).pass(), 1);
     assert.deepEqual([(await recordOf(w, erasureId)).last_failure, (await recordOf(w, erasureId)).finished], [null, true], 'ended at its first try, put off at no step');
 });
 
