@@ -35,6 +35,8 @@ const CARD_READ = new RegExp(`(?<![\\d+-])${CARD}`, 'gu');
 const WORD = 'helpdesk';
 /** A refusal the double answers the next type call with, once; none, it masks. */
 let refusing: ConstructorParameters<typeof MaskerRefused>[0] | null = null;
+/** What another administrator does while the double reads the next type, once; nothing unless a lesson says. */
+let meanwhile: (() => Promise<unknown>) | null = null;
 
 before(async () => {
     h = await startHarness({
@@ -42,8 +44,9 @@ before(async () => {
         masker: maskerWith({
             typeMask: async (asked) => {
                 masked.push(asked);
-                const refusal = refusing;
-                refusing = null;
+                const [refusal, other] = [refusing, meanwhile];
+                [refusing, meanwhile] = [null, null];
+                await other?.();
                 if (refusal !== null) throw new MaskerRefused(refusal);
                 return {
                     derived: asked.derived.map((d) => ('text' in d
@@ -514,6 +517,48 @@ test('@lesson a declaration asked again that gives another choice writes it, 200
     assert.deepEqual((await writersOf(w.projectId, 'survey_item')).only, ['1 false']);
 });
 
+/** The versions of the survey's type, each where its row was last written: another place, or another transaction's, where anything wrote it again. */
+const writtenAt = async (projectId: string) => (await h.scratch.sql<Array<{ at: string }>>`SELECT version || ' ' || xmin::text || ' ' || ctid::text AS at FROM core.record_types
+    WHERE project_id = ${projectId} AND type_name = ${SURVEY.name} ORDER BY version`).map((row) => row.at);
+
+// @lesson -- red with the choice held to the version read before the masker's call (typeRoutes.ts, standing 'same'): where another administrator changes it meanwhile the
+// declaration is answered 200 and the choice it gives, which no longer stands. Red with the lock's own comparison out (typeDeclarations.ts, setTypeWriters, `moved` and the line's
+// condition): a row, or a line of the audit, for a choice that stands already.
+test('@lesson a choice that a declaration asked again gives is the one that holds, in both directions, though another administrator changes it while the masker reads: what is answered stands, each change with its line; where it stands so already nothing is written', async () => {
+    const lineOf = (only: boolean) => (only ? 'type_closed_to_texts' : 'type_open_to_texts');
+    for (const given of [true, false]) {
+        const w = await typesWorld();
+        const [one, other] = [await admin(w.admin), await admin(w.owner)];
+        const { typeId } = TypeVersion.parse((await declare(w.projectId, one, SURVEY)).body);
+        const change = (only: boolean) => async () => assert.equal((await setState(w.projectId, other, typeId, { typedWritesOnly: only })).status, 200);
+        await change(given)();
+        const before = (await writersOf(w.projectId, SURVEY.name)).audit;
+        meanwhile = change(!given);
+        assert.deepEqual(onlyOf(await declare(w.projectId, one, { ...SURVEY, typedWritesOnly: given })), [200, null, 1, given || undefined], `${given}, taken back meanwhile`);
+        assert.deepEqual(await writersOf(w.projectId, SURVEY.name), { only: [`1 ${given}`], audit: [...before, lineOf(!given), lineOf(given)] });
+        // Another that it differs from, changed to the same meanwhile; and the same, with nobody speaking: the row stays where it was written, with no line.
+        meanwhile = change(given);
+        const [at, lines] = [await writtenAt(w.projectId), await writersOf(w.projectId, SURVEY.name)];
+        for (const body of [{ ...SURVEY, typedWritesOnly: given }, { ...CONTRACT, typeId, typedWritesOnly: given }]) assert.deepEqual(onlyOf(await declare(w.projectId, one, body)), [200, null, 1, given || undefined]);
+        assert.deepEqual([await writtenAt(w.projectId), await writersOf(w.projectId, SURVEY.name)], [at, lines], `${given}, as it stood`);
+    }
+});
+
+// @lesson -- red with the version a declaration asked again is of no longer held to be the newest (typeDeclarations.ts, setTypeWriters, `newest`): 200 and the version before, with the
+// choice written on the one another administrator declared meanwhile, which may have given another.
+test('@lesson a declaration asked again with a choice, a newer version declared while the masker reads it, is 409 type_moved and writes nothing, whichever choice it gives; with none it is the version it read', async () => {
+    for (const given of [true, false, undefined]) for (const theirs of [true, undefined]) {
+        const w = await typesWorld();
+        const [one, other] = [await admin(w.admin), await admin(w.owner)];
+        const { typeId } = TypeVersion.parse((await declare(w.projectId, one, SURVEY)).body);
+        meanwhile = async () => assert.equal((await declare(w.projectId, other, { ...CONTRACT, typeId, fields: [...SURVEY.fields, SURVEYOR], ...(theirs === undefined ? {} : { typedWritesOnly: theirs }) })).status, 201);
+        const again = await declare(w.projectId, one, { ...SURVEY, ...(given === undefined ? {} : { typedWritesOnly: given }) });
+        assert.deepEqual(given === undefined ? onlyOf(again) : answerOf(again), given === undefined ? [200, null, 1, undefined] : [409, 'type_moved'], `${given}, a next version that says ${theirs}`);
+        assert.deepEqual(await writersOf(w.projectId, SURVEY.name), { only: [`1 ${theirs === true}`, `2 ${theirs === true}`],
+            audit: theirs === true ? ['type_declared:1', 'type_closed_to_texts', 'type_declared:2'] : ['type_declared:1', 'type_declared:2'] }, `${given}, a next version that says ${theirs}`);
+    }
+});
+
 /** A type a write created, as its stage writes one, and a type of the base vocabulary as a third stage seeds it: their ids. */
 async function unadopted(projectId: string) {
     const fields = h.scratch.sql.json([{ name: 'berth', type: 'string', description: 'The berth.', required: true }]);
@@ -546,7 +591,8 @@ test('@lesson a type that a write created takes the choice as it is adopted, the
     assert.deepEqual(onlyOf(await setState(w.projectId, bearer, auto, { typedWritesOnly: false })), [200, null, 2, undefined]);
 });
 
-// @lesson -- red with the choice written to one version (setTypeWriters), or its line written where nothing changes; red with a version of one member answered as done.
+// @lesson -- red with the choice written to one version (setTypeWriters), or its line written where nothing changes; red with half of a version and its state answered as done, or with a
+// body of neither told of one of the two alone (typeRoutes.ts, changeForm).
 test('@lesson who fills a type changes either way with no new version, for every version of it, alone or beside a version\'s state, each change with its line; a version and its state go together', async () => {
     const w = await typesWorld();
     const bearer = await admin(w.admin);
@@ -565,9 +611,13 @@ test('@lesson who fills a type changes either way with no new version, for every
     await change({ typedWritesOnly: true });
     assert.deepEqual(onlyOf(await change({ version: 1, state: 'open' })), [200, null, 1, true]);
     const lines = (await catalog(w.projectId, 'survey_item')).audit.length;
-    for (const [body, path] of [[{ version: 1 }, '/state'], [{ state: 'closed' }, '/version'], [{}, '/version'], [{ version: 1, typedWritesOnly: false }, '/state'], [{ state: 'closed', typedWritesOnly: false }, '/version']] as const) {
+    // Each that it lacks is named, a version and its state both where it gives neither nor a choice, as what asks for them says.
+    const NO_VERSION = { path: '/version', code: 'invalid_type', message: 'Invalid input: expected number, received undefined' };
+    const NO_STATE = { path: '/state', code: 'invalid_value', message: 'Invalid option: expected one of "open"|"closed"' };
+    for (const [body, issues] of [[{ version: 1 }, [NO_STATE]], [{ state: 'closed' }, [NO_VERSION]], [{}, [NO_VERSION, NO_STATE]], [undefined, [NO_VERSION, NO_STATE]], [{ version: 1, typedWritesOnly: false }, [NO_STATE]],
+        [{ state: 'closed', typedWritesOnly: false }, [NO_VERSION]]] as const) {
         const refused = await change(body);
-        assert.deepEqual([...answerOf(refused), (refused.body as { issues: Array<{ path: string }> }).issues.map((i) => i.path)], [400, 'invalid_request', [path]], JSON.stringify(body));
+        assert.deepEqual([...answerOf(refused), (refused.body as { issues: unknown }).issues], [400, 'invalid_request', issues], JSON.stringify(body));
     }
     assert.deepEqual(answerOf(await change({ typedWritesOnly: false, version: 3, state: 'closed' })), [404, 'type_not_found'], 'a version the catalog does not hold');
     assert.deepEqual(answerOf(await setState(w.projectId, bearer, `typ_${'0'.repeat(24)}`, { typedWritesOnly: false })), [404, 'type_not_found']);
@@ -740,7 +790,7 @@ async function counted(t: TestContext, what: string, send: () => Promise<Reply>)
     return { reply, cost: `${statements.length} and ${roundTrips}` };
 }
 
-test('the costs: listTypes 1 statement and 2 round trips, no masker; declareType 2 and 4 with one masker call, asked again 1 and 2; closeType 1 and 2, and a transaction of 2 statements where it changes who fills the type', async (t) => {
+test('the costs: listTypes 1 statement and 2 round trips, no masker; declareType 2 and 4 with one masker call, asked again 1 and 2; closeType 1 and 2, and a transaction of 2 statements where it changes who fills the type, as a declaration asked again has where it says it', async (t) => {
     const w = await typesWorld();
     const bearer = await admin(w.admin);
     const member = await data(w.member);
@@ -757,4 +807,6 @@ test('the costs: listTypes 1 statement and 2 round trips, no masker; declareType
     assert.deepEqual([state.reply.status, state.cost], [200, '1 and 2']);
     const writers = await counted(t, 'closeType, who fills the type', () => setState(w.projectId, bearer, typeId, { typedWritesOnly: true }));
     assert.deepEqual([writers.reply.status, writers.cost], [200, '4 and 6'], 'its transaction\'s two statements beside its beginning and its end');
+    const same = await counted(t, 'declareType asked again, with a choice', () => declare(w.projectId, bearer, { ...SURVEY, typedWritesOnly: true }));
+    assert.deepEqual([same.reply.status, same.cost, masked.length], [200, '5 and 8', 3], 'its first statement, then that transaction');
 });

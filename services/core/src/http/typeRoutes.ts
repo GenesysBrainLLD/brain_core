@@ -4,9 +4,10 @@
 // carries; refused what the catalog refuses -- an id it does not hold, a base type's name, read off the base vocabulary whatever the catalog
 // stores so far, a name another type holds --; the type's texts masked, and refused where any names a person or holds a value, by the rule
 // the schema step holds a proposal to (schemaStep.ts, typeHeld); the version held to the newest, compatible or none; then its one write. WHETHER
-// TYPED WRITES ALONE FILL THE TYPE is kept as a request gives it, or the request refused: a declaration asked again that gives another writes it,
-// its contract the newest's; and so does a change of a type with no version, of a declared type alone. A state is one statement, that change a
-// transaction of two; the list is one, no masker, and says the choice of a type that made it, never of another.
+// TYPED WRITES ALONE FILL THE TYPE is kept as a request gives it, or the request refused: whichever gives it -- a version's declaration, one asked again,
+// its contract the newest's, or a change of a type with no version, of a declared type alone -- is held to what stands behind the type's lock, never to
+// what was read before the masker's call, since another administrator may have changed it meanwhile. A state is one statement, that change a transaction
+// of two; the list is one, no masker, and says the choice of a type that made it, never of another.
 
 import { randomBytes } from 'node:crypto';
 import { TYPE_DECLARATION_MOST_BYTES, TypeDeclaration, TypeStateChange, heldWords } from '../../../../packages/surface/src/index.ts';
@@ -164,6 +165,12 @@ function listAnswer(facts: ProjectReadFacts, candidates: readonly NamedCandidate
     };
 }
 
+/** A change that says a version or its state, or nothing of who fills the type: held to both, each that it lacks an issue of its own. */
+const VersionAndState = TypeStateChange.extend({ version: TypeStateChange.shape.version.unwrap(), state: TypeStateChange.shape.state.unwrap() });
+
+/** What a change is held to: who fills the type where that is all it gives, else a version and its state, with that or without. */
+const changeForm = (body: object): typeof TypeStateChange | typeof VersionAndState => ('typedWritesOnly' in body && !('version' in body) && !('state' in body) ? TypeStateChange : VersionAndState);
+
 /** What a change of a type with no version is answered: what the caller may not, a type no administrator declared, one not there, or the version. */
 function changeAnswer({ caller, version, origin }: Pick<WritersSet, 'caller' | 'version'> & { readonly origin?: WritersSet['origin'] }): RouteAnswer {
     const refusal = callerRefused(caller, 'admin');
@@ -245,10 +252,13 @@ export function createTypeRoutes(options: TypeRouteOptions): Readonly<Record<'de
                 let version = 1;
                 if (newest !== null) {
                     const standing = versionStanding(newest, declared);
-                    // Asked again: the version as it is; but where it gives another choice of who fills the type, the choice written, its contract being there already.
+                    // Asked again: the version as it is, nothing written. A choice of who fills the type that it gives is held to the one that stands now, not to the one read before the masker's call.
                     if (standing === 'same') {
-                        if (body.typedWritesOnly === undefined || body.typedWritesOnly === newest.typedWritesOnly) return { status: 200, body: versionAnswer(newest), outcome: { repeated: true } };
-                        return changeAnswer(await setTypeWriters(proven.db, proven.proof, projectId, newest.typeId, body.typedWritesOnly, { version: newest.version }));
+                        if (body.typedWritesOnly === undefined) return { status: 200, body: versionAnswer(newest), outcome: { repeated: true } };
+                        const set = await setTypeWriters(proven.db, proven.proof, projectId, newest.typeId, body.typedWritesOnly, { newest: newest.version });
+                        const again = callerRefused(set.caller, 'admin');
+                        if (again !== null) return again;
+                        return set.version === null ? refused('type_moved') : { status: 200, body: versionAnswer(set.version), outcome: { repeated: true } };
                     }
                     // A name names a new type: one another type holds is no version of it.
                     if (body.typeId === undefined) return refused('type_name_taken');
@@ -278,14 +288,10 @@ export function createTypeRoutes(options: TypeRouteOptions): Readonly<Record<'de
         async handle(request) {
             const proven = provenRequest(request, options);
             if ('refusal' in proven) return proven.refusal;
-            const parsed = TypeStateChange.safeParse(request.body ?? {});
-            if (!parsed.success) return invalidRequest(schemaIssues(parsed.error.issues, request.body ?? {}), 'invalid_body');
+            const body = request.body ?? {};
+            const parsed = changeForm(Object(body)).safeParse(body);
+            if (!parsed.success) return invalidRequest(schemaIssues(parsed.error.issues, body), 'invalid_body');
             const { version, state, typedWritesOnly } = parsed.data;
-            // A version and its state go together; with neither, the change is of who fills the type.
-            const lacking = version !== undefined && state === undefined ? 'state' : version === undefined && (state !== undefined || typedWritesOnly === undefined) ? 'version' : null;
-            if (lacking !== null) {
-                return invalidRequest([{ path: `/${lacking}`, code: 'invalid_type', message: 'A version and its state are given together; typedWritesOnly alone, or beside them' }], 'invalid_body');
-            }
             const [projectId, typeId] = [request.params.projectId as string, request.params.typeId as string];
             try {
                 return changeAnswer(typedWritesOnly !== undefined

@@ -5,8 +5,9 @@
 // version's predecessor still the newest -- with its audit line. A state is one statement. WHO FILLS A TYPE is the type's and no version's:
 // every version of its id holds the one choice, so that whoever reads a version reads the type's. A version declared takes the newest's, unless it
 // gives its own, which the versions before it then take; and a choice changed with no version is written to them all. The two take turns on the
-// type's lock, and the second reads what the first committed: a version declared as the choice changes holds the choice that stands. The instant is
-// the caller's; a failure is reduced to its code, since the driver's error carries every parameter. Lessons: services/core/src/http/typeRoutes.test.ts.
+// type's lock, and the second reads what the first committed: a version declared as the choice changes holds the choice that stands, and a choice asked
+// for is compared with that one, never with one read before the lock. The instant is the caller's; a failure is reduced to its code, since the driver's
+// error carries every parameter. Lessons: services/core/src/http/typeRoutes.test.ts.
 
 import { sql, type SQL } from 'drizzle-orm';
 import type { Database, Executor } from '../../../../packages/db/src/index.ts';
@@ -197,17 +198,18 @@ FROM caller`);
 export type WritersSet = StateSet & { readonly origin: TypeContract['origin'] | null };
 
 /**
- * Sets whether typed writes alone fill the type `typeId`, on every version of it, and with it the state of the version `of` names where it gives one, for the
- * administrator the session `proof` names, in one transaction: the administrator read again behind their lock with the type's lock taken; then every version
- * of the type as it stands then, locked FOR UPDATE as setTypeState locks one, and for the same turns, written, an audit line for the choice where it changes and
- * one for the state. Nothing of a type whose newest version no administrator declared, nor where the version named is not there. Answered: that version, or
- * with none named the newest.
+ * Sets whether typed writes alone fill the type `typeId`, on every version of it, for the administrator the session `proof` names, in one transaction: the
+ * administrator read again behind their lock with the type's lock taken; then every version of the type as it stands then, locked FOR UPDATE as setTypeState
+ * locks one, and for the same turns, held to what is asked and written where it differs, an audit line for the choice where it changes. `of` says what else is
+ * asked: with the state of a version, which is set too, its audit line written; of a declaration made again, only while the version it is of is the newest, the
+ * one the caller read before; or nothing. Nothing is written of a type whose newest version no administrator declared, nor where that version is not there, or
+ * no more the newest. Answered: the version named, or the newest, as it stands once written.
  */
 export async function setTypeWriters(db: Database, proof: SessionProof, projectId: string, typeId: string, typedWritesOnly: boolean,
-    of: { readonly version: number; readonly state?: TypeState } | null): Promise<WritersSet> {
+    of: { readonly version: number; readonly state: TypeState } | { readonly newest: number } | null): Promise<WritersSet> {
     const only = sql`${typedWritesOnly}::pg_catalog.bool`;
-    const asked = sql`${of?.version ?? null}::pg_catalog.int4`;
-    const state = of?.state;
+    const { version, state } = of !== null && 'state' in of ? of : { version: null, state: undefined };
+    const named = of !== null && 'newest' in of ? sql`n.version = ${of.newest}::pg_catalog.int4 AND f.version = n.version` : sql`f.version = coalesce(${version}::pg_catalog.int4, n.version)`;
     // A version's state where it is the one named and a state is given, else its own, as it is once locked: another administrator's, committed meanwhile.
     const stateSet = state === undefined ? sql`f.state` : sql`CASE WHEN f.version = a.version THEN ${state} ELSE f.state END`;
     return db.transaction(async (tx): Promise<WritersSet> => {
@@ -223,7 +225,7 @@ FROM caller`);
     SELECT t.* FROM core.record_types AS t WHERE t.project_id = ${projectId} AND t.type_id = ${typeId} ORDER BY t.version FOR UPDATE OF t
 ),
 newest AS (SELECT f.version, f.origin FROM found f ORDER BY f.version DESC LIMIT 1),
-asked AS (SELECT f.* FROM found f, newest n WHERE n.origin = 'declared' AND f.version = coalesce(${asked}, n.version)),
+asked AS (SELECT f.* FROM found f, newest n WHERE n.origin = 'declared' AND ${named}),
 moved AS (
     UPDATE core.record_types AS t SET typed_writes_only = ${only}, state = ${stateSet} FROM found f, asked a
     WHERE t.project_id = f.project_id AND t.type_id = f.type_id AND t.version = f.version AND (f.typed_writes_only <> ${only} OR f.state <> ${stateSet})
