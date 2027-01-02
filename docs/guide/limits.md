@@ -787,8 +787,8 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
 - **Making a Space waits for what the database is clearing up at that moment after a deletion or an erasure**, one table or one index, and
   for nothing after it; every other write goes on. Where that one thing outlasts the request it is refused, `503`: send it again. The
   clean-up of a table never does; the rebuild of an index may from some nine million memories on, at two seconds a million on the machine
-  tried. It waits for a search, a write or a backup that it finds at work there too, and is refused where that outlasts the request; whoever
-  comes after it waits half a second behind it, and then goes on.
+  tried. It waits for a search, a write or a backup that it finds at work there too, and is refused where that outlasts the request, or where
+  long ones come one upon another with no moment between; whoever comes after it waits behind it for half a second, or for two where they do so.
 - **The identifier of an erased account, or of an app's deleted end user, may stay in the files of the database's indexes for a day**, and for
   as long as their rebuild then lasts, some half a minute an index on ten million rows: an index copies some of its keys where no clean-up
   reaches, and those that may hold one are rebuilt once a day at the most, for every such deletion by then. No request is given it, and

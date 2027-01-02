@@ -102,7 +102,7 @@ const LOCK_REFUSED = '55P03';
  */
 const FIRST_WAIT_MS = 500;
 
-/** How long once those who had it refused are gone, waited for in nobody's way (othersGone): whoever has come since is as long as they were, where all are. */
+/** How long it waits once those who had it refused are gone (othersGone), everyone who comes after behind it again: whoever is there by then may be as long as they were. */
 const LOCK_WAIT_MS = 2_000;
 
 /**

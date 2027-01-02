@@ -601,11 +601,12 @@ for (`services/core/src/repositories/spaceReservation.ts`):
   partitioned tables first. Whoever writes a document takes the records, the passages and then those, and would meet it the other way round: each
   held what the other was to ask for next, every search behind them, until Postgres ended one as a deadlock a second later. So whoever deletes
   passages deletes the records that rest on them first, which would go with them by their key, and so after them.
-- **There it waits for the transactions that hold one of the four tables**, those that come after behind it, for half a second, once. That is less
-  than Postgres waits before it ends one of a deadlock: of two that wait for each other all the same, the making lets go. Past it the making looks
-  who is there, and waits until they have gone with no lock asked for, so that nobody waits behind it however long a search or a backup lasts
-  (`othersGone`); then it asks again, for two seconds at the most, in its request's time. All the while it holds the two tables as the upkeep
-  does, so that nothing of the upkeep's begins there.
+- **There it waits for the transactions that hold one of the four tables**, those that come after behind it, for half a second a table at the
+  most. That is less than Postgres waits before it ends one of a deadlock: of two that wait for each other all the same, the making lets go.
+  Past it the making looks who is there, and waits until they have gone with no lock asked for, so that nobody waits behind it however long a
+  search or a backup lasts (`othersGone`); then it asks again, for two seconds at the most, in its request's time. All the while it holds the
+  two tables as the upkeep does, so that nothing of the upkeep's begins there. Where transactions longer than those two seconds come one upon
+  another for as long as its request, it is refused: let in, it would have everybody else wait for the longest of them.
 
 Each Space's vectors have an HNSW index of their own, in its partition, so that no other Space's vector decides what a Space's scan finds.
 A Space's branch of the search's vector channel (`passageSearch.ts`) and of the agent's `record_search` (`storeReads.ts`) keeps its index's
