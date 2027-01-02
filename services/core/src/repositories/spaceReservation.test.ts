@@ -147,11 +147,11 @@ test('a making refused its table, somebody writing there for longer than it wait
     const written = await held(t, s.sql, (q) => q`LOCK TABLE core.passages IN ROW EXCLUSIVE MODE`);
     const order: string[] = [];
     let tries = 0;
-    // The upkeep looks at the line again, its turn over, once the making has asked again: that it looks no sooner is a margin of time (spaceReservation.ts, LINE_LOOK_MS).
+    // Its turn over, the upkeep looks at the line later than it would (spaceReservation.ts, LINE_LOOK_MS), however slow the machine: still before the pause is over.
     const looksLater = new Proxy(s.db, {
         get: (target, key) => (key !== 'transaction' ? Reflect.get(target, key) : async (work: Parameters<Database['transaction']>[0]) => {
             await target.transaction(work);
-            while (order.length === 0 && tries < 2) await new Promise((resolve) => { setTimeout(resolve, 5); });
+            await new Promise((resolve) => { setTimeout(resolve, 150); });
         }),
     });
     const made = (await making(w, answersHeldWithin(s.db, 'INSERT INTO core.clusters', async () => { tries += 1; })))[0]!.then((kind) => order.push(kind));
