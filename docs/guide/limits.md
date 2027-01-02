@@ -709,8 +709,10 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
 - **A document sent whole is written whole or not at all.** Every page waits for the last, and one is refused where the key that sent it has
   ended by then, or where, since it was masked, a person was erased, a veto came or the masking profile began to mask more. One page refused
   refuses the edition: a reader keeps the one before, or has none where none came before, and every page's job ends `refused`, by that
-  page's reason. Send the whole file again. `gb`, with `--wait` or `--wait-all`, says so and gives the line; where another key goes on with
-  a document it sends every page again by itself, and the SDKs do not. A page sent alone is refused alone.
+  page's reason. Send the whole file again. Where a newer edition is written first, a page refused already keeps its reason and the others
+  end with nothing written, `unchanged` `older_version`: so follow every page's job, and send that file again only where it is still the
+  edition to be read. `gb`, with `--wait` or `--wait-all`, says so and gives the line; where another key goes on with a document it sends
+  every page again by itself, and the SDKs do not. A page sent alone is refused alone.
 - **While the model provider's quota is spent, a write's job waits**: it goes back to the queue without counting the attempt, and comes
   back after the wait the provider names, a second at least; where the provider names none, it waits 5, 10, 20 and 40 minutes, then an
   hour at a time, and comes to the hour sooner where it had waited for the provider before. A job whose wait would end more than a week

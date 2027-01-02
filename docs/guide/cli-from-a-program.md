@@ -297,6 +297,11 @@ A page's job is shown to whoever sent the page, the same key, its heir or the sa
 were sent under another key of the app, the run that sends the rest has sent the whole document, and its wait ends `job_not_found`, exit 5:
 `nextStep` says so, under which id, and that the key that sent them follows their jobs. Sent again, the file would make a second document.
 
+Where a job cannot be read to its end -- the core away, a session ended, a signal --, the wait ends with that failure and its exit status,
+and the standard error first says what is known. Of a document: each page that is not written, by its number, with why; which pages are not
+known; and the line that follows the first of them, the ids of the others being in `pages` of the ingest's answer. Of one memory: the line
+that follows its job. The jobs go on meanwhile: a program reads each by its id before it sends anything again.
+
 A job that failed with `ModelCallMisconfigured` or `ModelCallStopped` in its `outcome.failure` met a model provider that refuses the
 installation's calls: the program stops, tells its person that whoever runs the installation has something to put right, and once the
 provider takes the calls again sends the write under a new `--idempotency-key`, since the same key gives the failed job back.
@@ -419,9 +424,10 @@ under `gb --admin`, whose session mints no edge credential. No `gbe_` is minted 
   the key of a page ended, or a person was erased, a veto came or the masking profile began to mask more since the page was masked. Nothing of
   it is written then, and the version before stays. With `--wait` or `--wait-all` the stderr says so, once, with why, and the same line, run
   again, sends the whole file as a newer version of the same document, whether or not the file names it; `--wait` ends 0 all the same, and
-  `--wait-all` ends 2. Without them, `gb jobs get` of any page's job says it, and the file is to hold the `sourceDoc`. Where the key that
+  `--wait-all` ends 2. Without them, `gb jobs get` of each page's job says it, and the file is to hold the `sourceDoc`. Where the key that
   ended is the one that waits, the wait itself is refused, exit 3: the same line with a live key sends the file again. A core of 1.0.x
-  writes the other pages, and each refused one is said by its number.
+  writes the other pages, and each refused one is said by its number. So is one refused before a newer edition was written, which ends the
+  other pages with nothing written, `older_version`: the file is then sent again only where it is still the edition to be read.
 - **A typed write** (`gb memories ingest --type <typ_…@version> --records <file>`, `-` for the standard input). It names a declared version
   of the catalog by its id and number, as `gb types list` gives them, and carries records alone, a JSON list of objects of the type's
   fields. [Agents working together](agents-together.md) says how the masker holds them to the type.

@@ -133,7 +133,9 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 - **A document sent whole is written whole or not at all.** Every page waits for the last, and one is refused where its key has ended by
   then, or where a person was erased, a veto came or the masking profile began to mask more since it was masked. A reader then got the other
   pages of the new edition beside that page of the one before, or a document with a page missing. Now the edition before stays, whole, and
-  every page's job ends `refused`, by that page's reason: send the whole file again. A page sent alone is refused alone, as before.
+  every page's job ends `refused`, by that page's reason: send the whole file again. Where a newer edition is written first, a page refused
+  already keeps its reason and the others end with nothing written, `unchanged` `older_version`: so follow every page's job, and send that
+  file again only where it is still the edition to be read. A page sent alone is refused alone, as before.
 - An empty `GB_CREDENTIALS` still names no file, and the command goes on with the credential that comes next: the standard error now says
   so, with which, and to unset it or have it name a file.
 - The next step of a core's refusal is cut at 500 characters by `gb` and by its MCP server, as the rest of what a core writes in one is.
@@ -226,6 +228,10 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   version that is over are now taken into none, and each answer says `version` 0: look at it after a resumption.
 - `gb memories ingest --document`, refused for a version that is open, names a line that it takes, and how many pages it sends again.
 - `--wait`, ended by a page that another key sent, says that the document was sent, and which key follows it.
+- **A wait that cannot read a job to its end says first what it knows**: of a document, each page that is not written, with why, which pages
+  are not known, and the line that follows the first; of one memory, the line that follows its job. The failure and its exit status come
+  after, as they were. A signal that comes as a job is read ends the wait as one that comes between two reads, `interrupted`: it was told as
+  a failure of the CLI, whose step was to run the line again, which sends a document twice.
 - A refusal whose step says to wait for its `Retry-After` carries one, at the core and at the edge: `space_rekeying` had none, and the edge's
   `deadline_exceeded` neither. The clients wait the five seconds it says before they ask again.
 - `gb` says on the standard error where each issue of a refusal stands, whatever its status: of a `413` or a `422` it told none.

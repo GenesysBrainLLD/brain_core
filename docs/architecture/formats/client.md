@@ -887,10 +887,12 @@ What the core holds of the document, once the first stages of the versions recei
   refused alone, and the document keeps its page as it was. **Of a version sent whole it refuses them all**: the document stays as it was, and
   each page's job ends `refused`, one that does not stand by its own reason, the others by that of the first of them, `invalid_request` with no
   path where that one is a place in a body not theirs. The rule is the same where the stage that reads the version first is that of a page
-  sent alone after it: the version stands under that page whole, or not at all. A version that a page sent alone closed short of its last page
-  is no such version: what it had is written with that page, each page refused by itself. So a version goes with one key, and one that another
-  key goes on with is sent again from its first page, as a newer one; a person's pages are the person's, whichever session sends them. A
-  version refused, or a stage failed for good, leaves the document as it was.
+  sent alone after it: the version stands under that page whole, or not at all. Where it is that of a newer version sent whole, the pages
+  held end `older_version`, as above, and one that an erasure had refused before keeps its reason: so no one page's job tells how a version
+  sent whole ended, and a client follows them all. A version that a page sent alone closed short of its last page is no such version: what
+  it had is written with that page, each page refused by itself. So a version goes with one key, and one that another key goes on with is
+  sent again from its first page, as a newer one; a person's pages are the person's, whichever session sends them. A version refused, or a
+  stage failed for good, leaves the document as it was.
 - **An empty page** stores nothing, and retires the earlier version's same page, its job succeeding with `written` 0. No model's
   extraction decides whether a page is written: the first stage writes its passages and their vectors, and the brief and the records a
   model extracts follow. A page's job that wrote nothing says why in `unchanged`, `older_version` or `another_list` (above); the third

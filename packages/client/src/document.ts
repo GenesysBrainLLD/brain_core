@@ -107,8 +107,9 @@ export type DocumentIngest = {
     /**
      * The pages are a version of the document, whole, or what is left of it after a stop with `version`: each page carries the version's
      * list and id, so that the core retires the writer's rows outside the list (tools/sealed/documentVersions.test.ts), and writes every
-     * page of it or none: one refused once the last has come ends every page's job `refused`. False unless given, null as false: the pages
-     * given supersede their own pages alone, as a page sent again does, and carry no version.
+     * page of it or none: one refused ends every page's job `refused`, or its own alone where a newer version is written first, which ends
+     * the others with nothing written. False unless given, null as false: the pages given supersede their own pages alone, as a page sent
+     * again does, and carry no version.
      */
     readonly whole?: boolean;
     /**
