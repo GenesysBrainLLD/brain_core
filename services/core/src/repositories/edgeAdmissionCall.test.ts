@@ -70,7 +70,7 @@ after(async () => { await s?.drop(); });
 
 type PlanNode = {
     readonly 'Node Type': string; readonly 'Relation Name'?: string; readonly 'Index Name'?: string; readonly 'Actual Loops': number; readonly 'Actual Rows': number;
-    readonly 'Rows Removed by Filter'?: number; readonly Plans?: readonly PlanNode[];
+    readonly 'Rows Removed by Filter'?: number; readonly 'Sort Key'?: readonly string[]; readonly Plans?: readonly PlanNode[];
 };
 
 /** Each scan of the jobs a plan holds: by what, how many times, and the rows it met. */
@@ -79,7 +79,10 @@ function scansOf({ Plan }: { readonly Plan: PlanNode }): ReadonlyArray<readonly 
     return [...own, ...(Plan.Plans ?? []).flatMap((node) => scansOf({ Plan: node }))];
 }
 
-/** What an admission by `keys` read, by one statement, and each scan of the jobs its plan holds. */
+/** What each sort of a plan goes by. */
+const sortsOf = (node: PlanNode): ReadonlyArray<readonly string[]> => [...(node['Sort Key'] === undefined ? [] : [node['Sort Key']]), ...(node.Plans ?? []).flatMap(sortsOf)];
+
+/** What an admission by `keys` read, by one statement, and each scan of the jobs and each sort that its plan holds. */
 async function admitted(tokenHash: BearerSecretHash, keys: readonly EdgeCallKey[], prior: PriorAdmission | null = null) {
     const u = new URL(maintenanceUrl());
     u.pathname = `/${s.name}`;
@@ -93,7 +96,8 @@ async function admitted(tokenHash: BearerSecretHash, keys: readonly EdgeCallKey[
         // Planned on the client that sent it, whose JSON drizzle leaves as it sends it.
         const [{ 'QUERY PLAN': [root] }] = await client.unsafe(`EXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, FORMAT JSON) ${statements[0]!.text}`, statements[0]!.params as never[]) as unknown as
             Array<{ 'QUERY PLAN': [{ Plan: PlanNode }] | string }>;
-        return { read, scans: scansOf((typeof root === 'string' ? JSON.parse(root) : root) as { readonly Plan: PlanNode }) };
+        const plan = (typeof root === 'string' ? JSON.parse(root) : root) as { readonly Plan: PlanNode };
+        return { read, scans: scansOf(plan), sorts: sortsOf(plan.Plan) };
     } finally {
         await client.end({ timeout: 5 });
     }
@@ -130,7 +134,8 @@ test('@lesson the keys and the memory of a call are its caller\'s as her credent
 });
 
 // @lesson -- red with a job taken for the call's by its key alone (edgeAdmission.ts, calledJob): the same arguments ten minutes before, written under a key that the
-// call still looks under, hold its write back; with a ticket taken beside the call's job, or none beside another's; or with the later of two jobs given.
+// call still looks under, hold its write back; with a ticket taken beside the call's job, or none beside another's; or with the
+// later of two jobs given, or whichever the plan meets first.
 test('@lesson of a call\'s keys, the first that names a job of its memory there gives it, and takes no receipt\'s ticket; a job of another memory under one of them is another write\'s: none given, and a ticket taken', async () => {
     const hers = await token(SUBJECT);
     const [memory, before] = [drawn(), drawn()];
@@ -141,9 +146,10 @@ test('@lesson of a call\'s keys, the first that names a job of its memory there 
     assert.ok(another.job === null && another.receiptTicket !== null, 'the key of the time before names the write of the time before that');
     const [first, second] = [keyOf([memory]), keyOf([memory])];
     const [jobFirst] = [await job(stored(first, memory)), await job(stored(second, memory))];
-    const given = (await admitted(hers, [own, first, second])).read;
+    const { read: given, sorts } = await admitted(hers, [own, first, second]);
     assert.ok(given.credential !== null);
     assert.deepEqual([given.job?.jobId, given.receiptTicket, given.operationKey], [jobFirst, null, stored(own, memory).digest]);
+    assert.ok(sorts.some(([by]) => by === 'c.at'), 'the first by the call\'s own order, whatever order the keys are probed in');
 });
 
 // @lesson -- red with the prior ticket's key left out of the statement (edgeAdmission.ts, readEdgeAdmission): a request given the receipt of another of hers, whose

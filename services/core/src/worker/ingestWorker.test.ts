@@ -23,7 +23,9 @@ import type { EmbeddingCallOptions, EmbeddingTransport } from '../embedding/tran
 import { BRIEF_CALLER } from '../ingest/document/brief.ts';
 import { PART_RECORDS, RECORDS_CALLER } from '../ingest/document/records.ts';
 import { SCHEMA_CALLER } from '../ingest/document/schemaStep.ts';
+import { PART_LEAD_MS } from '../ingest/document/sectionParts.ts';
 import { runStageOne } from '../ingest/document/stageOne.ts';
+import { passagesAsked } from '../ingest/document/testing/doubles.ts';
 import { PostgresSessionStore } from '../repositories/authenticationSessions.ts';
 import { StageStoreFailure, stagedJob } from '../repositories/documentStages.ts';
 import { STAGE_RECORD, stageAnswer } from '../ingest/document/testing/stageAnswers.ts';
@@ -3305,6 +3307,31 @@ test('a version\'s stages send their calls as the settings say, read at a start:
     assert.deepEqual(await stagesSent(t, startRequests({ [MODEL_SETTINGS.cacheBreakpoints]: 'on', ...fastButTheBrief })), [
         [BRIEF_CALLER, 'explicit', 1, null, null], [SCHEMA_CALLER, 'explicit', 2, 'key', 'fast'], [RECORDS_CALLER, 'explicit', 1, null, 'fast'],
     ]);
+});
+
+// @lesson -- red with the parts of a section sent alike whatever its address takes (ingestWorker.ts, `leadMs`): where no cache holds what they share, all but the first wait for nothing,
+// and where one does each pays for the section that the first would have had it keep.
+test('@lesson the parts of a section go all at once to an address that takes no field of a cache\'s, and the first of them PART_LEAD_MS before the others to one that does', WAITS, async (t) => {
+    const page = Array.from({ length: 90 }, (_, k) => `TEST the gate ${k + 10} was opened`).join('\n');
+    for (const [n, cache] of (['off', 'on'] as const).entries()) {
+        await emptyQueue();
+        const transport = providerDouble(({ caller, prompt }) => (!caller.startsWith(RECORDS_CALLER) ? stageAnswer(caller) : { text: JSON.stringify({
+            records: passagesAsked(prompt).flatMap(({ ordinal, text }) => text.split('\n').map((line) => ({ ...STAGE_RECORD, fields: { ...STAGE_RECORD.fields, name: line }, statement: line, evidence: line, passage: ordinal })))
+                .slice(0, PART_RECORDS), passages: [],
+        }) }));
+        const w = await worker(t, { models: { transport, lineup: TEST_LINEUP, requests: startRequests({ [MODEL_SETTINGS.cacheBreakpoints]: cache }) } });
+        await w.worker.start();
+        const p = await project();
+        await enqueueIngestJob(s.db, job(p, 4_900 + n, page), new Date(T0));
+        const led = () => w.timer.armed().filter((ms) => ms === PART_LEAD_MS).length;
+        if (cache === 'on') {
+            while (led() < 3) await new Promise<void>((resolve) => { setImmediate(resolve); });
+            assert.deepEqual([callsOf(transport, RECORDS_CALLER), led()], [2, 3], 'the section whole, then the first of what it left, the others waiting');
+            w.timer.fireUpTo(PART_LEAD_MS);
+        }
+        await w.ended(3);
+        assert.deepEqual([callsOf(transport, RECORDS_CALLER), led(), (await rowsOf(p.projectId)).length], [5, 0, 90], `with the cache's fields ${cache}`);
+    }
 });
 
 test('which failures last: a refusal of the provider, a statement the database refuses for itself; not a race lost, a timeout, a connection', () => {
