@@ -2755,7 +2755,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      "type": "object"
     },
     "RefusalMaskedBeforeAVeto": {
-     "description": "masked_before_a_veto: the page was masked before an administrator's veto of two identities, one of them the page's, committed in its project, and the core, which holds no clear text, cannot mask it again: the page is the client's to send again, its masking then honouring the veto. Of a version sent whole, this page or another of its pages was: the version is refused whole, the document stays as it was, and the whole file is the client's to send again.",
+     "description": "masked_before_a_veto: the page was masked before an administrator's veto of two identities, one of them the page's, committed in its project, and the core, which holds no clear text, cannot mask it again: the page is the client's to send again, its masking then honouring the veto. Of a version sent whole, this page or another of its pages was: the version is refused whole, the document stays as it was, and the whole file is the client's to send again, unless a newer edition has been written since.",
      "properties": {
       "reason": {
        "anyOf": [
@@ -2775,7 +2775,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      "type": "object"
     },
     "RefusalMaskedBeforeAnErasure": {
-     "description": "masked_before_an_erasure: the page was masked before an erasure of a person in its project committed, and the core, which holds no clear text, cannot mask it again: the page is the client's to send again. Of a version sent whole, this page or another of its pages was: the version is refused whole, the document stays as it was, and the whole file is the client's to send again.",
+     "description": "masked_before_an_erasure: the page was masked before an erasure of a person in its project committed, and the core, which holds no clear text, cannot mask it again: the page is the client's to send again. Of a version sent whole, this page or another of its pages was: the version is refused whole, the document stays as it was, and the whole file is the client's to send again, unless a newer edition has been written since.",
      "properties": {
       "reason": {
        "anyOf": [
@@ -2795,7 +2795,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      "type": "object"
     },
     "RefusalMaskedUnderAWeakerProfile": {
-     "description": "masked_under_a_weaker_profile: the page was masked under a masking profile that left in clear a category its project's profile masks now, and the core, which holds no clear text, cannot mask it again: the page is the client's to send again, masked under the profile then. Refused at its version's first stage, before any model reads it; its page in the version a reader sees stays as it was. Of a version sent whole, this page or another of its pages was: the version is refused whole, the document stays as it was, and the whole file is the client's to send again.",
+     "description": "masked_under_a_weaker_profile: the page was masked under a masking profile that left in clear a category its project's profile masks now, and the core, which holds no clear text, cannot mask it again: the page is the client's to send again, masked under the profile then. Refused at its version's first stage, before any model reads it; its page in the version a reader sees stays as it was. Of a version sent whole, this page or another of its pages was: the version is refused whole, the document stays as it was, and the whole file is the client's to send again, unless a newer edition has been written since.",
      "properties": {
       "reason": {
        "anyOf": [
@@ -2815,7 +2815,7 @@ export const MCP_TOOLS: readonly McpToolView[] = JSON.parse(`[
      "type": "object"
     },
     "RefusalPublicationChanged": {
-     "description": "publication_changed: the page's version asked another publication to its Space than its document's committed versions have, or its pages asked two: the version is refused whole at its first stage, and the document stays as it was. A document's publication is chosen by its first version.",
+     "description": "publication_changed: the page's version asked another publication to its Space than its document's committed versions have, or its pages asked two: the version is refused whole at its first stage, and the document stays as it was. So is a page alone, where a newer write of it was refused and it asked another than the version written in its place. A document's publication is chosen by its first version.",
      "properties": {
       "reason": {
        "anyOf": [
