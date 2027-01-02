@@ -18,8 +18,7 @@ import { apiKeyWorld } from './testing/apiKeyWorld.ts';
 import { held } from './testing/held.ts';
 import { createScratchDatabase, type ScratchDatabase } from './testing/scratchDatabase.ts';
 import { laterDoubles, laterPorts, lockWaits, receive, stageKey, stageWorld, throughStages, WAITS, type StageWorld } from './testing/stageWorld.ts';
-import { WRITER_TAKEN } from './upkeep.ts';
-import { askWriterIndexes } from './writerIndexes.ts';
+import { beginRound, nextRound } from './writerIndexes.ts';
 import { within } from '../../../../tools/tests/testing/within.ts';
 
 let s: ScratchDatabase;
@@ -358,22 +357,25 @@ test('a project whose step is put off twice in a row asks the upkeep of its root
     assert.deepEqual(await rootsAsked(), each(2), 'its last step asks the upkeep of its roots');
 });
 
-// @lesson -- red with the indexes that keep an end user asked at a project's last step whether it had one or none, or asked by no step (deletions.ts, purgeProjectStep): rebuilt for
-// nobody, or left with whoever was its apps'; and with its end users taken before the rows that name them in such an index (PROJECT_ROWS): rebuilt then, it keeps them.
-test('the indexes that keep an app\'s end user are asked by the step that takes a project\'s, after every other table of such an index; where it had none, by no step', WAITS, async () => {
+// @lesson -- red with the indexes that keep an end user rebuilt for a project's deletion whether it had one or none, or for none (deletions.ts, purgeProjectStep, endUsersLeft,
+// PROJECT_ROOTS): rebuilt for nobody, or left with whoever was its apps'; with a round for each step that takes some; and with its end users taken before the rows that name them in such an
+// index (PROJECT_ROWS): rebuilt then, it keeps them.
+test('a project\'s deletion asks the round of the indexes that keep an app\'s end user once, at the step that takes the last, after every other table of such an index; where it had none, no round', WAITS, async () => {
+    const asked = async (root: string) => (await s.sql<Array<{ asked: number }>>`SELECT asked::int AS asked FROM core.upkeep_asks WHERE kind = 'root' AND target = ${root}`)[0]?.asked ?? 0;
     for (const endUsers of [0, 3]) {
         const w = await stageWorld(s), { appId } = await stageKey(s, w);
         for (let n = 0; n < endUsers; n += 1) await apiKeyWorld(s).endUser(w.projectId, appId);
         await nothingMarked();
         await s.sql`UPDATE core.projects SET deleted_at = now() WHERE project_id = ${w.projectId}`;
-        while (await purgeDeletedProject(s.db, due(), INGEST_QUEUE_BATCH) !== null);
-        const asked = await s.sql`SELECT asked::int AS asked FROM core.upkeep_asks WHERE kind = 'root' AND target = ${WRITER_TAKEN.endUser}`;
-        assert.deepEqual([await rowsOfProject(w.projectId), asked.map((row) => row.asked)], [{}, endUsers === 0 ? [] : [1]], `${endUsers} end users`);
+        // Two end users a step, so that a step leaves one to the next.
+        while (await purgeDeletedProject(s.db, due(), 2) !== null);
+        assert.deepEqual([await rowsOfProject(w.projectId), await asked('projects'), await asked('end_users')], [{}, 1, endUsers === 0 ? 0 : 1], `${endUsers} end users`);
+        await s.sql`UPDATE core.upkeep_asks SET served = asked`;
+        assert.equal(await nextRound(s.db) !== null, endUsers > 0, `${endUsers} end users: a round waited for, or none`);
     }
-    await nothingMarked();
-    await askWriterIndexes(s.db, { kind: 'root', at: Date.now(), target: WRITER_TAKEN.endUser, index: false, asked: 1, horizon: '3', attempts: 0, leaseId: randomUUID() });
-    const keeping = (await s.sql`SELECT DISTINCT t.relname AS name FROM core.upkeep_asks a JOIN pg_catalog.pg_class x ON x.relname = a.target AND x.relnamespace = 'core'::pg_catalog.regnamespace
-        JOIN pg_catalog.pg_index i ON i.indexrelid = x.oid JOIN pg_catalog.pg_class t ON t.oid = i.indrelid`).map(({ name }) => name as string);
+    await beginRound(s.db, Date.now());
+    const keeping = (await s.sql`SELECT DISTINCT t.relname AS name FROM core.upkeep_asks a JOIN pg_catalog.pg_class x ON a.kind = 'index' AND x.relname = a.target
+        AND x.relnamespace = 'core'::pg_catalog.regnamespace JOIN pg_catalog.pg_index i ON i.indexrelid = x.oid JOIN pg_catalog.pg_class t ON t.oid = i.indrelid`).map(({ name }) => name as string);
     const taken = Object.keys(PROJECT_ROWS).filter((table) => keeping.includes(table));
     assert.deepEqual([taken.length > 1, taken.at(-1)], [true, 'end_users'], taken.join(', '));
 });

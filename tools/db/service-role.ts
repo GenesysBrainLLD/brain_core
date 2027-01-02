@@ -44,7 +44,7 @@ import { confirmErasure, listPersonErasures, readErasureOperation, readErasurePr
 import { readEdgeListCaller, readIdentityList } from '../../services/core/src/repositories/identityList.ts';
 import { checkKept, holdDictionary, othersAmong, owedKeptCheck, putOffKeptCheck, readHandleMaterial, replaceDictionary } from '../../services/core/src/repositories/erasureMaterial.ts';
 import { KEEPS, keptBy } from '../../services/core/src/masker/testing/untold.ts';
-import { attemptsOver, closeAccount, closeAccountAgain, endAccount, sessionsReadUntil, takeAccountRows } from '../../services/core/src/repositories/accountErasure.ts';
+import { ACCOUNT_ROOTS, attemptsOver, closeAccount, closeAccountAgain, endAccount, sessionsReadUntil, takeAccountRows } from '../../services/core/src/repositories/accountErasure.ts';
 import { readWriterLeft, WRITER_PARTS, writerOf } from '../../services/core/src/repositories/writerRows.ts';
 import {
     claimPersonErasure, endPersonErasure, holdErasure, keepProgress, nextPersonErasureDue, recordErasureStep, recordSpacesUpkept, releasePersonErasure, rewindPersonErasure,
@@ -94,7 +94,8 @@ import { INGEST_JOB_LEASE_MARGIN_MS, INGEST_QUEUE_BATCH } from '../../services/c
 import { END_USER_KEPT_MS } from '../../services/core/src/worker/deletionRunner.ts';
 import { UPKEEP_STATEMENTS } from '../../services/core/src/worker/upkeepRunner.ts';
 import { askUpkeep, boundMaintenance, claimUpkeep, endUpkeep, nextUpkeepDue, releaseUpkeep, renewUpkeep, runUpkeep } from '../../services/core/src/repositories/upkeep.ts';
-import { askWriterIndexes, askWritersTakenBefore, ofAWriter } from '../../services/core/src/repositories/writerIndexes.ts';
+import { vacuumGivenUp } from '../../services/core/src/repositories/spaceReservation.ts';
+import { beginRound, nextRound } from '../../services/core/src/repositories/writerIndexes.ts';
 import { readApiKey } from '../../services/core/src/repositories/apiKeys.ts';
 import { markEndUserDeleted, readEndUserCreation, readEndUserDeletion, writeEndUser } from '../../services/core/src/repositories/endUsers.ts';
 import { writeConversation } from '../../services/core/src/repositories/conversations.ts';
@@ -406,6 +407,45 @@ function messageOf(error: unknown): string {
 
 /** A session of its own, as the URL's user, for a step that needs one no other step has used. */
 type Session = () => { db: Database; close: () => Promise<void> };
+
+/** What a rebuild of core's index `index` cut short leaves beside it, made as the role: one that waits for an older snapshot past its bound. Whether it is there. */
+async function leftBeside(session: Session, index: string): Promise<boolean> {
+    const [older, rebuild] = [session(), session()];
+    try {
+        await rebuild.db.execute(sql`SELECT pg_catalog.set_config('lock_timeout', '200ms', false)`);
+        await older.db.transaction(async (tx) => {
+            await tx.execute(sql`SELECT 1 FROM core.projects LIMIT 1`);
+            await rebuild.db.execute(sql`REINDEX INDEX CONCURRENTLY core.${sql.identifier(index)}`).catch(() => undefined);
+        }, { isolationLevel: 'repeatable read' });
+        const [row] = await rebuild.db.execute<{ left: boolean }>(sql`SELECT pg_catalog.to_regclass(${`core.${index}_ccnew`}) IS NOT NULL AS "left"`);
+        return row?.left === true;
+    } finally {
+        await Promise.all([older.close(), rebuild.close()]);
+    }
+}
+
+/** Whether the role may cut short a session of its own that holds core's table `table` as a vacuum does, for another that waits for it. */
+async function cutForAWaiter(db: Database, session: Session, table: string): Promise<boolean> {
+    const [holder, waiter] = [session(), session()];
+    const taking = sql`LOCK TABLE core.${sql.identifier(table)} IN SHARE UPDATE EXCLUSIVE MODE`;
+    try {
+        const pid = await boundMaintenance(holder.db, UPKEEP_STATEMENTS);
+        let waits: Promise<unknown> | undefined;
+        const cut = await holder.db.transaction(async (tx) => {
+            await tx.execute(taking);
+            waits = waiter.db.transaction((other) => other.execute(taking));
+            for (let looks = 0; looks < 500; looks += 1) {
+                if (await vacuumGivenUp(db, pid, table, 0)) return true;
+                await new Promise((resolve) => { setTimeout(resolve, 10); });
+            }
+            return false;
+        });
+        await waits;
+        return cut;
+    } finally {
+        await Promise.all([holder.close(), waiter.close()]);
+    }
+}
 
 /** Runs each step in order, recording its outcome; a step that throws fails alone, and the next one still runs. */
 async function steps(db: Database, role: string, session: Session): Promise<Step[]> {
@@ -1364,17 +1404,21 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
         const none = await purgeDeletedSpace(db, markDue(), INGEST_QUEUE_BATCH, KEEPS);
         // The upkeep the deletion asked, and a Space's asked of the project's own: each claimed, its lease renewed, run as the role under its
         // MAINTAIN on a connection of its own, its bounds set there before each run as the worker's runner sets them, and served; one put
-        // off and let go, then the next instant due read, none. An account taken before, as the asks found say, has the indexes that keep it asked by
-        // the worker's start, and each rebuilt under the same MAINTAIN.
-        await db.transaction((tx) => askUpkeep(tx, { roots: ['logout_epochs'], spaces: [{ projectId: PROJECT, clusterId: SPACE }] }));
-        await askWritersTakenBefore(db);
+        // off and let go, then the next instant due read, none. An account taken for good has a round of the indexes that keep it begun once its tables
+        // are asked, each rebuilt under the same MAINTAIN, and what a rebuild cut short left on a table of theirs dropped by the function that may.
+        await db.transaction((tx) => askUpkeep(tx, { roots: ACCOUNT_ROOTS, spaces: [{ projectId: PROJECT, clusterId: SPACE }] }));
+        const beside = await leftBeside(session, 'logout_epochs_pk');
         let served = 0;
         let rebuilt = 0;
         let putOff = 0;
         let lost = 0;
+        let givenUp = false;
         const maintenance = session();
         try {
-            for (let claim = await claimUpkeep(db, Date.now(), randomUUID(), 60_000); claim !== null; claim = await claimUpkeep(db, Date.now(), randomUUID(), 60_000)) {
+            for (;;) {
+                await beginRound(db, Date.now());
+                const claim = await claimUpkeep(db, Date.now(), randomUUID(), 60_000);
+                if (claim === null) break;
                 if (putOff === 0) {
                     putOff += 1;
                     await releaseUpkeep(db, claim, 'snapshot_held', Date.now() - 1);
@@ -1382,17 +1426,17 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
                 }
                 if (!await renewUpkeep(db, claim, Date.now() + 60_000)) lost += 1;
                 await boundMaintenance(maintenance.db, UPKEEP_STATEMENTS);
-                if (ofAWriter(claim)) await askWriterIndexes(maintenance.db, claim);
-                else if (await runUpkeep(maintenance.db, claim) === 'served') {
+                if (await runUpkeep(maintenance.db, claim) === 'served') {
                     served += 1;
-                    rebuilt += claim.index ? 1 : 0;
+                    rebuilt += claim.kind === 'index' ? 1 : 0;
                 }
                 await endUpkeep(db, claim, Date.now());
             }
+            givenUp = await cutForAWaiter(db, session, 'memories');
         } finally {
             await maintenance.close();
         }
-        const due = await nextUpkeepDue(db);
+        const due = [await nextUpkeepDue(db), await nextRound(db)];
         await putOffPurge(db, new PurgeStepFailure({ projectId: GONE_PROJECT, spaceId: null, endUserId: null }, 0, true, new DeletionFailure('57014')), Date.now() - 1);
         const steps = [await purgeDeletedProject(db, markDue(), INGEST_QUEUE_BATCH), await purgeDeletedProject(db, markDue(), INGEST_QUEUE_BATCH), await purgeDeletedProject(db, markDue(), INGEST_QUEUE_BATCH)];
         // No mark left due: the day's batch the document's deletion fed is the batch's, past its day.
@@ -1407,8 +1451,8 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
             purged?.spaceId === GONE_SPACE && none === null && steps[0]?.spaceId === LEFT_SPACE && steps[1]?.projectId === GONE_PROJECT && steps[1].spaceId === null
                 && steps[2] === null && marked !== null && left === null && spaceOff?.attempts === 1 && spaceOff.failure === 'lock_held' ? undefined
                 : `the worker's deletions answered ${JSON.stringify([spaceOff, marked, purged, none, ...steps, left])}`,
-            served > 5 && rebuilt > 5 && putOff === 1 && lost === 0 && due === null ? undefined
-                : `the upkeep served ${served}, ${rebuilt} of them indexes, lost ${lost} leases renewing, put off ${putOff}, and read ${String(due)} as the next due`,
+            served > 5 && rebuilt > 5 && beside && givenUp && putOff === 1 && lost === 0 && due.every((at) => at === null) ? undefined
+                : `the upkeep served ${served}, ${rebuilt} of them indexes, lost ${lost} leases renewing, put off ${putOff}, and read ${String(due)} as the next due; a rebuild cut short ${beside ? 'left' : 'did not leave'} an index beside, and a vacuum was ${givenUp ? '' : 'not '}cut for who waited`,
             document.erased && document.caller?.session !== null && document.caller?.session !== undefined && document.caller.administers ? undefined : `the document's deletion answered ${JSON.stringify(document)}, where the Space holds it`,
         );
     });
@@ -1563,7 +1607,7 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
         const space = await makeSpace(db, {
             proof: creator, projectId: MADE_PROJECT, spaceId: MADE_SPACE, name: 'A Space made', description: null, operation: spaceOperation,
             epochKey: { keyId: WRAP_KID, ciphertext: wrapBytes(44) },
-        }, () => false);
+        }, SUBJECT, () => 20_000);
         const madeProject = await readProjectCreation(db, creator, SUBJECT, projectOperation.keyDigest);
         const madeSpace = await readSpaceCreation(db, creator, MADE_PROJECT, SUBJECT, spaceOperation.keyDigest);
         const loggedOut = await sessions.revoke(creator);

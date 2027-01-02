@@ -588,13 +588,18 @@ test('a Space\'s row gone asks the upkeep of the asks\' own table at the transac
 const askedTable = (table: string) => s.sql`INSERT INTO core.upkeep_asks (kind, target, horizon, available_at) VALUES ('table', ${table}, 0, '2000-01-01T00:00:00Z')
     ON CONFLICT (kind, target) DO UPDATE SET asked = core.upkeep_asks.asked + 1, available_at = excluded.available_at`;
 
-/** The row of a table's ask: its counts, what put it off last, and whether a lease holds it. */
-async function tableRow(table: string) {
+/** An index asked of a round, due before any other, its horizon older than every snapshot. */
+const askedIndex = (index: string) => s.sql`INSERT INTO core.upkeep_asks (kind, target, served, horizon, available_at) VALUES ('index', ${index}, 1, 0, '2000-01-01T00:00:00Z')
+    ON CONFLICT (kind, target) DO UPDATE SET asked = core.upkeep_asks.asked + 1, served = core.upkeep_asks.served + 1, available_at = excluded.available_at`;
+
+/** The row of a table's ask, or of an index's: whether it waits, what put it off last, and whether a lease holds it; none once an index is rebuilt. */
+async function rowOf(kind: 'table' | 'index', target: string) {
     const [row] = await s.sql<Array<{ due: boolean; failure: string | null; attempts: number; leased: boolean; expires: Date | null }>>`SELECT
-        asked > served AS due, last_failure AS failure, attempts, lease_id IS NOT NULL AS leased, lease_expires_at AS expires
-        FROM core.upkeep_asks WHERE kind = 'table' AND target = ${table}`;
-    return row!;
+        asked > served OR kind = 'index' AS due, last_failure AS failure, attempts, lease_id IS NOT NULL AS leased, lease_expires_at AS expires
+        FROM core.upkeep_asks WHERE kind = ${kind} AND target = ${target}`;
+    return row ?? null;
 }
+const tableRow = async (table: string) => (await rowOf('table', table))!;
 
 // @lesson -- red with the upkeep's own connection given no bound on its locks (upkeepRunner.ts, UPKEEP_STATEMENTS, lockTimeoutMs): its
 // VACUUM waited on the lock another session held, the connection held with it up to its run's bound, fifteen minutes; red with a put-off
@@ -652,67 +657,72 @@ test('the upkeep sets its own bounds on its session before each run, whatever th
     assert.ok(await upkeep.pass() >= 1, 'its run served');
     assert.deepEqual(await boundsOf(maintenance.db), { statement: String(UPKEEP_RUN_MS), lock: String(UPKEEP_LOCK_MS) });
     // An index's rebuild, cut by no bound of its run, which would leave another beside it, and waiting a run's for what begins after it.
-    await askedTable('apps_pk');
+    await askedIndex('apps_pk');
     assert.equal(await upkeep.pass(), 1, 'its rebuild served');
     assert.deepEqual(await boundsOf(maintenance.db), { statement: '0', lock: String(UPKEEP_RUN_MS) });
 });
 
-// @lesson -- red with an index claimed with the asks its first claim read (upkeep.ts, claimUpkeep, AN_INDEX), as a table is, whose vacuum waits for their snapshots: its rebuild,
-// which reads the rows that are there as it begins, counted served the first alone, and ran once more for each erasure asked before it began.
-test('one rebuild of an index serves every ask made before it began, those made since a run was put off among them; one made while it runs leaves it due', WAITS, async (t) => {
+// @lesson -- red with an index claimed with the asks its first claim read (upkeep.ts, claimUpkeep, run_asked), as a table is, whose vacuum waits for their snapshots: its rebuild,
+// which reads the rows that are there as it begins, served the first alone, and ran once more for each round that had asked it before it began; and red with its row kept once it is
+// rebuilt, or gone where a round asked it meanwhile (endUpkeep).
+test('one rebuild of an index serves every round that asked it before it began, those since a run was put off among them; one that asks it while it runs leaves it due', WAITS, async (t) => {
     const letGo = await held(t, s.sql, (q) => q`LOCK TABLE core.api_keys IN SHARE UPDATE EXCLUSIVE MODE`);
-    await askedTable('api_keys_pk');
+    await askedIndex('api_keys_pk');
     const first = await claimed('api_keys_pk');
-    assert.deepEqual([first.index, first.asked], [true, 1], 'the control: an index, asked once');
+    assert.deepEqual([first.kind, first.asked], ['index', 1], 'the control: an index, asked once');
     const rebuilds = watched(s.db);
     let looked = 0;
     const clock = t.mock.method(performance, 'now', () => (looked += 1) * 60_000);
     assert.equal(await runUpkeep(rebuilds.db, first), 'snapshot_held', 'the control: put off past its wait for what holds its table');
     clock.mock.restore();
     await releaseUpkeep(s.db, first, 'snapshot_held', Date.now() - 600_000);
-    await askedTable('api_keys_pk');
-    await askedTable('api_keys_pk');
+    await askedIndex('api_keys_pk');
+    await askedIndex('api_keys_pk');
     await letGo();
     const second = await claimed('api_keys_pk');
-    assert.equal(second.asked, 3, 'all three asks, one run');
-    await askedTable('api_keys_pk');
+    assert.equal(second.asked, 3, 'all three, one run');
+    await askedIndex('api_keys_pk');
     assert.equal(await runUpkeep(rebuilds.db, second), 'served');
     await endUpkeep(s.db, second, Date.now());
-    assert.deepEqual([rebuilds.sent.filter((word) => word === 'REINDEX').length, (await tableRow('api_keys_pk')).due], [1, true], 'rebuilt once, and due for the one asked since');
+    assert.deepEqual([rebuilds.sent.filter((word) => word === 'REINDEX').length, (await rowOf('index', 'api_keys_pk'))?.due], [1, true], 'rebuilt once, and due for the one since');
     const third = await claimed('api_keys_pk');
     assert.equal(await runUpkeep(rebuilds.db, third), 'served');
     await endUpkeep(s.db, third, Date.now());
-    assert.deepEqual([rebuilds.sent.filter((word) => word === 'REINDEX').length, (await tableRow('api_keys_pk')).due], [2, false]);
+    assert.deepEqual([rebuilds.sent.filter((word) => word === 'REINDEX').length, await rowOf('index', 'api_keys_pk')], [2, null], 'its row gone with its rebuild');
 });
 
-// @lesson -- red with an index claimed while a runner holds another's (upkeep.ts, claimUpkeep, anIndex): of two rebuilds of one table at once Postgres ends the one it finds waiting as a
+/** What the lessons before left waiting, served. */
+const noneWaits = () => s.sql`WITH gone AS (DELETE FROM core.upkeep_asks WHERE kind = 'index')
+    UPDATE core.upkeep_asks SET served = asked, lease_id = NULL, lease_expires_at = NULL, run_asked = NULL, run_horizon = NULL WHERE kind <> 'index'`;
+
+// @lesson -- red with an index claimed while a runner holds another's (upkeep.ts, claimUpkeep, 'index'): of two rebuilds of one table at once Postgres ends the one it finds waiting as a
 // deadlock, its index left beside; red with that read off the claim's own snapshot, which two runners that claim at once share; and red with the next instant due read as the
 // index's own (nextUpkeepDue): the runner that may not claim it was woken for it without end.
 test('of the indexes one is claimed at a time, by however many runners at once, and the others are due at its lease\'s end; what is no index is claimed meanwhile', WAITS, async () => {
     const at = Date.now();
-    await s.sql`UPDATE core.upkeep_asks SET served = asked`;
-    for (const index of ['audit_logs_pk', 'cluster_members_pk', 'projects_pk', 'users_pk']) await askedTable(index);
+    await noneWaits();
+    for (const index of ['audit_logs_pk', 'cluster_members_pk', 'projects_pk', 'users_pk']) await askedIndex(index);
     const claims = (await Promise.all([1, 2, 3, 4].map(() => claimUpkeep(s.db, at, randomUUID(), 60_000)))).filter((claim) => claim !== null);
-    assert.deepEqual(claims.map((claim) => [claim.index, claim.target]), [[true, 'audit_logs_pk']], 'one of the four, whoever asks');
+    assert.deepEqual(claims.map((claim) => [claim.kind, claim.target]), [['index', 'audit_logs_pk']], 'one of the four, whoever asks');
     assert.equal(await nextUpkeepDue(s.db), at + 60_000, 'the others due at its lease\'s end');
     await askedTable('apps');
     const table = await claimUpkeep(s.db, at, randomUUID(), 60_000);
-    assert.deepEqual([table?.index, table?.target], [false, 'apps'], 'a table claimed meanwhile');
+    assert.deepEqual([table?.kind, table?.target], ['table', 'apps'], 'a table claimed meanwhile');
     await endUpkeep(s.db, table!, at);
     await endUpkeep(s.db, claims[0]!, at);
     const second = await claimUpkeep(s.db, at, randomUUID(), 1_000);
     assert.equal(second?.target, 'cluster_members_pk', 'the next, once the first has ended');
     assert.equal(await claimUpkeep(s.db, at, randomUUID(), 1_000), null);
     assert.equal((await claimUpkeep(s.db, at + 1_001, randomUUID(), 1_000))?.target, 'cluster_members_pk', 'a runner gone: taken over at its lease\'s end');
-    await s.sql`UPDATE core.upkeep_asks SET served = asked, lease_id = NULL, lease_expires_at = NULL, run_asked = NULL, run_horizon = NULL`;
+    await noneWaits();
 });
 
 // @lesson -- red with the indexes' rows read and not locked (upkeep.ts, claimUpkeep, FOR UPDATE): a runner that claimed while another's claim was not committed read no lease there, and
 // took a second index.
 test('of two runners that claim an index at once the second waits for the first\'s claim, and takes none', WAITS, async (t) => {
     const at = Date.now();
-    await s.sql`UPDATE core.upkeep_asks SET served = asked`;
-    for (const index of ['audit_logs_pk', 'cluster_members_pk']) await askedTable(index);
+    await noneWaits();
+    for (const index of ['audit_logs_pk', 'cluster_members_pk']) await askedIndex(index);
     let claimedFirst!: (claim: UpkeepClaim | null) => void;
     const first = new Promise<UpkeepClaim | null>((resolve) => { claimedFirst = resolve; });
     let commit!: () => void;
@@ -727,23 +737,28 @@ test('of two runners that claim an index at once the second waits for the first\
     commit();
     await claiming;
     assert.equal(await second, null);
-    await s.sql`UPDATE core.upkeep_asks SET served = asked, lease_id = NULL, lease_expires_at = NULL, run_asked = NULL, run_horizon = NULL`;
+    await noneWaits();
 });
 
-// @lesson -- red with an index rebuilt beside what a rebuild cut short left (indexRebuild.ts, rebuildIndex, isLeftover): each further cut leaves one more, of the index's whole size; red
-// with a put-off that ends the ask, or that keeps an index whose leftover is gone.
-test('an index beside which a rebuild cut short left another is put off, nothing more made, and rebuilt once that is gone', WAITS, async (t) => {
+// @lesson -- red with an index whose table somebody was at as what a rebuild cut short left there was to go counted served, or its failure thrown (upkeep.ts, runUpkeep, leftover_held):
+// put off for its pause, as a lock held is, and both done at the next.
+test('an index whose table is not still as what a rebuild cut short left is to go is put off, lock_held, and rebuilt with that gone at the next', WAITS, async (t) => {
+    await noneWaits();
     await s.sql.unsafe('CREATE INDEX project_admins_pk_ccnew ON core.project_admins (project_id)');
     await s.sql`UPDATE pg_catalog.pg_index SET indisvalid = false WHERE indexrelid = 'core.project_admins_pk_ccnew'::pg_catalog.regclass`;
-    await askedTable('project_admins_pk');
-    const upkeep = runner(t);
-    await upkeep.pass();
+    await askedIndex('project_admins_pk');
     const names = async () => (await s.sql<Array<{ name: string }>>`SELECT relname AS name FROM pg_catalog.pg_class WHERE relname LIKE 'project_admins_pk%' ORDER BY 1`).map((row) => row.name);
-    assert.deepEqual([(await tableRow('project_admins_pk')).failure, (await tableRow('project_admins_pk')).due, await names()], ['statement', true, ['project_admins_pk', 'project_admins_pk_ccnew']]);
-    await s.sql.unsafe('DROP INDEX core.project_admins_pk_ccnew');
+    // A reader come once the rebuild has read whom to wait for.
+    let letGo!: () => Promise<void>;
+    const client = answersHeld(s.db, 'AS "others"', async () => { letGo = await held(t, s.sql, (q) => q`SELECT 1 FROM core.project_admins LIMIT 1`); });
+    const upkeep = createUpkeepRunner({ database: { db: client } as DatabaseHandle });
+    t.after(() => upkeep.close());
+    assert.equal(await upkeep.pass(), 0);
+    assert.deepEqual([(await rowOf('index', 'project_admins_pk'))?.failure, await names()], ['lock_held', ['project_admins_pk', 'project_admins_pk_ccnew']]);
+    await letGo();
     await s.sql`UPDATE core.upkeep_asks SET available_at = '2000-01-01T00:00:00Z' WHERE target = 'project_admins_pk'`;
-    assert.equal(await upkeep.pass(), 1);
-    assert.deepEqual([(await tableRow('project_admins_pk')).due, await names()], [false, ['project_admins_pk']]);
+    assert.equal(await runner(t).pass(), 1);
+    assert.deepEqual([await rowOf('index', 'project_admins_pk'), await names()], [null, ['project_admins_pk']]);
 });
 
 // @lesson -- red with the upkeep's connection ended at the driver's lifetime (process/settings.ts, connectMaintenance; packages/db,

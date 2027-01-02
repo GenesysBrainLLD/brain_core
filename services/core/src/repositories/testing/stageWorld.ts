@@ -518,14 +518,16 @@ const DIALECT = new PgDialect();
  * A client whose transactions and statements are watched: each transaction's end, in order -- 'committed', 'rolled back', or its SQLSTATE
  * (GB011) or its error's name (IngestJobFenced) --, the protocol's end a stage came to where its outcome alone would not say; and the
  * first word of each statement it sends outside a transaction, in order ('UPDATE', 'REINDEX', 'VACUUM'): which client a statement went by.
+ * Each transaction opens once `before` has resolved.
  */
-export function watched(db: Database): { readonly db: Database; readonly ended: string[]; readonly sent: string[] } {
+export function watched(db: Database, before: () => Promise<void> = async () => {}): { readonly db: Database; readonly ended: string[]; readonly sent: string[] } {
     const ended: string[] = [];
     const sent: string[] = [];
     const proxy = new Proxy(db, {
         get(target, property) {
             if (property === 'transaction') {
                 return async (...args: Parameters<Database['transaction']>) => {
+                    await before();
                     try {
                         const out = await target.transaction(...args);
                         ended.push('committed');
@@ -611,7 +613,7 @@ export async function upkeepServed(t: TestContext, s: ScratchDatabase, db: Datab
     try {
         for (let served = await runner.pass(); ; served += await runner.pass()) {
             const [held] = await s.sql<Array<{ target: string; last_failure: string | null; horizon: string; available_at: Date }>>`SELECT kind || ':' || target AS target,
-                last_failure, horizon::text AS horizon, available_at FROM core.upkeep_asks WHERE asked > served ORDER BY available_at, kind, target LIMIT 1`;
+                last_failure, horizon::text AS horizon, available_at FROM core.upkeep_asks WHERE asked > served OR kind = 'index' ORDER BY available_at, kind, target LIMIT 1`;
             if (held === undefined) return served;
             assert.equal(held.last_failure, 'snapshot_held', `${held.target}: put off by a snapshot older than its asks alone`);
             putOff.set(held.target, (putOff.get(held.target) ?? 0) + 1);

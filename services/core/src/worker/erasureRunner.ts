@@ -30,7 +30,7 @@ import {
     erasePersonRows, erasureUpkeep, inCalls, narrowedOthers, NOTHING_FOUND, reportsMerged, type ClearFormsRewrite, type FoundUnkeyed, type OthersBeside, type PersonErasure,
     type PersonErasureReport, type RewriteBeside, type RewrittenText,
 } from '../repositories/storeErasure.ts';
-import { askUpkeep, WRITER_TAKEN } from '../repositories/upkeep.ts';
+import { askUpkeep } from '../repositories/upkeep.ts';
 import { stepsBefore, TABLES_HOLDING_HER } from '../repositories/erasureInventory.ts';
 import type { CarriedWrap } from '../repositories/sealedIngestFacts.ts';
 import type { ChangeOwners } from '../repositories/changeOwners.ts';
@@ -106,12 +106,12 @@ export class ErasureRequestsInFlight extends Error {
 
 /**
  * The upkeep's roots at an erasure's end: every table that held her, and those it moves holding no person -- its mark, the identity steps
- * it asks, the vocabulary's parts its counts' trigger counts down --; and those her account's step wrote.
+ * it asks, the vocabulary's parts its counts' trigger counts down --; and those her rows were in.
  */
-const ERASURE_ROOTS = [...new Set([...TABLES_HOLDING_HER, 'erasure_marks', 'identity_steps', 'vocabulary_parts', ...WRITER_ROOTS, ...ACCOUNT_ROOTS])];
+const ERASURE_ROOTS = [...new Set([...TABLES_HOLDING_HER, 'erasure_marks', 'identity_steps', 'vocabulary_parts', ...WRITER_ROOTS])];
 
-/** Those of an erasure by account: the account itself too, which the indexes of what she wrote keep (repositories/writerIndexes.ts). */
-const ACCOUNT_ERASURE_ROOTS = [...ERASURE_ROOTS, WRITER_TAKEN.account];
+/** Those of an erasure by account: her account's tables too, whose asks tell that an account was taken for good (repositories/writerIndexes.ts). */
+const ACCOUNT_ERASURE_ROOTS = [...ERASURE_ROOTS, ...ACCOUNT_ROOTS];
 
 /** How many times one attempt runs the stores' step: once, and again for a text a reading found her in or for rows a writer older than the mark left meanwhile. */
 const REWINDS_MOST = 3;

@@ -362,8 +362,8 @@ for (const [written, idOf] of [['an app\'s', (key: StageKey) => key.appId], ['a 
 }
 
 // @lesson -- red with the erasure's end asking the upkeep of no table its account's step wrote (erasureRunner.ts, ERASURE_ROOTS), or of none its sign-ins' rows went from
-// (accountErasure.ts, ACCOUNT_ROOTS): the dead versions and the index entries of her memory ids, her requests, her sign-ins and her epoch kept her subject. Red with its account's
-// indexes not asked (erasureRunner.ts, ACCOUNT_ERASURE_ROOTS; writerIndexes.ts): the bounds of the pages that parted at her rows kept it, past every vacuum.
+// (accountErasure.ts, ACCOUNT_ROOTS): the dead versions and the index entries of her memory ids, her requests, her sign-ins and her epoch kept her subject. Red with no round
+// of the indexes that keep her begun (erasureRunner.ts, ACCOUNT_ERASURE_ROOTS; writerIndexes.ts): the bounds of the pages that parted at her rows kept it, past every vacuum.
 test('once its upkeep is served an erasure by her account leaves no dead row version, no index entry, no bound of an index and no statistic of what it took', WAITS, async (t) => {
     const { w, hers, held } = await written();
     const digest = (of: string) => `pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to('TEST ${w.projectId} ${of} ' || g, 'UTF8')), 'hex')`;

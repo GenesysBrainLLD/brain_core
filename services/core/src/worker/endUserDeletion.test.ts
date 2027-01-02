@@ -22,7 +22,7 @@ import { createScratchDatabase, maintenanceUrl, type ScratchDatabase } from '../
 import {
     AT, laterDoubles, laterPorts, receive, stageKey, stageWorld, threadOf, throughStages, upkeepServed, type Received, type StageKey, type StageWorld, type StageWrite,
 } from '../repositories/testing/stageWorld.ts';
-import { WRITER_TAKEN } from '../repositories/upkeep.ts';
+import { nextRound } from '../repositories/writerIndexes.ts';
 import { UNTOLD } from '../masker/testing/untold.ts';
 import { WRITER_KINDS } from '../schema/columns.ts';
 import { columnsHolding } from '../schema/declared.ts';
@@ -121,8 +121,8 @@ async function deleted(w: StageWorld, key: StageKey, id: string, asked = AT.getT
 const DERIVED = new Set(['vocabulary_counts', 'vocabulary_parts', 'identity_steps', 'upkeep_asks', 'deletion_counters']);
 
 // @lesson -- red with her rows found by her app's id alone, or her own (deletions.ts, purgeEndUserStep, writer): another end user's went, or none of hers did; red with
-// her row deleted before what she wrote: the rest left with no row that names her. Red with her deletion asking no index that keeps her (deletions.ts, purgeEndUserStep,
-// WRITER_TAKEN): the bounds of the pages that parted at her rows kept her id, past every vacuum; and red with a column that holds her id declared of another kind
+// her row deleted before what she wrote: the rest left with no row that names her. Red with her deletion beginning no round of the indexes that keep her (repositories/writerIndexes.ts,
+// WRITERS): the bounds of the pages that parted at her rows kept her id, past every vacuum; and red with a column that holds her id declared of another kind
 // (schema/columns.ts, WRITER_KINDS): no index of it would be asked.
 test('an end user deleted: after the life of any request begun before, the worker takes all she wrote and then her row, with no trace of her in a row, an index or a statistic; another end user\'s, the app\'s and a member\'s rows as they were', WAITS, async (t) => {
     const { w, key, her, other } = await appWorld();
@@ -180,8 +180,8 @@ test('an end user deleted: after the life of any request begun before, the worke
     assert.deepEqual({ ...diaryType }, { description: REDACTED, fields: [{ name: 'place', type: 'string', description: REDACTED, required: false }], created_by: null }, 'the type the other\'s record names, with none of the text her diary gave it');
     const requests = await s.sql`SELECT request_id, state, owner_kind, owner_id FROM core.person_requests WHERE project_id = ${w.projectId} ORDER BY request_id`;
     assert.deepEqual(requests.map((r) => [r.request_id.slice(4, 5), r.state, r.owner_kind, r.owner_id]), [['1', 'open', 'app_end_user', null], ['2', 'open', 'app_end_user', other.as.owner.id]], 'her request stays, who asked gone');
-    assert.equal((await s.sql`SELECT 1 FROM core.upkeep_asks WHERE kind = 'root' AND target = ${WRITER_TAKEN.endUser} AND asked > served`).length, 1, 'the indexes that may keep her asked');
     assert.ok(await upkeepServed(t, s) > 0, 'the upkeep served');
+    assert.equal(await nextRound(s.db), null, 'the round of the indexes that may keep her begun, and over');
     await s.sql.unsafe('ANALYZE');
     assert.deepEqual(await statisticsHolding(s, [her.id, HER_WORD, diary.memoryId]), []);
     const tables = (await s.sql<Array<{ relname: string }>>`SELECT relname FROM pg_catalog.pg_class WHERE relnamespace = 'core'::pg_catalog.regnamespace
