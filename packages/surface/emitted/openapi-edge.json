@@ -2778,7 +2778,7 @@
       "type": "integer"
      },
      "recordsDropped": {
-      "description": "A version's third stage: the records its model answered that it did not write, each dropped by a rule of a record's -- one that cites no words of the part of the text it was asked for, of a type not given, with no statement, past an answer's bound or the document's, or refused at a bound or for a value of another write --, counted beside the records written.",
+      "description": "A version's third stage: the records its model answered that it did not write, each dropped by a rule of a record's -- one that cites no passage of its section, of a type not given, with no statement, past the bound of a section, or refused at a bound or for a value of another write --, counted beside the records written.",
       "minimum": 1,
       "type": "integer"
      },

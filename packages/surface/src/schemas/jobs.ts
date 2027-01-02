@@ -39,8 +39,8 @@ export const SucceededOutcome = component('SucceededOutcome', annotate(z.strictO
     redactedLarge: annotate(count(1), { description: 'The values past 1,024 bytes the masker redacted, never truncated and never left in clear.' }).optional(),
     recordsDropped: annotate(count(1), {
         description: "A version's third stage: the records its model answered that it did not write, each dropped by a rule of a record's -- "
-            + "one that cites no words of the part of the text it was asked for, of a type not given, with no statement, past an answer's bound or the "
-            + "document's, or refused at a bound or for a value of another write --, counted beside the records written.",
+            + 'one that cites no passage of its section, of a type not given, with no statement, past the bound of a section, or refused at a '
+            + 'bound or for a value of another write --, counted beside the records written.',
     }).optional(),
     pagesRefused: annotate(count(1), {
         description: "A version's first stage: the pages it read and ended refused -- masked before an erasure, refused by their contract, or by "
