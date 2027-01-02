@@ -71,10 +71,9 @@ export const INGEST_JOB_DEFERRAL_LEAST_MS = 1_000;
 
 /**
  * The deferrals, a busy masker's aside, within which a later stage waits uncounted for a provider that took no call of it where its own text may be why: a 500,
- * which does not say whether the provider is failing or this request fails it, a connection made and dropped, or a rate that this request passes alone, larger
- * than all that the account grants in a minute. Past them such a failure counts its attempt, so that a text that always meets one ends, failed, at its
- * 39th try. At the pauses between them (awayPauseMs) the 36 last from twelve and a half hours, so that a provider's night of 500s is waited for, to twenty-five.
- * Provisional.
+ * which does not say whether the provider is failing or this request fails it, or a connection made and dropped. Past them such a failure counts its attempt, so
+ * that a text that always meets one ends, failed, at its 39th try. At the pauses between them (awayPauseMs) the 36 last from twelve and a half hours, so that a
+ * provider's night of 500s is waited for, to twenty-five. Provisional.
  */
 export const INGEST_JOB_DOUBTFUL_DEFERRALS = 36;
 

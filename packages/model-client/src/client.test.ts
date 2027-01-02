@@ -479,35 +479,21 @@ test('@lesson a failure says whether its provider took the call, answered or cut
     }
 });
 
-// A request larger than all that its account grants in a minute, as the account refuses it; and each thing that makes a wait of such a refusal, which a job must be left to wait for.
-// @lesson -- red with a minute that is whole taken for it alone (outcomes.ts, largerThanItsMinute, failureOfAnswer): a job that waits for the end of a day's limit, for its turn in a
-// project with a limit of its own or for its requests, or as long as the answer says, is ended within a day; red with a minute said whole by half of its headers, or by one that is no count.
-test('@lesson a rate is passed by a request alone, and its provider not away, only where the answer says that the whole of a minute is left, its tokens and its project\'s and some requests, and the request is larger than it by its own length; a rate of requests, a wait named, any other answer says to wait', async () => {
-    // A request of some 1,100 characters, 220 tokens at the fewest.
-    const long = (client: ModelClient) => client.chat({ model: 'gpt-5.6-luna', messages: [{ role: 'user', content: 'TEST '.repeat(200) }], responseFormat: JSON_OBJECT }, CALL);
-    const tokens = (limit: number, left = limit) => ({ 'x-ratelimit-limit-tokens': String(limit), 'x-ratelimit-remaining-tokens': String(left) });
-    const project = (limit: number, left = limit) => ({ 'x-ratelimit-limit-project-tokens': String(limit), 'x-ratelimit-remaining-project-tokens': String(left) });
-    const whole = tokens(150);
-    const rated = (headers: Record<string, string>, error = openaiError(429, 'tokens', 'rate_limit_exceeded', 'TEST')): Answer => ({ ...(error as { status: number; body?: unknown }), headers });
-    const cases: ReadonlyArray<readonly [string, Answer, object]> = [
-        ['its tokens whole', rated(whole), UNSAID], ['and its requests left', rated({ ...whole, 'x-ratelimit-remaining-requests': '499', 'x-ratelimit-remaining-project-requests': '9' }), UNSAID],
-        ['and its project\'s whole', rated({ ...whole, ...project(90) }), UNSAID], ['its project\'s minute alone smaller than it', rated({ ...tokens(30_000), ...project(150) }), UNSAID],
-        ['more left than the limit', rated(tokens(150, 151)), UNSAID],
-        ['a minute that holds it, whole', rated(tokens(400)), AWAY], ['both of them', rated({ ...tokens(30_000), ...project(400) }), AWAY],
-        ['a rate of requests', rated(whole, openaiError(429, 'requests', 'rate_limit_exceeded', 'TEST')), AWAY], ['a wait named', rated({ ...whole, 'retry-after': '642' }), AWAY],
-        ['no header', rated({}), AWAY], ['a token spent', rated(tokens(150, 149)), AWAY], ['none left', rated(tokens(150, 0)), AWAY],
-        ['its requests spent', rated({ ...whole, 'x-ratelimit-remaining-requests': '0' }), AWAY], ['its project\'s requests spent', rated({ ...whole, 'x-ratelimit-remaining-project-requests': '0' }), AWAY],
-        ['its project\'s tokens spent', rated({ ...whole, ...project(90, 12) }), AWAY],
-        ['its project\'s half said', rated({ ...whole, 'x-ratelimit-limit-project-tokens': '90' }), AWAY], ['the limit alone', rated({ 'x-ratelimit-limit-tokens': '150' }), AWAY], ['what is left alone', rated({ 'x-ratelimit-remaining-tokens': '150' }), AWAY],
-        ['no limit at all', rated(tokens(0)), AWAY], ['no count', rated({ 'x-ratelimit-limit-tokens': '90k', 'x-ratelimit-remaining-tokens': '90k' }), AWAY],
-        ['requests that are no count', rated({ ...whole, 'x-ratelimit-remaining-requests': '-1' }), AWAY],
-        ['a start too fast', rated(whole, openaiError(429, 'rate_limit_error', 'slow_down', 'TEST')), AWAY], ['a 429 of a front\'s own', rated(whole, { status: 429, body: 'TEST' } as never), AWAY], ['a 503', rated(whole, openaiError(503, 'server_error', null, 'TEST')), AWAY],
-    ];
-    for (const at of DOUBLES) {
-        for (const [what, answer, says] of cases) {
-            const { error } = await outcomeOf(at.make, () => answer, long, (double) => clientOf(double, { [MODEL_SETTINGS.attempts]: '1' }));
-            assert.ok(exactly(error, ModelCallRetryable), `${at.name}, ${what}: ${String(error)}`);
-            assert.deepEqual(saysOf(error), says, `${at.name}, ${what}`);
+// A form drawn with lines has some eight characters to a token: a brief of this one asks for fewer than 4,000 tokens, and by five characters a token, which is more than prose has in any
+// language, for more than the 5,500 that its account grants in a minute. And the limit of a day, once spent, leaves the minute whole.
+// @lesson -- red with a request taken for larger than its account's minute by its length, or by a minute that the answer says is whole (outcomes.ts, failureOfAnswer): a document that waits
+// for the end of the day's limit is given up before it, where nothing that an answer holds says that its request would never be taken.
+test('@lesson a request refused for a rate met a provider that takes none, whatever its length and whatever the answer says is left of the minute: a form drawn with lines, on an account whose day is spent and whose minute is whole', async () => {
+    const form = Array.from({ length: 300 }, (_, i) => `Bin ${i} ${'-'.repeat(84)} | ${i + 5}`).join('\n');
+    const asked = (client: ModelClient) => client.chat({ model: 'gpt-5.6-luna', messages: [{ role: 'user', content: form }], responseFormat: JSON_OBJECT }, CALL);
+    assert.ok(form.length / 5 > 5_500, `${form.length} characters`);
+    for (const limits of [[''], ['', 'project-']]) {
+        const whole = Object.fromEntries(limits.flatMap((whose) => [[`x-ratelimit-limit-${whose}tokens`, '5500'], [`x-ratelimit-remaining-${whose}tokens`, '5500'], [`x-ratelimit-remaining-${whose}requests`, '499']]));
+        const spent: Answer = { ...(openaiError(429, 'tokens', 'rate_limit_exceeded', 'TEST') as { status: number; body?: unknown }), headers: whole };
+        for (const at of DOUBLES) {
+            const { error } = await outcomeOf(at.make, () => spent, asked, (double) => clientOf(double, { [MODEL_SETTINGS.attempts]: '1' }));
+            assert.ok(exactly(error, ModelCallRetryable), `${at.name}: ${String(error)}`);
+            assert.deepEqual(saysOf(error), AWAY, at.name);
         }
     }
 });
