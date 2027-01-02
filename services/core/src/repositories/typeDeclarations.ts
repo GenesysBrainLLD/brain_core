@@ -109,13 +109,15 @@ const textsAct = (closed: SQL): SQL => {
  * Writes the version `version` declares, for the administrator the session `proof` names, in one statement: the row, its audit line and its
  * texts' vocabulary from the administrator read again, open, of origin 'declared'; only where the type stands as the first statement read
  * it -- a version 1 whose name no type holds, or a later one whose predecessor is the newest of its id --, else nothing. Whether typed writes
- * alone fill the type is what it gives, on every version of the type's then, or with none what the newest holds; a change has its own audit line.
+ * alone fill the type is what it gives, on every version of the type's then, each locked FOR UPDATE in their order as setTypeWriters locks them and for
+ * the same turns, or with none given what the newest holds; a change has its own audit line.
  */
 export async function declareVersion(db: Executor, proof: SessionProof, projectId: string, version: DeclaredVersion, at: number,
     vocabulary: { readonly entries: readonly string[]; readonly uncounted: readonly string[] }, typedWritesOnly?: boolean): Promise<Declaration> {
     const json = (value: unknown): SQL => sql`${JSON.stringify(value)}::pg_catalog.jsonb`;
     // The newest version's choice, its row read at its last version once the type's lock is taken: whoever changed it meanwhile has committed.
-    const held = sql`coalesce((SELECT n.typed_writes_only FROM newest n), false)`;
+    const held = sql`coalesce((SELECT b.typed_writes_only FROM before b WHERE b.version = ${version.version - 1}::pg_catalog.int4), false)`;
+    const locked = typedWritesOnly === undefined ? sql`AND t.version = ${version.version - 1}::pg_catalog.int4 FOR SHARE OF t` : sql`ORDER BY t.version FOR UPDATE OF t`;
     const [row] = await rowsOf<WriteCallerRow & { declared: StoredVersion | null }>(db, sql`WITH ${administrationCallerCte(db, proof, projectId)},
 ${callerAgain(db, proof, projectId)},
 standing AS (
@@ -125,9 +127,8 @@ standing AS (
             = ${version.version - 1}::pg_catalog.int4 END AS held
 ),
 in_turn AS MATERIALIZED (SELECT a.subject, ${typeLock(projectId, version.typeId)} AS taken FROM admin a),
-newest AS MATERIALIZED (
-    SELECT t.typed_writes_only FROM in_turn, core.record_types AS t
-    WHERE t.project_id = ${projectId} AND t.type_id = ${version.typeId} AND t.version = ${version.version - 1}::pg_catalog.int4 FOR SHARE OF t
+before AS MATERIALIZED (
+    SELECT t.version, t.typed_writes_only FROM in_turn, core.record_types AS t WHERE t.project_id = ${projectId} AND t.type_id = ${version.typeId} ${locked}
 ),
 ins AS (
     INSERT INTO core.record_types AS t (project_id, type_name, version, type_id, origin, standard, description, fields, unit_key, personal_values, period,
@@ -141,8 +142,8 @@ ins AS (
     RETURNING t.*
 ),
 alike AS (
-    UPDATE core.record_types AS t SET typed_writes_only = i.typed_writes_only FROM ins i
-    WHERE t.project_id = i.project_id AND t.type_id = i.type_id AND t.version < i.version AND i.typed_writes_only <> ${held}
+    UPDATE core.record_types AS t SET typed_writes_only = i.typed_writes_only FROM ins i, before b
+    WHERE t.project_id = i.project_id AND t.type_id = i.type_id AND t.version = b.version AND b.typed_writes_only <> i.typed_writes_only
 ),
 audit AS (
     INSERT INTO core.audit_logs (project_id, actor_kind, actor_id, action, target_collection, target_doc_path)
@@ -207,8 +208,8 @@ export async function setTypeWriters(db: Database, proof: SessionProof, projectI
     const only = sql`${typedWritesOnly}::pg_catalog.bool`;
     const asked = sql`${of?.version ?? null}::pg_catalog.int4`;
     const state = of?.state;
-    // A version's state where it is the one named and a state is given, else its own.
-    const stateOf = (row: string): SQL => (state === undefined ? sql.raw(`${row}.state`) : sql`CASE WHEN ${sql.raw(row)}.version = a.version THEN ${state} ELSE ${sql.raw(row)}.state END`);
+    // A version's state where it is the one named and a state is given, else its own, as it is once locked: another administrator's, committed meanwhile.
+    const stateSet = state === undefined ? sql`f.state` : sql`CASE WHEN f.version = a.version THEN ${state} ELSE f.state END`;
     return db.transaction(async (tx): Promise<WritersSet> => {
         const [row] = await rowsOf<WriteCallerRow>(tx, sql`WITH ${administrationCallerCte(tx, proof, projectId)},
 ${callerAgain(tx, proof, projectId)},
@@ -224,8 +225,8 @@ FROM caller`);
 newest AS (SELECT f.version, f.origin FROM found f ORDER BY f.version DESC LIMIT 1),
 asked AS (SELECT f.* FROM found f, newest n WHERE n.origin = 'declared' AND f.version = coalesce(${asked}, n.version)),
 moved AS (
-    UPDATE core.record_types AS t SET typed_writes_only = ${only}, state = ${stateOf('t')} FROM asked a
-    WHERE t.project_id = a.project_id AND t.type_id = a.type_id AND (t.typed_writes_only <> ${only} OR t.state <> ${stateOf('t')})
+    UPDATE core.record_types AS t SET typed_writes_only = ${only}, state = ${stateSet} FROM found f, asked a
+    WHERE t.project_id = f.project_id AND t.type_id = f.type_id AND t.version = f.version AND (f.typed_writes_only <> ${only} OR f.state <> ${stateSet})
     RETURNING t.*
 ),
 audit AS (

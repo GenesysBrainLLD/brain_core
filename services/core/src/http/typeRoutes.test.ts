@@ -12,7 +12,7 @@ import { NUMBER_LEAST, NUMBER_MOST, TYPE_READINGS_MOST, type TypeMaskRequest, ty
 import { TypePage, TypeVersion, wordsHeld } from '../../../../packages/surface/src/index.ts';
 import { BASE_VOCABULARY } from '../catalog/typeContract.ts';
 import { MaskerRefused } from '../masker/channel.ts';
-import { declareVersion, readDeclaration, setTypeWriters } from '../repositories/typeDeclarations.ts';
+import { declareVersion, readDeclaration, setTypeState, setTypeWriters } from '../repositories/typeDeclarations.ts';
 import { erasePerson } from '../repositories/storeErasure.ts';
 import { apiKeyWorld } from '../repositories/testing/apiKeyWorld.ts';
 import { WAITS, lockWaits, reachedBy } from '../repositories/testing/stageWorld.ts';
@@ -612,48 +612,63 @@ test('only whoever administers the project chooses who fills a type: a member 40
     assert.deepEqual(onlyOf(await setState(w.projectId, await admin(w.owner), typeId, choice)), [200, null, 1, true], 'the control: its owner');
 });
 
+/** An administrator's proof, of a session of their own: one's own lock has one's own changes wait for each other, whatever the type's does, so that two at once are two of them. */
+async function proofOf(subject: string) {
+    const { bearer, key } = await h.signIn(subject, { use: 'admin' });
+    return { tokenHash: bearerSecretHash(bearer), at: h.clock.now(), thumbprint: key.thumbprint };
+}
+/** `first` done in a transaction that stays open until `second`, asked meanwhile, waits for it: what `second` came to. */
+async function inTurn<T>(t: TestContext, what: string, first: (tx: typeof h.scratch.db) => Promise<unknown>, second: () => Promise<T>): Promise<T> {
+    let [done, commit] = [() => {}, () => {}];
+    const wrote = new Promise<void>((resolve) => { done = resolve; });
+    const held = h.scratch.db.transaction(async (tx) => {
+        await first(tx as never);
+        done();
+        await new Promise<void>((resolve) => { commit = resolve; setTimeout(resolve, 20_000).unref(); });
+    });
+    await reachedBy(wrote, held, what);
+    const waiting = second();
+    await lockWaits(t, h.scratch, 1, what, waiting);
+    commit();
+    await held;
+    return waiting;
+}
+
 // @lesson -- red with the type's lock out of either (typeDeclarations.ts, typeLock): the second reads the type as it stood before the first, and a version is left
 // with another choice than the type's, which was answered as done.
 test('@lesson a version declared while the choice is changed, and a choice changed while a version is declared, leave every version of the type with the choice that came last', WAITS, async (t) => {
     const w = await typesWorld();
-    // Two administrators: one's own lock has their own changes wait for each other, whatever the type's does.
-    const proofOf = async (subject: string) => {
-        const { bearer, key } = await h.signIn(subject, { use: 'admin' });
-        return { tokenHash: bearerSecretHash(bearer), at: h.clock.now(), thumbprint: key.thumbprint };
-    };
     const [one, other] = [await proofOf(w.admin), await proofOf(w.owner)];
     const { typeId } = TypeVersion.parse((await declare(w.projectId, await admin(w.admin), SURVEY)).body);
-    /** `first` done in a transaction that stays open until `second`, asked meanwhile, waits for it. */
-    const inTurn = async (what: string, first: (tx: typeof h.scratch.db) => Promise<unknown>, second: () => Promise<unknown>) => {
-        let [done, commit] = [() => {}, () => {}];
-        const wrote = new Promise<void>((resolve) => { done = resolve; });
-        const held = h.scratch.db.transaction(async (tx) => {
-            await first(tx as never);
-            done();
-            await new Promise<void>((resolve) => { commit = resolve; setTimeout(resolve, 20_000).unref(); });
-        });
-        await reachedBy(wrote, held, what);
-        const waiting = second();
-        await lockWaits(t, h.scratch, 1, what, waiting);
-        commit();
-        await held;
-        return waiting;
-    };
     const version = async (n: number) => {
         const { newest } = await readDeclaration(h.scratch.db, one, w.projectId, { typeId });
         return { ...newest!, version: n, fields: [...newest!.fields, { ...SURVEYOR, name: `field_${n}` }] } as Parameters<typeof declareVersion>[3];
     };
     const NONE = { entries: [], uncounted: [] };
     const second = await version(2);
-    await inTurn('a version declared while the choice is changed', (tx) => setTypeWriters(tx, one, w.projectId, typeId, true, null), () => declareVersion(h.scratch.db, other, w.projectId, second, other.at, NONE));
+    await inTurn(t, 'a version declared while the choice is changed', (tx) => setTypeWriters(tx, one, w.projectId, typeId, true, null), () => declareVersion(h.scratch.db, other, w.projectId, second, other.at, NONE));
     assert.deepEqual((await writersOf(w.projectId, 'survey_item')).only, ['1 true', '2 true'], 'the version declared takes the choice that was being written');
     const third = await version(3);
-    await inTurn('the choice changed while a version is declared', (tx) => declareVersion(tx, one, w.projectId, third, one.at, NONE), () => setTypeWriters(h.scratch.db, other, w.projectId, typeId, false, null));
+    await inTurn(t, 'the choice changed while a version is declared', (tx) => declareVersion(tx, one, w.projectId, third, one.at, NONE), () => setTypeWriters(h.scratch.db, other, w.projectId, typeId, false, null));
     assert.deepEqual((await writersOf(w.projectId, 'survey_item')).only, ['1 false', '2 false', '3 false'], 'the version that was being declared takes the choice');
     const fourth = await version(4);
-    await inTurn('a version that gives a choice declared while another is written', (tx) => setTypeWriters(tx, one, w.projectId, typeId, true, null),
+    await inTurn(t, 'a version that gives a choice declared while another is written', (tx) => setTypeWriters(tx, one, w.projectId, typeId, true, null),
         () => declareVersion(h.scratch.db, other, w.projectId, fourth, other.at, NONE, false));
     assert.deepEqual((await writersOf(w.projectId, 'survey_item')).only, ['1 false', '2 false', '3 false', '4 false'], 'the last to be written holds of them all');
+});
+
+// @lesson -- red with the state and the choice compared with the version as the statement's snapshot has it (typeDeclarations.ts, setTypeWriters, `moved`): the other administrator's is
+// what stands, this one's is answered 200, and the audit says that it was set.
+test('@lesson a version\'s state given beside the choice while another administrator sets it is what stands, and what is answered: closed or open, whether the choice changes or is the one it has', WAITS, async (t) => {
+    for (const [mine, theirs] of [['closed', 'open'], ['open', 'closed']] as const) for (const given of [true, false]) {
+        const w = await typesWorld();
+        const [one, other] = [await proofOf(w.admin), await proofOf(w.owner)];
+        const { typeId } = TypeVersion.parse((await declare(w.projectId, await admin(w.admin), { ...SURVEY, typedWritesOnly: true })).body);
+        await setTypeState(h.scratch.db, one, w.projectId, typeId, 1, mine);
+        const set = await inTurn(t, 'a state given while another is set', (tx) => setTypeState(tx, one, w.projectId, typeId, 1, theirs), () => setTypeWriters(h.scratch.db, other, w.projectId, typeId, given, { version: 1, state: mine }));
+        const [row] = (await catalog(w.projectId, 'survey_item')).versions;
+        assert.deepEqual([set.version?.state, row!.state, set.version?.typedWritesOnly, (await writersOf(w.projectId, 'survey_item')).only], [mine, mine, given, [`1 ${given}`]], `${mine} over ${theirs}, ${given}`);
+    }
 });
 
 test("the catalog's list: a member's data session and a key read it, each version with its state and its creator's class, never a subject; a stranger 403, an administrator's session 403; paged by its cursor", async () => {

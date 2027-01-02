@@ -12,7 +12,7 @@ import { BASE_VOCABULARY } from '../../services/core/src/catalog/typeContract.ts
 import { documentsTyped, eraseDocument } from '../../services/core/src/repositories/storeErasure.ts';
 import { WRITER_PARTS } from '../../services/core/src/repositories/writerRows.ts';
 import { RETIRED_NOTES } from '../../services/core/src/repositories/derivedAnswers.ts';
-import { setTypeState, setTypeWriters } from '../../services/core/src/repositories/typeDeclarations.ts';
+import { declareVersion, readDeclaration, setTypeState, setTypeWriters } from '../../services/core/src/repositories/typeDeclarations.ts';
 import { sessionProof } from '../../services/core/src/repositories/testing/classesWorld.ts';
 import { reachedBy } from '../../services/core/src/repositories/testing/stageWorld.ts';
 import { heldWaiters, heldWaitsReach } from '../../services/core/src/repositories/testing/waits.ts';
@@ -456,7 +456,8 @@ async function waitedOn(sql: Awaited<ReturnType<typeof sealedWorld>>['h']['scrat
 }
 
 // @lesson -- red with who fills a type left out of the version's line (prompts.ts, contextText) or of its stamp (storeReads.ts, STAMPED): the agent answers that documents fill a
-// type that they do not, or an answer is written on what the catalog said before the administrator was told otherwise.
+// type that they do not, or an answer is written on what the catalog said before the administrator was told otherwise. Red too with a declaration that changes who fills the type
+// writing its earlier versions with no lock that a turn meets (typeDeclarations.ts, declareVersion, `locked`): a turn resting on one is written beside it.
 test('@lesson the agent\'s first context says of a version, and of it alone, that typed writes alone fill its type; an answer resting on one is refused where that changes while the turn is answered, done or being written, and written where it is set as it was', WAITS, async (t) => {
     const world = await sealedWorld(t, { ner: nerDouble({ names: [] }) });
     const member = await world.signIn();
@@ -492,24 +493,33 @@ test('@lesson the agent\'s first context says of a version, and of it alone, tha
     assert.deepEqual((await turnOn(() => choose(true))).answer, [503, 'unavailable'], 'left to typed writes while the turn is answered');
     assert.equal(await written(), messages, 'nothing written');
     assert.deepEqual(await turnOn(() => choose(true)), { answer: [200, null], lines: [line(survey, SURVEY.name, ONLY), line(other, 'jetty_log')] }, 'set as it was');
-    // The change being written as the turn is: refused at once.
-    let commit: () => void = () => {};
-    let setting: Promise<unknown> = Promise.resolve();
-    const kept = await written();
-    assert.deepEqual((await turnOn(async () => {
-        const by = await sessionProof(world.h.scratch, 'owner', 'admin', world.h.clock.now());
-        let done: () => void = () => {};
-        const set = new Promise<void>((resolve) => { done = resolve; });
-        setting = world.h.scratch.db.transaction(async (tx) => {
-            await setTypeWriters(tx, by, PROJECT, survey, false, null);
-            done();
-            await new Promise<void>((resolve) => { commit = resolve; setTimeout(resolve, 20_000).unref(); });
-        });
-        await reachedBy(set, setting, 'the choice written, its transaction open');
-    })).answer, [503, 'unavailable'], 'filled by texts again, its transaction open');
-    commit();
-    await setting;
-    assert.equal(await written(), kept, 'nothing written');
+    // The change being written as the turn is, by itself or by a next version's declaration: refused at once.
+    type Administrator = Awaited<ReturnType<typeof sessionProof>>;
+    type Writing = Parameters<Parameters<typeof world.h.scratch.db.transaction>[0]>[0];
+    const nextVersion = async (tx: Writing, by: Administrator) => {
+        const { newest } = await readDeclaration(tx, by, PROJECT, { typeId: survey });
+        const next = { ...newest!, version: newest!.version + 1, fields: [...newest!.fields, { name: 'tide', type: 'string', description: 'The tide.', required: false, default: 'none' }] };
+        assert.equal((await declareVersion(tx, by, PROJECT, next as Parameters<typeof declareVersion>[3], by.at, { entries: [], uncounted: [] }, true)).declared?.typedWritesOnly, true);
+    };
+    for (const [what, writes] of [['filled by texts again', (tx: Writing, by: Administrator) => setTypeWriters(tx, by, PROJECT, survey, false, null)], ['left to typed writes by its next version', nextVersion]] as const) {
+        let commit: () => void = () => {};
+        let setting: Promise<unknown> = Promise.resolve();
+        const kept = await written();
+        assert.deepEqual((await turnOn(async () => {
+            const by = await sessionProof(world.h.scratch, 'owner', 'admin', world.h.clock.now());
+            let done: () => void = () => {};
+            const set = new Promise<void>((resolve) => { done = resolve; });
+            setting = world.h.scratch.db.transaction(async (tx) => {
+                await writes(tx, by);
+                done();
+                await new Promise<void>((resolve) => { commit = resolve; setTimeout(resolve, 20_000).unref(); });
+            });
+            await reachedBy(set, setting, 'the choice written, its transaction open');
+        })).answer, [503, 'unavailable'], `${what}, its transaction open`);
+        commit();
+        await setting;
+        assert.equal(await written(), kept, `${what}: nothing written`);
+    }
 });
 
 // @lesson -- red with a version's stamp its row's rather than its own columns (storeReads.ts, versionStamp), the versions a turn's write holds FOR
