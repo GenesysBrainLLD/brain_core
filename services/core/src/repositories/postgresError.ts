@@ -1,7 +1,8 @@
 // The Postgres error under whatever wrapped it -- the driver's error, and Drizzle's around it --
-// for a repository that reduces a failure to what may be logged, and the transaction tried again where Postgres asks it.
+// for a repository that reduces a failure to what may be logged, and the transaction tried again where Postgres asks it, or where the
+// rebuild of an index refused a write of it (packages/db, conflictOfARebuild).
 
-import type { Database, Transaction } from '../../../../packages/db/src/index.ts';
+import { conflictOfARebuild, ruleNamed, type Database, type Transaction } from '../../../../packages/db/src/index.ts';
 
 type DriverError = { code?: unknown; constraint_name?: unknown; cause?: unknown };
 
@@ -19,34 +20,38 @@ export function failureCode(error: unknown): string | null {
     return null;
 }
 
-/** The SQLSTATE and, when Postgres names one, the constraint; null when the failure is not Postgres'. */
+/** The SQLSTATE and, when Postgres names one, the constraint, by the schema's own name while its index is rebuilt (ruleNamed); null when the failure is not Postgres'. */
 export function postgresError(error: unknown): { code: string; constraint: string | null } | null {
     for (const e of errorChain(error)) {
         if (typeof e.code === 'string' && /^[0-9A-Z]{5}$/.test(e.code)) {
-            return { code: e.code, constraint: typeof e.constraint_name === 'string' ? e.constraint_name : null };
+            return { code: e.code, constraint: typeof e.constraint_name === 'string' ? ruleNamed(e.constraint_name) : null };
         }
     }
     return null;
 }
 
 /** serialization_failure and deadlock_detected: the failures Postgres asks a client to try a transaction again for. */
-export const TRIED_AGAIN: ReadonlySet<string> = new Set(['40001', '40P01']);
+const ASKED_AGAIN: ReadonlySet<string> = new Set(['40001', '40P01']);
+
+/** Whether a transaction `error` ended is tried again: Postgres asks it (ASKED_AGAIN), or an index being rebuilt refused a write of it that the index alone takes. */
+export function triedAgain(error: unknown): boolean {
+    return ASKED_AGAIN.has(failureCode(error) ?? '') || conflictOfARebuild(error);
+}
 
 /**
- * A transaction's attempts where Postgres ends it for one of TRIED_AGAIN: each next one reads a snapshot of its own after the deadlock's
+ * A transaction's attempts where it is tried again (triedAgain): each next one reads a snapshot of its own after the deadlock's
  * break (deadlock_timeout), so that a third ended so meets a contention a fourth would meet too; past it, its caller answers a failure
  * a later try may clear -- a request's 503, a worker's step put off for its pause --, rather than hold its connection.
  */
 export const ATTEMPTS = 3;
 
-/** `work` in a transaction of its own, tried again where Postgres broke a deadlock or refused a serialization (TRIED_AGAIN), up to ATTEMPTS. */
+/** `work` in a transaction of its own, tried again where Postgres broke a deadlock, refused a serialization or rebuilt an index of it (triedAgain), up to ATTEMPTS. */
 export async function inTransaction<T>(db: Database, work: (tx: Transaction) => Promise<T>): Promise<T> {
     for (let attempt = 1; ; attempt += 1) {
         try {
             return await db.transaction(work);
         } catch (error) {
-            const code = failureCode(error);
-            if (attempt >= ATTEMPTS || code === null || !TRIED_AGAIN.has(code)) throw error;
+            if (attempt >= ATTEMPTS || !triedAgain(error)) throw error;
         }
     }
 }

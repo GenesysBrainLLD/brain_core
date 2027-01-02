@@ -17,12 +17,16 @@ import { askUnderKey } from '../repositories/personRequests.ts';
 import { apiKeyWorld } from '../repositories/testing/apiKeyWorld.ts';
 import { everyRow, standingIn } from '../repositories/testing/columnScan.ts';
 import { wakes } from '../repositories/testing/held.ts';
-import { deadLeft, itemsHolding, statisticsHolding } from '../repositories/testing/residue.ts';
+import { deadLeft, itemsHolding, moreLike, statisticsHolding } from '../repositories/testing/residue.ts';
 import { createScratchDatabase, maintenanceUrl, type ScratchDatabase } from '../repositories/testing/scratchDatabase.ts';
 import {
     AT, laterDoubles, laterPorts, receive, stageKey, stageWorld, threadOf, throughStages, upkeepServed, type Received, type StageKey, type StageWorld, type StageWrite,
 } from '../repositories/testing/stageWorld.ts';
+import { NO_END_USER_TAKEN } from '../repositories/upkeep.ts';
+import { nextRound } from '../repositories/writerIndexes.ts';
 import { UNTOLD } from '../masker/testing/untold.ts';
+import { WRITER_KINDS } from '../schema/columns.ts';
+import { columnsHolding } from '../schema/declared.ts';
 import { statementLog } from '../repositories/testing/statementLog.ts';
 import { createDeletionRunner, END_USER_KEPT_MS, TOLD_AGAIN_MS } from './deletionRunner.ts';
 import { INGEST_JOB_LEASE_MARGIN_MS, INGEST_QUEUE_BATCH } from './ingestWorker.ts';
@@ -118,7 +122,9 @@ async function deleted(w: StageWorld, key: StageKey, id: string, asked = AT.getT
 const DERIVED = new Set(['vocabulary_counts', 'vocabulary_parts', 'identity_steps', 'upkeep_asks', 'deletion_counters']);
 
 // @lesson -- red with her rows found by her app's id alone, or her own (deletions.ts, purgeEndUserStep, writer): another end user's went, or none of hers did; red with
-// her row deleted before what she wrote: the rest left with no row that names her.
+// her row deleted before what she wrote: the rest left with no row that names her. Red with her deletion beginning no round of the indexes that keep her (repositories/writerIndexes.ts,
+// WRITERS): the bounds of the pages that parted at her rows kept her id, past every vacuum; and red with a column that holds her id declared of another kind
+// (schema/columns.ts, WRITER_KINDS): no index of it would be asked.
 test('an end user deleted: after the life of any request begun before, the worker takes all she wrote and then her row, with no trace of her in a row, an index or a statistic; another end user\'s, the app\'s and a member\'s rows as they were', WAITS, async (t) => {
     const { w, key, her, other } = await appWorld();
     await remembered(w, { content: `TEST The member's ${THEIR_WORD} ledger.` });
@@ -146,6 +152,13 @@ test('an end user deleted: after the life of any request begun before, the worke
         UNION ALL SELECT m.tier3_ns FROM core.memories m WHERE m.owner_id = ${her.as.owner.id}
         UNION ALL SELECT document_id FROM core.documents WHERE owner_id = ${her.as.owner.id}`).map((row) => row.id)];
     assert.ok(hers.length >= 9, 'the control: her conversation and its turns\' writes, her records, her writes\' namespaces and her documents');
+    const digest = (of: string) => `pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to('TEST ${w.projectId} ${of} ' || g, 'UTF8')), 'hex')`;
+    await moreLike(s, 'ingest_jobs', `job_id = '${diary.jobId}'`, { job_id: `'job_' || pg_catalog.left(${digest('job')}, 32)`, idempotency_key_digest: digest('key') }, 400);
+    await moreLike(s, 'memory_ids', `memory_id = '${diary.memoryId}'`, { memory_id: `pg_catalog.left(${digest('memory')}, 32)` }, 400);
+    const declared = new Set(columnsHolding(WRITER_KINDS.endUser).map(({ table, column }) => `${table}.${column}`));
+    const stands = await standingIn(s, [her.id], w.projectId);
+    assert.ok(['end_users.end_user_id', 'ingest_jobs.owner_id', 'memories.owner_id'].every((column) => stands.includes(column)), `the control: her id stands in ${stands.join(', ')}`);
+    assert.deepEqual(stands.filter((column) => !declared.has(column)), [], 'every column her id stands in is declared to hold a writer');
     const before = await everyRow(s, w.projectId);
     const at = await deleted(w, key, her.id);
     const clock = { at: at + END_USER_KEPT_MS - 1 };
@@ -169,13 +182,15 @@ test('an end user deleted: after the life of any request begun before, the worke
     const requests = await s.sql`SELECT request_id, state, owner_kind, owner_id FROM core.person_requests WHERE project_id = ${w.projectId} ORDER BY request_id`;
     assert.deepEqual(requests.map((r) => [r.request_id.slice(4, 5), r.state, r.owner_kind, r.owner_id]), [['1', 'open', 'app_end_user', null], ['2', 'open', 'app_end_user', other.as.owner.id]], 'her request stays, who asked gone');
     assert.ok(await upkeepServed(t, s) > 0, 'the upkeep served');
+    assert.equal(await nextRound(s.db, Date.now()), null, 'the round of the indexes that may keep her begun, and over');
     await s.sql.unsafe('ANALYZE');
     assert.deepEqual(await statisticsHolding(s, [her.id, HER_WORD, diary.memoryId]), []);
     const tables = (await s.sql<Array<{ relname: string }>>`SELECT relname FROM pg_catalog.pg_class WHERE relnamespace = 'core'::pg_catalog.regnamespace
         AND relkind = 'r' AND NOT relispartition AND relname <> 'upkeep_asks' ORDER BY relname`).map((r) => r.relname);
     // The Spaces' counters, which her parts moved, hold a count alone: no table of what she wrote.
     assert.deepEqual(await deadLeft(s, tables.filter((table) => table !== 'deletion_counters')), {}, 'no dead row version and no dead item identifier');
-    assert.deepEqual(await itemsHolding(s, tables, [her.id, HER_WORD, diary.memoryId]), [], 'no row version and no index entry holds her');
+    assert.deepEqual(await itemsHolding(s, tables, [her.id, HER_WORD]), [], 'no row version, no index entry and no bound of an index holds her');
+    assert.deepEqual(await itemsHolding(s, tables, [diary.memoryId], { bounds: false }), [], 'no row version and no index entry holds her write\'s id');
 });
 
 // @lesson -- red with her rows purged at her mark, or after the two minutes a Space keeps its own (deletionRunner.ts, END_USER_KEPT_MS): the page a request begun before
@@ -287,9 +302,13 @@ test('a runner closed while the masker does not answer its tell ends at once', W
 
 // @lesson -- red with the step's failure left on the runner (deletions.ts, putOffPurge, end_user): her row said nothing, and every runner's pass took her again at once; red
 // with the put-off kept once a step commits (purgeEndUserStep, again); red with the upkeep asked at every put-off (purgeEndUserStep, owed): nine tables vacuumed at each
-// try of a purge that deletes nothing more.
+// try of a purge that deletes nothing more; and red with one put off counted as an end user taken (putOffPurge, NO_END_USER_TAKEN): a round of the indexes while her row names her.
 test('a step of her purge that fails is put off on her row, its pause doubling, and holds up no other, the upkeep of what went before it asked once; the next that commits clears it', WAITS, async (t) => {
     const { w, key, her, other } = await appWorld();
+    const asks = async () => (await s.sql<Array<{ target: string; asked: number }>>`SELECT target, asked::int FROM core.upkeep_asks ORDER BY kind, target`).map((r) => [r.target, r.asked] as const);
+    const countOf = (rows: Awaited<ReturnType<typeof asks>>, of: string) => rows.find(([target]) => target === of)?.[1] ?? 0;
+    const takenOf = (rows: Awaited<ReturnType<typeof asks>>) => countOf(rows, 'end_users') - countOf(rows, NO_END_USER_TAKEN);
+    const before = takenOf(await asks());
     await receive(s, w, { content: `TEST My ${HER_WORD} note.`, ...her.as });
     await receive(s, w, { content: `TEST Another's ${THEIR_WORD} note.`, ...other.as });
     const at = await deleted(w, key, her.id);
@@ -307,9 +326,9 @@ test('a step of her purge that fails is put off on her row, its pause doubling, 
     assert.deepEqual([row?.attempts, row?.failure, row?.until?.getTime(), await rowOf(other.id)], [1, 'lock_held', clock.at + 5_000, undefined]);
     assert.deepEqual(off, [{ work: 'end_user_deletion', reason: 'lock_held', attempts: 1, pauseMs: 5_000 }], 'its line');
     assert.equal(await purgeEndUserStep(s.db, clock.at, INGEST_QUEUE_BATCH, END_USER_KEPT_MS), null, 'not taken before its pause');
-    const asks = async () => (await s.sql<Array<{ target: string; asked: number }>>`SELECT target, asked::int FROM core.upkeep_asks ORDER BY kind, target`).map((r) => [r.target, r.asked]);
     const asked = await asks();
     assert.ok(asked.some(([target]) => target === 'memory_ids'), 'the control: the upkeep of what her purge took before it was put off');
+    assert.equal(takenOf(asked) - before, 1, 'one end user taken, the other: she is there still, and the indexes that keep her wait for her row\'s step');
     clock.at += 5_000;
     await made.pass();
     assert.deepEqual(await asks(), asked, 'nothing deleted since: nothing asked again');

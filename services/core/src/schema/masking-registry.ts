@@ -166,7 +166,7 @@ export const identityVetoes = core.table("identity_vetoes", {
     projectId: holds('id', text("project_id")).notNull(), // Part of the key; with each id a key to entity_identity ON DELETE CASCADE.
     entityId: holds('person', text("entity_id")).notNull(), // The pair's smaller id.
     otherId: holds('person', text("other_id")).notNull(), // Its other.
-    vetoedBy: holds('person', text("vetoed_by")).notNull(), // The administrator who said it, a subject: no FK, so that what they said outlives them.
+    vetoedBy: holds('account', text("vetoed_by")).notNull(), // The administrator who said it, a subject: no FK, so that what they said outlives them.
     vetoedAt: timestamp("vetoed_at", { withTimezone: true, mode: 'date' }).notNull(), // When, the operation's instant.
     inputVersion: bigint("input_version", { mode: 'number' }).notNull(), // The version of the project's inputs it was written at: the generation its operation published.
     unmerge: boolean("unmerge").notNull().default(false), // Whether an unmerge wrote it, at that version, which its removal deletes; a veto said of the pair since clears it.
@@ -197,7 +197,7 @@ export const identityLinks = core.table("identity_links", {
     entityId: holds('person', text("entity_id")).notNull(), // The pair's smaller id.
     otherId: holds('person', text("other_id")).notNull(), // Its other.
     classType: holds('closed', text("class_type")), // The type the link named: across two types the class's, one of the two; within one, none or theirs.
-    linkedBy: holds('person', text("linked_by")).notNull(), // The administrator who said it, a subject: no FK, so that what they said outlives them.
+    linkedBy: holds('account', text("linked_by")).notNull(), // The administrator who said it, a subject: no FK, so that what they said outlives them.
     linkedAt: timestamp("linked_at", { withTimezone: true, mode: 'date' }).notNull(), // When, the operation's instant.
     inputVersion: bigint("input_version", { mode: 'number' }).notNull(), // The version of the project's inputs it was written at: the generation its operation published.
 }, (t) => [

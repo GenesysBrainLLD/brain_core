@@ -16,6 +16,7 @@ import { runStageThree } from '../ingest/document/stageThree.ts';
 import { MaskerRefused, MaskerUnavailable } from '../masker/channel.ts';
 import { readingBook } from '../masker/testing/readingBook.ts';
 import { keptRow } from '../masker/testing/untold.ts';
+import { ACCOUNT_ROOTS } from '../repositories/accountErasure.ts';
 import { ERASURE_STEPS, stepsBefore, type ErasureStep } from '../repositories/erasureInventory.ts';
 import { writeClasses, type ClassesOperation } from '../repositories/identityClasses.ts';
 import { ErasureLeaseLost, claimPersonErasure, recordErasureStep, recordSpacesUpkept, releasePersonErasure, type ClaimedErasure } from '../repositories/personErasureRecord.ts';
@@ -28,7 +29,7 @@ import { blobUnder, commitmentOf } from '../repositories/testing/maskedJob.ts';
 import { createScratchDatabase, maintenanceUrl, type ScratchDatabase } from '../repositories/testing/scratchDatabase.ts';
 import { lexicalText, recordVectorsOfSpace, spaceKeyOf } from '../search/lexical.ts';
 import {
-    AT, claimed, clusterPast, embedder, firstPorts, laterDoubles, laterPorts, lockWaits, markOf, markTaken, passedUntil, pauseOf, receive, snapshotsGone, stageJob, stageWorld,
+    AT, CLUSTER_WAITS, claimed, clusterPast, embedder, firstPorts, laterDoubles, laterPorts, lockWaits, markOf, markTaken, passedUntil, pauseOf, receive, snapshotsGone, stageJob, stageWorld,
     threadOf, throughStages, upkeepServed, watched, type LaterDoubles, type StageWorld, type StageWrite,
 } from '../repositories/testing/stageWorld.ts';
 import { bounded, createErasureRunner, type ErasureRunner, type ErasureRunnerOptions } from './erasureRunner.ts';
@@ -154,8 +155,8 @@ async function confirmed(w: StageWorld, admin: string, of: string, erasureId: st
 }
 
 /** A runner on the suite's client, closed at the end of its lesson: its timer and its pass ended. */
-const runner = (t: TestContext, masker: ErasureRunnerOptions['masker'], now = () => AT.getTime() + 10_000) => {
-    const made = createErasureRunner({ changeOwners: TEST_CHANGE_OWNERS, database: { db: s.db } as DatabaseHandle, masker, now });
+const runner = (t: TestContext, masker: ErasureRunnerOptions['masker'], now = () => AT.getTime() + 10_000, db = s.db) => {
+    const made = createErasureRunner({ changeOwners: TEST_CHANGE_OWNERS, database: { db } as DatabaseHandle, masker, now });
     t.after(() => made.close());
     return made;
 };
@@ -217,8 +218,9 @@ test('a confirmed erasure runs to its end: no column holds a handle of hers, eve
 
 // @lesson -- red with the erasure's end asking no upkeep (erasureRunner.ts, run): the old row versions of the tables that held her kept her
 // rows, until an autovacuum a large table may never see; red with a column of hers sampled (schema/columns.ts, sampledColumn): an
-// operator's ANALYZE kept her tags and her name's key, on a Space's partition and on its parent, past her erasure; and red with her Space's
-// row gone asking no upkeep of the asks' own table (upkeep.ts, endUpkeep, asks_upkept): its dead versions and index entries kept the key.
+// operator's ANALYZE kept her tags and her name's key, on a Space's partition and on its parent, past her erasure; red with her Space's row
+// gone asking no upkeep of the asks' own table (upkeep.ts, endUpkeep, asks_upkept): its dead versions and index entries kept the key; and red
+// with an account's tables asked where no account goes with her (ACCOUNT_ERASURE_ROOTS): every index of who wrote rebuilt for nobody.
 test('a person\'s erasure ends asking the upkeep of every table that held her, which leaves no dead row version; no statistic ever holds a handle of hers', async (t) => {
     const { w, admin } = await planted();
     const erasureId = `era_${'9'.repeat(32)}`;
@@ -228,9 +230,12 @@ test('a person\'s erasure ends asking the upkeep of every table that held her, w
     const handles = [...tags, ...tags.map((one) => lexicalText(one).trim()), HER_KEY, HER_PIECE];
     assert.deepEqual(await statisticsHolding(s, handles), [], 'no statistic of core holds a handle of hers, the operator\'s ANALYZE of every table and parent made');
     assert.ok((await heldWereItSampled(s, 'passage_lexicon', 'lexicon', handles)).length > 0, 'the reading\'s control: the parent\'s words sampled would hold her');
+    const ofAccounts = async () => [...await s.sql`SELECT target, asked FROM core.upkeep_asks WHERE kind = 'root' AND target = ANY (${[...ACCOUNT_ROOTS]}::text[]) ORDER BY target`];
+    const before = await ofAccounts();
     const { masker } = maskerDouble();
     const clock = { at: AT.getTime() + 10_000 };
     await untilEnded(t, w, erasureId, runner(t, masker, () => clock.at), clock);
+    assert.deepEqual(await ofAccounts(), before, 'no table of an account\'s asked, and so no round of the indexes that keep who wrote: none went with her');
     const asked = (await s.sql<Array<{ target: string }>>`SELECT target FROM core.upkeep_asks WHERE kind = 'root' AND asked > served ORDER BY target`).map((r) => r.target);
     for (const table of ['passages', 'memories', 'documents', 'entity_identity', 'identity_roots', 'audit_logs', 'person_erasures']) {
         assert.ok(asked.includes(table), `the upkeep of ${table} asked at the erasure's end: ${asked.join(', ')}`);
@@ -268,23 +273,23 @@ test('a page masked before her erasure and received once it ended keeps nothing 
     assert.deepEqual(await standingIn(s, HERS_CONFIRMED, w.projectId), [], 'nor after its first stage');
 });
 
-// A version sent whole after her erasure ended, its second page masked before the erasure moved the mark, its third written twice: its
-// first stage takes each page's newest write held -- the first page's, the third's second write --, carries the second as the version a
+// Pages each sent alone after her erasure ended, the second masked before the erasure moved the mark, the third written twice: the last
+// one's first stage takes each page's newest write held -- the first page's, the third's second write --, carries the second as the version a
 // reader sees has it, none, and supersedes the third's first write. @lesson -- the stage's choice of a page's write, whatever the receipt
 // keeps of the page masked before the erasure: red with the receipt refusing a page masked under the mark, or the stage taking the late one.
-test('a version sent whole across her erasure, a page of it masked before the erasure: its first stage takes each other page\'s newest write and carries that one', async (t) => {
+test('pages sent alone across her erasure, one of them masked before the erasure: the last one\'s first stage takes each other page\'s newest write and carries that one', async (t) => {
     const { w, admin } = await planted();
     const before = await markOf(s, w);
     await confirmed(w, admin, HER, `era_${'c'.repeat(32)}`, [HER, HER2]);
     const clock = { at: AT.getTime() + 10_000 };
     await untilEnded(t, w, `era_${'c'.repeat(32)}`, runner(t, maskerDouble().masker, () => clock.at), clock);
     const sourceDoc = `pdf_${'d'.repeat(16)}`;
-    const page = (number: number) => ({ sourceDoc, number, version: '5e'.repeat(16), pages: '1-3' });
+    const page = (number: number) => ({ sourceDoc, number });
     const first = await receive(s, w, { content: 'TEST The ledger, page one.', page: page(1) });
     const late = await receive(s, w, { content: `TEST The ledger, page two, about ${tag('PERSON', HER)}.`, page: page(2), mark: before });
     const draft = await receive(s, w, { content: 'TEST The ledger, page three, a draft.', page: page(3) });
     const third = await receive(s, w, { content: 'TEST The ledger, page three.', page: page(3) });
-    const [one] = await claimed(s, [stageJob(third, 1)]);
+    const [one] = await claimed(s, [stageJob(third, 1), stageJob(first, 1), stageJob(late, 1), stageJob(draft, 1)]);
     const done = await runStageOne(firstPorts(w, s.db, embedder()), one!);
     assert.deepEqual([done.kind, done.kind === 'committed' ? done.written : null], ['committed', 2]);
     const passages = await s.sql<{ page: number; text: string }[]>`SELECT page, text FROM core.passages WHERE project_id = ${w.projectId}
@@ -1147,7 +1152,7 @@ test('the step of the Spaces under a lease another runner took writes nothing: t
 
 // @lesson -- red with the stores' step's ask telling the upkeep nothing (personErasureRecord.ts, recordErasureStep, told): the upkeep's
 // runner, listening, never serves her Space, which waits for another ask's commit, and her erasure is put off at every try.
-test('the stores\' step tells the upkeep\'s runner at its commit: listening, it serves her Space, woken by nothing else, and her erasure ends with no put-off', async (t) => {
+test('the stores\' step tells the upkeep\'s runner at its commit: listening, it serves her Space, woken by nothing else, and her erasure ends with no put-off', CLUSTER_WAITS, async (t) => {
     const { w, admin } = await planted();
     const erasureId = `era_${'e6'.repeat(16)}`;
     await confirmed(w, admin, HER, erasureId);
@@ -1160,13 +1165,17 @@ test('the stores\' step tells the upkeep\'s runner at its commit: listening, it 
     await upkeep.start();
     await upkeep.pass();
     const { masker } = maskerDouble();
-    // Served while her erasure is held before its first call after that commit: no other writer tells the upkeep's runner anything.
-    const resealing = { ...masker, async erasureReseal(request: Parameters<typeof masker.erasureReseal>[0], signal: AbortSignal) {
-        for (const until = Date.now() + 10_000; await spaceAsk(w) !== null && Date.now() < until;) await new Promise((resolve) => setTimeout(resolve, 20));
+    // Served while her erasure is held before its first transaction after that commit: no other writer tells the upkeep's runner anything, and no snapshot of hers is open
+    // meanwhile. A writer begun before her ask, of any database of the cluster, puts her Space off for as long as it runs; then it is due again within as long as that.
+    async function spaceServed(): Promise<void> {
+        const asked = Date.now();
+        const [ask] = await s.sql<{ horizon: string }[]>`SELECT horizon::text AS horizon FROM core.upkeep_asks WHERE kind = 'space' AND target = ${spaceKeyOf(w.projectId, w.clusterId)}`;
+        if (ask === undefined) return;
+        await clusterPast(s, ask.horizon);
+        for (const until = Date.now() + (Date.now() - asked) + 10_000; await spaceAsk(w) !== null && Date.now() < until;) await new Promise((resolve) => setTimeout(resolve, 20));
         assert.equal(await spaceAsk(w), null, 'her Space served by the listening runner, its row gone');
-        return masker.erasureReseal(request, signal);
-    } };
-    assert.equal(await runner(t, resealing).pass(), 1);
+    }
+    assert.equal(await runner(t, masker, undefined, watched(s.db, spaceServed).db).pass(), 1);
     assert.deepEqual([(await recordOf(w, erasureId)).last_failure, (await recordOf(w, erasureId)).finished], [null, true], 'ended at its first try, put off at no step');
 });
 

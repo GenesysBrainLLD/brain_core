@@ -153,8 +153,8 @@ gate 15 runs it again.
 
 ## The functions of the schema
 
-A CHECK holds no subquery, so a rule over a list's elements calls a function. Such a function, like a trigger's and those the ingest's
-statements call, is SQL written by hand, in a file of its own under `services/core/db/` (`type_contract_ok.sql` aside, which
+A CHECK holds no subquery, so a rule over a list's elements calls a function. Such a function, like a trigger's and those the ingest's and the
+upkeep's statements call, is SQL written by hand, in a file of its own under `services/core/db/` (`type_contract_ok.sql` aside, which
 `./tools/emit-ddl` renders). A new one is listed twice: in `FUNCTIONS` (`tools/ddl/emit.ts`), for the DDL, and in `FUNCTION_INPUTS`
 (`tools/db/oracle.ts`) with its signature, for gate 13, which compares the installed function with its file, its body and its settings
 included (`FUNCTION_TREATMENT`).
@@ -206,7 +206,8 @@ an equality for one row in two hundred, and reads the index; a `NOT` or a `<>` i
 
 | Rule | Where it is written | What holds it |
 | --- | --- | --- |
-| Every column that may hold what someone wrote -- text, JSON, bytes, a list, a range, a vector -- declares what it holds, `holds(kind, column)`. `ANALYZE` samples none of what a person, a client or a model wrote (`UNSAMPLED_KINDS`: written, person, secret, sealed, vector), and samples the product's own ids, sets, digests, keys and counts (`SAMPLED_KINDS`) | `services/core/src/schema/columns.ts` | `columnKinds.test.ts`; the DDL's `SET STATISTICS 0` |
+| Every column that may hold what someone wrote -- text, JSON, bytes, a list, a range, a vector -- declares what it holds, `holds(kind, column)`. `ANALYZE` samples none of what a person, a client or a model wrote, nor whoever wrote it (`UNSAMPLED_KINDS`: written, person, account, end_user, owner, secret, sealed, vector), and samples the product's own ids, sets, digests, keys and counts (`SAMPLED_KINDS`) | `services/core/src/schema/columns.ts` | `columnKinds.test.ts`; the DDL's `SET STATISTICS 0` |
+| A column that may hold whoever writes says which: `account`, a subject or a key's lineage; `owner`, a row's owner or what names one; `end_user`, an app's end user's id. The indexes whose key reads one are those the upkeep rebuilds once a deletion took such a writer for good ([the upkeep](#deletion-and-erasure)), so a new index is among them by its columns' declarations | `columns.ts` (`WRITER_KINDS`), `declared.ts`, `services/core/src/repositories/writerIndexes.ts` | `columnKinds.test.ts`, `writerIndexes.test.ts`, `endUserDeletion.test.ts` |
 | A `written` column is one a person's erasure takes her names out of (`ERASURE_INVENTORY`), or one declared, with what it is, as holding no person's name (`WRITTEN_OF_NO_PERSON`) | `services/core/src/repositories/erasureInventory.ts`, `columnKinds.test.ts` | `columnKinds.test.ts` |
 | An actor's kind is one of `ACTOR_KINDS` (`subject`, `api_key`, `system`). A column whose name, in snake case, ends in `_kind` or `_kinds` is an actor column, closed by a CHECK of its own that `actorKindIn` writes from the list, unless it is declared another kind with why (`OTHER_KINDS`: `owner_kind`, `audience_owner_kind`, `created_by_kind`, `replace_kind`, `slot_kind`) | `columns.ts`, `actorKinds.test.ts` | `actorKinds.test.ts`; gate 13's `tools/db/actors.sql`, which writes each table with an actor column again by hand and proves each actor column closed |
 | A column that holds a subject is named for the part the subject plays in its row, `<verb>_by` or `subject`, never for the identity provider's word | -- | `subjectColumns.test.ts` |
@@ -440,7 +441,7 @@ The modules this page's rules rest on:
 | `maskedIngest.ts`, `sealedIngestFacts.ts`, `edgeAdmission.ts`, `registryWrite.ts` | a write's admission, claim and enqueue; the receipt's ticket, the erasure mark and its line; the registry's identities |
 | `ingestJobs.ts`, `documentStages.ts`, `createdTypes.ts`, `typeDeclarations.ts` | the queue, the stages' writer, the automatic types a deletion withdraws, the types administrators declare |
 | `storeErasure.ts`, `erasureReading.ts`, `erasureMaterial.ts`, `erasureInventory.ts`, `identityClasses.ts`, `identityRetirement.ts`, `identitySteps.ts`, `stepAsks.ts` | a person's erasure, the identity step, the day's batch of identities |
-| `deletions.ts`, `writerRows.ts`, `chatDeletions.ts`, `derivedAnswers.ts`, `accountErasure.ts`, `upkeep.ts` | the deletions, the answers derived from what they take, the upkeep they ask |
+| `deletions.ts`, `writerRows.ts`, `chatDeletions.ts`, `derivedAnswers.ts`, `accountErasure.ts`, `upkeep.ts`, `writerIndexes.ts`, `indexRebuild.ts` | the deletions, the answers derived from what they take, the upkeep they ask, the indexes that keep a writer they took and how one is rebuilt |
 | `authenticationSessions.ts`, `authorizationServer.ts`, `logoutEpoch.ts`, `apiKeys.ts`, `delegation.ts`, `apps.ts`, `people.ts`, `administration.ts` | sessions, credentials, keys and the administration's writes ([the request's path](request-path.md)) |
 | `enclaveWraps.ts` | the masker's wraps, opaque, each minted once |
 | `jsonbAsStored.ts`, `listParameter.ts`, `postgresError.ts`, `statementFailures.ts` | how a statement is built, read and failed ([Statements and transactions](#statements-and-transactions)) |
@@ -494,11 +495,11 @@ default of the database, the role or the session.
 An absence is settled under a lock or a key, never by a read alone: a minting reads under its parent's row lock, a door's insert meets a
 primary key or a unique index, and the erasures' line and the subject's lock are transaction-scoped advisory locks.
 
-**Tried again.** A transaction Postgres ends as a deadlock's victim (40P01) or for a serialization failure (40001) runs again on those two
-codes alone, up to three attempts (`inTransaction`, `TRIED_AGAIN`, `ATTEMPTS` in `postgresError.ts`); a person's erasure takes five
-(`ERASURE_ATTEMPTS` in `storeErasure.ts`). A lone statement of a request refused so is sent once more ([the request's path](request-path.md)).
-The writers lock their ids in sorted order; where two orders still cross, Postgres breaks the deadlock after `deadlock_timeout`, and the
-retry takes both through.
+**Tried again.** A transaction Postgres ends as a deadlock's victim (40P01) or for a serialization failure (40001), or whose write the
+rebuild of an index refused ([Deletion and erasure](#deletion-and-erasure)), runs again, for these alone, up to three attempts
+(`inTransaction`, `triedAgain`, `ATTEMPTS` in `postgresError.ts`); a person's erasure takes five (`ERASURE_ATTEMPTS` in `storeErasure.ts`).
+A lone statement of a request refused so is sent once more ([the request's path](request-path.md)). The writers lock their ids in sorted
+order; where two orders still cross, Postgres breaks the deadlock after `deadlock_timeout`, and the retry takes both through.
 
 **A list is one parameter.** A list a statement compares a column with is bound as one array parameter, `column =
 ANY($n::pg_catalog.text[])` (`anyOf`) or `&&` against an array column (`overlaps`, both in `listParameter.ts`): the statement keeps one
@@ -572,6 +573,45 @@ is taken again after its pause (`services/core/src/repositories/spaceDeletion.te
 `SHARE UPDATE EXCLUSIVE` lock of its parent, which blocks no read or write, but Postgres detaches so only outside a transaction block.
 `space_lexicon_tidied` drops the invalid index a rebuild cut short leaves.
 
+Making a Space's partitions takes a `SHARE ROW EXCLUSIVE` lock of `core.memories` and `core.passages`, the tables that their foreign keys
+refer to (`PARTITIONS_REFER_TO` in `declared.ts`). A vacuum or a rebuild of either holds that lock up for as long as it lasts, and every write
+of the two then queues behind whoever waits for it. So the making and the upkeep share the two tables by a lock that no read and no write waits
+for (`services/core/src/repositories/spaceReservation.ts`):
+
+- **A making first holds both tables as the upkeep does**, `SHARE UPDATE EXCLUSIVE`, before anything else of its transaction and until its
+  commit: it waits for what the upkeep is doing there, nobody waits for it meanwhile, and nothing else of the upkeep's begins there before it
+  has ended. Its wait has its request's time, past which it is refused as what may clear, 503: where one rebuild alone outlasts a request.
+- **It goes before the upkeep's next target**, and so does every other that has come by then. Postgres gives a lock in the order it is asked
+  for, and every making asks for the first of the two tables first. A making says what it is as its transaction begins, by an advisory lock
+  that everyone is given at once; before each target on either table the upkeep looks for one, and while there is any it takes its turn on that
+  first table behind those in line (`afterSpaces`). Spaces made one upon another keep it from its target for as long as a request lasts, 20 s:
+  by then whoever was there as it took its turn has been made, or refused.
+- **It waits with no snapshot.** A concurrent rebuild waits for every snapshot older than its own, so one that waited for the rebuild with
+  a snapshot would make a deadlock, which Postgres ends by the rebuild, or by the making where that has only just come. A `LOCK TABLE`
+  takes a snapshot to read what its session has not read yet of the table, its name and who may hold it; and a session keeps the snapshot
+  of a statement that has parameters until its next. So the statement before the lock reads the table, with no parameter and no lock on it
+  (`heldAsUpkeep`): the drop of what a rebuild cut short left would wait for such a lock. An advisory lock, asked for by a `SELECT`, waits
+  with a snapshot.
+- **Two makings of a process wait on a connection at once** (`placeInLine` in `creations.ts`), and another takes the place of each as it is let
+  in, so that the line is never empty while one of them waits. The others wait on none: however many Spaces are asked for, they hold three
+  of the pool's connections at the most.
+- **A vacuum gives way**, for it leaves nothing behind: one of either table is cut once makings have waited for its table for a quarter of a
+  second, twice as long at each attempt, 8 s at the most (`vacuumWaitedFor`, `UPKEEP_PATIENCE_MS`), and is put off as where a lock is held; so
+  it is for whoever asks for the table in a mode that holds its writes behind, and not for another worker's upkeep. A rebuild, which would
+  leave an index half made, is waited for.
+- **Its Space written, it locks the two tables against their writers, and then commits** (`lockedForPartitions`). The commit alone would lock the
+  partitioned tables first. Whoever writes a document takes the records, the passages and then those, and would meet it the other way round: each
+  held what the other was to ask for next, every search behind them, until Postgres ended one as a deadlock a second later. So whoever deletes
+  passages deletes the records that rest on them first, which would go with them by their key, and so after them.
+- **There it waits for the transactions that hold one of the four tables.** For those that have gone on for two seconds or more, a long search
+  or a backup, it waits with no lock asked for, looking until they have gone, so that nobody waits behind it however long they last
+  (`othersGone`). Then it asks for the tables and waits in line, whoever comes after behind it, for two seconds at the most: longer than a
+  search or a stage holds one. Past them it lets go and begins again, in its request's time, and whoever had it refused has by then gone on for
+  as long, so that it is waited for the first way. Of a making and a write that wait for each other all the same it is the making that lets go,
+  or that Postgres ends as a deadlock, for it has waited the longer: it is tried again. All the while it holds the two tables as the upkeep
+  does, so that nothing of the upkeep's begins there. Where transactions longer than two seconds come one upon another for as long as its
+  request, it is refused: let in, it would have everybody else wait for the longest of them.
+
 Each Space's vectors have an HNSW index of their own, in its partition, so that no other Space's vector decides what a Space's scan finds.
 A Space's branch of the search's vector channel (`passageSearch.ts`) and of the agent's `record_search` (`storeReads.ts`) keeps its index's
 K when the scan finds K within its budget, and otherwise reads that Space's exact order, which no index orders. Within a Space, rows the
@@ -636,9 +676,20 @@ server of 1.0.x left such a version open, with nothing held for it: each page of
 ends. So is read a version whose every page so far a person's erasure ended, once the rows of their jobs are gone, a day after: nothing
 tells the two apart.
 
-A first stage takes each page's newest write, never one older than the write of that page it has committed, compared by version, then by
-ticket (`olderThanCommitted` in `stageOne.ts`; `core.received_pages`). So neither how long a masking took nor the order in which jobs run or
-commit decides what a reader sees.
+A first stage takes each page's newest write that stands, never one older than the write of that page it has committed, compared by version,
+then by ticket (`olderThanCommitted` in `stageOne.ts`; `core.received_pages`). One refused takes nothing from the write before it: the stage
+goes on to that one, each refused by its own reason, and where the commit refuses one, its key ended, it reads and composes again. Under a
+refused one, a write asking another publication to the Space than the version is refused for it, since two would refuse the version whole. A
+version that is not written, for none of its pages' newest writes stands and it holds to no edition (below), or for the publication they
+ask, leaves the writes under the refused ones to the stages of their own versions, which give them their own days. So neither how long a
+masking took nor the order in which jobs run or commit decides what a reader sees, but for the two things that [the client's
+format](formats/client.md) names.
+
+A version sent whole is an edition, taken whole or not at all (`compose` in `stageOne.ts`): a page of its list refused -- by its writer, an
+erasure since its masking, a veto, the project's profile or its contract --, or held no more since an erasure ended it, refuses every page
+of it, and the document stays as it was. The first stage of a page sent alone after it holds to the same rule, by the editions past the
+version a reader sees, which its read brings with the pages held (`StageOneSource.editions`). One whose first stage has no job was closed by
+a page sent alone, and is written with what it had, by that page's stage or a later one's, also where that page is itself refused.
 
 A sealed ingest under an API key takes its number in its first statement, where the key holds and no job has the operation's key, before
 the key's client thumbprint is compared with the proof's in memory (`keyRefused` in `apiKeys.ts`), and before the route refuses an end user
@@ -770,7 +821,9 @@ The masked registry holds no clear and no key (`services/core/src/schema/masking
 - `core.entity_identity`, a project's, holds an identity's class, its type and a commitment that tells two canonicals of one 64-bit id
   apart; it holds no ciphertext. A name read off a card's line alone, or minted of its parts, is held in part (`parts_only`), and its
   first whole reading gives it its type (`promotion` in `services/core/src/repositories/registryWrite.ts`). The rows written before keep
-  the type they were written with, so a read by a name's tag looks for its id under each type a name takes (`nameTags.ts`);
+  the type they were written with, so a read by a name's tag looks for its id under each type a name takes (`nameTags.ts`), and an
+  erasure asks here whether a place that a record names beside her is a person or an organization, for whose sake the record stays
+  (`subjectsAsPlaces` in `storeErasure.ts`);
 - `core.entity_values`, a Space's, holds the canonical alone, sealed under the Space's epoch key;
 - a write's Tier 3 values and the forms to show are one dictionary in `core.family_tier3_dictionaries`, 1 to 151 `gbc/1` pieces of at most
   18,000 bytes (`DICTIONARY_PIECES_MAX`, `DICTIONARY_BLOB_MAX_BYTES`), under the namespace the write reserved in `core.tier3_namespaces`,
@@ -1014,8 +1067,47 @@ identity-step lease and aborts a slice in flight: the identity runner counts tha
 length (`TOLD_AGAIN_MS`).
 
 **The upkeep.** Once a deletion or a person's erasure commits, the worker vacuums and analyses each table whose rows it took or rewrote,
-its indexes cleaned, and first rebuilds the words' index of each Space whose partitions it touched, so that no index entry, statistic or
-word keeps what it took (`core.upkeep_asks`, `upkeep.ts`). A deletion asks it in its last statement (`upkeepAsk`). The identity step's
+its indexes cleaned, and first rebuilds the words' index of each Space whose partitions it touched, so that no index entry and no word keeps
+what it took (`core.upkeep_asks`, `upkeep.ts`). No statistic does either, for `ANALYZE` samples no column that holds what somebody wrote or
+whoever wrote it ([Columns](#columns)); a table left with no row keeps the last sample of its others, ids, digests, counts and instants, since
+an `ANALYZE` of an empty table writes none.
+
+A B-tree's inner pages and the bounds of its leaves copy keys that no vacuum takes, and only a rebuild does: so where a deletion took whoever
+wrote for good -- an account by its erasure, an app's end user by their own deletion or by their project's --, the worker also rebuilds each index
+whose key may hold such a writer, of the tables that deletion took rows from (`writerIndexes.ts`, `indexRebuild.ts`). Which those are is read
+off the columns' declarations ([Columns](#columns)) and the catalog. A document's deletion asks none, its writer being there.
+
+- **In rounds, one a day at the most**, for a round reads and writes each of those indexes whole (`beginRound`, `ROUND_MS`). One begins at the
+  first such deletion, or a day after the last began, once the tables of every such deletion asked by then are asked for their vacuums, and
+  serves them all; a deletion that comes while it runs is the next one's. So an identifier stays in an index's file for a day and a round's own
+  length at the most, where nothing holds the round up. A round is a row an index among the asks, gone once that index is rebuilt, and a row a
+  writer, which counts the deletions that a round has begun for and says when the next may begin, all written in one transaction: a worker that
+  ends loses no round and begins no other. An instant that only a clock gone wrong can have set, more than two days ahead, holds none.
+- **What another release took is among them.** How many such deletions there have been is read off the asks of their roots, which every release
+  counts: so those of a release that rebuilds nothing, before this one or beside it, have their round. Two releases may share the steps of a
+  project's deletion, and the one that ends it is not told who took its end users: so each such deletion counts, whether the project had one or
+  none. A release that rebuilds nothing takes for a table each row asked more than it is served, whatever its kind: an index's row and a writer's
+  say as many served as asked (`upkeep_asks_round_chk`), and only whoever rebuilt an index says that it is.
+- **How one is rebuilt.** `REINDEX INDEX CONCURRENTLY`, beside which the table's writes go on. While it runs on a unique index, Postgres may end an
+  `INSERT … ON CONFLICT` that meets another of the same key in a unique violation, of that index or of the one being made: nothing was
+  written and the other has committed, so the client sends the statement again, once, or the transaction that held it is tried again
+  (`conflictOfARebuild` in `packages/db`, `triedAgain` in `postgresError.ts`).
+- **One at a time.** Two rebuilds of one table's indexes can end one another in a deadlock, so the whole database claims one index at a
+  time. A rebuild waits, as it runs, for each transaction that holds its table or an older snapshot. Those there as it is claimed are waited for
+  before it begins, five seconds at most, past which it is put off with nothing made; one that comes later is waited for 15 minutes, or a
+  minute where a Space's making waits for the table too, and one that outlasts them cuts the rebuild short.
+- **One cut short**, by that wait, its session's end or a full disk, leaves an invalid index beside, `<index>_ccnew` or `<index>_ccold`: no
+  read is given it, the table's writes keep it up, and it may hold what the rebuild was to take. The next rebuild on that table drops it first
+  (`leftoversDropped` in `indexRebuild.ts`). The service owns no table, so a function of the installer's does it,
+  `core.index_leftover_dropped`: an index of `core` that is invalid and named so, and no other, nor one whose rebuild still runs, which holds
+  the table in the mode that the function asks for first, waiting for nobody. A drop wants the table alone: it waits for whoever is at it half a
+  second at most, those who come after behind it. Refused, the index is put off with it, and both are tried again until it is gone.
+- **What is left.** A GIN keeps every value it ever held until it is rebuilt, and an index of identities' handles keeps handles in its
+  bounds as another does: after a person's erasure their tag may stay there, a code that no row, registry or dictionary of the project gives
+  a name any more. And where a record type's name held a person's in clear, which their erasure changes, the bounds of the indexes by that
+  name may keep it as it was: no round takes it, but a rebuild by hand.
+
+A deletion asks the upkeep in its last statement (`upkeepAsk`). The identity step's
 publication asks the upkeep of each of its archives -- `core.identity_judgments`, `core.identity_proposals`, `core.identity_keys` -- that
 it took rows out of, and of no other, the counts read off the DELETE it makes anyway (`identitySteps.ts`). Whatever made the rows stale,
 the ask is the same and carries no cause; it goes in the transaction's last statement, so that the asks' rows, which every project

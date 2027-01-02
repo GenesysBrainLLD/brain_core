@@ -8,23 +8,27 @@
 import { after, before, test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
+import { sql } from 'drizzle-orm';
 import postgres from 'postgres';
 import { runStageOne } from '../ingest/document/stageOne.ts';
 import { lexicalText, lexiconOfSpace, recordVectorsOfSpace, spaceKeyOf } from '../search/lexical.ts';
-import { connectDatabase, type DatabaseHandle } from '../../../../packages/db/src/index.ts';
+import { connectDatabase, type Database, type DatabaseHandle, type Transaction } from '../../../../packages/db/src/index.ts';
 import type { TextInPlace } from '../../../../packages/masker-wire/src/index.ts';
 import { connectMaintenance } from '../process/settings.ts';
 import { createUpkeepRunner } from '../worker/upkeepRunner.ts';
+import { makeSpace } from './creations.ts';
 import { rebuildLexicons, snapshotsBefore } from './spaceLexicons.ts';
 import { eraseDocument, erasePerson } from './storeErasure.ts';
-import { createScratchDatabase, maintenanceUrl, type ScratchDatabase } from './testing/scratchDatabase.ts';
-import { answersHeld, held, soon } from './testing/held.ts';
-import { postgresError } from './postgresError.ts';
+import { createScratchDatabase, maintenanceUrl, twinOf, type ScratchDatabase } from './testing/scratchDatabase.ts';
+import { answersHeld, answersHeldWithin, held, soon } from './testing/held.ts';
+import { failureCode, postgresError } from './postgresError.ts';
+import { sessionProof } from './testing/classesWorld.ts';
 import { searchWorld } from './testing/searchWorld.ts';
 import {
     CLUSTER_WAITS, WAITS, claimed, clusterPast, embedder, firstPorts, lockWaits, pinWaits, receive, snapshotsGone, stageJob, stageWorld, upkeepServed,
     vectorOf, type StageWorld,
 } from './testing/stageWorld.ts';
+import { within } from '../../../../tools/tests/testing/within.ts';
 
 let s: ScratchDatabase;
 before(async () => { s = await createScratchDatabase({ client: 'product' }); });
@@ -154,7 +158,7 @@ test('@lesson a Space\'s statistics are its own: the same words written in anoth
 });
 
 /** The upkeep the deletions asked, its runner's pass at `clock` given: how many targets it served. */
-async function upkept(t: TestContext, clock: () => number = Date.now): Promise<number> {
+async function upkept(t: TestContext, clock: () => number): Promise<number> {
     const runner = createUpkeepRunner({ database: { db: s.db } as DatabaseHandle, now: clock });
     t.after(() => runner.close());
     return runner.pass();
@@ -173,7 +177,7 @@ test('@lesson a document deleted leaves its Space\'s statistics: its index rebui
     // Deleted by the product's path, the Space's index is rebuilt by the upkeep it asks: the score is the one the live rows alone give.
     for (const doc of gone.slice(1)) assert.deepEqual(await eraseDocument(s.db, { projectId: w.projectId, documentId: doc.documentId }), { erased: true });
     assert.equal(await scoreOf(w, kept.documentId, 'quokka'), stale, 'the deletion itself leaves the index to its upkeep');
-    assert.ok(await upkept(t) > 0, 'the upkeep served');
+    assert.ok(await upkeepServed(t, s) > 0, 'the upkeep served');
     const after = await scoreOf(w, kept.documentId, 'quokka');
     assert.notEqual(after, stale);
     assert.equal(after, await freshScoreOf(w, kept.documentId, 'quokka'));
@@ -222,7 +226,7 @@ test('@lesson a transaction of another database, running across a document\'s de
         await elsewhere.begin(async (open) => {
             await open`SELECT pg_catalog.pg_current_xact_id()`;
             assert.deepEqual(await eraseDocument(s.db, { projectId: w.projectId, documentId: gone.documentId }), { erased: true });
-            assert.ok(await upkept(t) > 0, 'served, the other database\'s transaction open');
+            assert.ok(await upkeepServed(t, s) > 0, 'served, the other database\'s transaction open');
             assert.equal(await scoreOf(w, kept.documentId, 'quokka'), await freshScoreOf(w, kept.documentId, 'quokka'));
         });
     } finally {
@@ -256,7 +260,7 @@ test('@lesson a rebuild cut short while it waits is held, the index as it was; t
         await reader`ROLLBACK`;
         reader.release();
     }
-    assert.ok(await upkept(t) > 0, 'the upkeep the deletion asked served');
+    assert.ok(await upkeepServed(t, s) > 0, 'the upkeep the deletion asked served');
     assert.deepEqual(await invalidIndexes(w), []);
     assert.equal(await scoreOf(w, kept.documentId, 'quokka'), await freshScoreOf(w, kept.documentId, 'quokka'));
 });
@@ -610,6 +614,217 @@ test('@lesson a Space made has, at its commit, its partitions of the passages\' 
     assert.deepEqual(await hnswOn(tables), tables.map((on) => ({ on, n: 1 })));
     await s.sql`DELETE FROM core.clusters WHERE project_id = ${w.projectId} AND cluster_id = 'space-indexed'`;
     assert.deepEqual([await relations(tables), await hnswOn(tables)], [[], []], 'dropped with the Space at its commit');
+});
+
+/**
+ * A Space `w`'s owner makes by `operation`, by `db` unless another is given, its request's time left as `timeLeft` says it, `onceWritten` run at each try once its Space is written, before it
+ * locks the tables of its partitions: what its making came to, its failure's code; each failure a try of it ended by, by its code; and its key.
+ */
+async function making(w: StageWorld, timeLeft: () => number, { db = s.db, operation = { keyDigest: hex(32), fingerprint: hex(32) }, onceWritten }: {
+    readonly db?: Database; readonly operation?: { readonly keyDigest: string; readonly fingerprint: string }; readonly onceWritten?: (tx: Database) => Promise<unknown>;
+} = {}): Promise<{ readonly came: Promise<string>; readonly refused: ReadonlyArray<string | null>; readonly key: string }> {
+    const proof = await sessionProof(s, w.owner, 'admin', Date.now());
+    const spaceId = `space_${hex(12)}`;
+    const refused: Array<string | null> = [];
+    const client = answersHeldWithin(db, 'INSERT INTO core.clusters', async (tx) => { await onceWritten?.(tx); });
+    const transaction = (work: (tx: Transaction) => Promise<unknown>) => client.transaction(work).catch((error: unknown) => {
+        refused.push(failureCode(error));
+        throw error;
+    });
+    const came = makeSpace({ transaction, execute: db.execute.bind(db) } as unknown as Database, {
+        proof, projectId: w.projectId, spaceId, name: 'TEST Second', description: null, operation, epochKey: { keyId: 'A'.repeat(43), ciphertext: new Uint8Array(60) },
+    }, w.owner, timeLeft).then((written) => written.kind, (error: unknown) => failureCode(error) ?? String(error));
+    return { came, refused, key: spaceKeyOf(w.projectId, spaceId) };
+}
+
+/** A request's time, `ms` of it left now, and as much less at each look as has passed. */
+function timeOf(ms: number): () => number {
+    const over = performance.now() + ms;
+    return () => over - performance.now();
+}
+
+/** A request's time, all of it left at each look. */
+const ALL_ITS_TIME = () => 20_000;
+
+/** Resolves once `n` tries of a making have been refused. */
+async function refusedTimes(t: TestContext, refused: readonly unknown[], n: number): Promise<void> {
+    while (refused.length < n) {
+        if (t.signal.aborted) throw new Error(`${refused.length} tries refused, not ${n}`);
+        await new Promise((resolve) => { setTimeout(resolve, 5); });
+    }
+}
+
+// @lesson -- red with a Space's making that asks at its commit alone for the tables its partitions refer to (creations.ts, makeSpace, heldForSpace), or for one of them (spaceReservation.ts):
+// waiting for the upkeep to end, a vacuum or an index's rebuild, it held every write of that one behind it for as long.
+test('@lesson a Space made while the upkeep holds a table its partitions refer to waits for its end, no write of that table behind it; past its request\'s time it is refused, nothing of it made', WAITS, async (t: TestContext) => {
+    const w = await stageWorld(s);
+    for (const table of ['memories', 'passages']) {
+        // The mode a vacuum and a concurrent rebuild hold their table in for as long as they run.
+        const letGo = await held(t, s.sql, (q) => q`LOCK TABLE ${q('core')}.${q(table)} IN SHARE UPDATE EXCLUSIVE MODE`);
+        const late = await making(w, timeOf(700));
+        await lockWaits(t, s, 1, 'the making, on the upkeep', late.came);
+        for (const written of ['memories', 'passages']) {
+            const asked = s.sql.begin((q) => q`LOCK TABLE ${q('core')}.${q(written)} IN ROW EXCLUSIVE MODE NOWAIT`).then(() => 'let in', (error: unknown) => failureCode(error));
+            assert.equal(await asked, 'let in', `a write of ${written}, the making waiting for the upkeep of ${table}: at once, with nobody before it`);
+        }
+        assert.deepEqual([await late.came, late.refused, await relations([lexiconOfSpace(late.key).partition])], ['55P03', ['55P03'], []], 'its request\'s time past: refused, as a lock is');
+        const made = await making(w, ALL_ITS_TIME);
+        await lockWaits(t, s, 1, 'the making, on the upkeep', made.came);
+        await letGo();
+        assert.deepEqual([await made.came, made.refused, (await relations([lexiconOfSpace(made.key).partition])).length], ['created', [], 1], `${table}: made once the upkeep has ended`);
+    }
+});
+
+// @lesson -- red with a connection of the pool for each making that waits (creations.ts, makeSpace, IN_LINE): as many Spaces asked for at once as the pool has connections, and every other request of
+// the process waited for the upkeep with them; red with a place in line kept by one that was refused, or given to one whose time is over; and red with one of these taking another's place out of
+// the line, or with the last to come let in first (placeInLine).
+test('@lesson however many Spaces are asked for at once while the upkeep holds a table of theirs, they wait on two connections of the pool: every other request goes on, and each is made in its turn', WAITS, async (t: TestContext) => {
+    const w = await stageWorld(s);
+    const url = new URL(maintenanceUrl());
+    url.pathname = `/${s.name}`;
+    const pool = connectDatabase(url.toString(), { max: 3 });
+    t.after(() => pool.close());
+    const letGo = await held(t, s.sql, (q) => q`LOCK TABLE core.memories IN SHARE UPDATE EXCLUSIVE MODE`);
+    const firstHave = timeOf(2_000);
+    const first = [await making(w, firstHave, { db: pool.db }), await making(w, firstHave, { db: pool.db })];
+    await lockWaits(t, s, 2, 'the first two, on the upkeep', first[0]!.came);
+    const order: number[] = [];
+    const another = async (n: number) => {
+        const one = await making(w, ALL_ITS_TIME, { db: pool.db });
+        void one.came.then(() => order.push(n));
+        return one;
+    };
+    const others = [await another(1), await another(2)];
+    const late = [await making(w, timeOf(200), { db: pool.db }), await making(w, timeOf(200), { db: pool.db })];
+    others.push(await another(3), await another(4));
+    assert.deepEqual([await Promise.all(late.map(({ came }) => came)), late.map(({ refused }) => refused), firstHave() > 500], [['55P03', '55P03'], [[], []], true],
+        'their time over while they waited for a place: refused then, before those in line, and no transaction of theirs');
+    assert.equal(await soon(pool.db.execute(sql`SELECT 1`).then(() => 'answered')), 'answered', 'another request, all of them waiting');
+    assert.equal(pool.connections().held, 2);
+    assert.deepEqual(await Promise.all(first.map(({ came }) => came)), ['55P03', '55P03']);
+    await lockWaits(t, s, 2, 'the next two, in the places of the first', others[0]!.came);
+    await letGo();
+    assert.deepEqual(await Promise.all(others.map(({ came }) => came)), ['created', 'created', 'created', 'created']);
+    assert.deepEqual([order.slice(0, 2).sort(), order.slice(2)], [[1, 2], [3, 4]], 'in the order they came, the first two at once');
+});
+
+// @lesson -- red with a making that had nothing to write waiting for the upkeep (creations.ts, makeSpace, its receipt looked for first): the same creation asked again waited for its end, or
+// was refused, where its Space was there.
+test('@lesson a Space\'s creation asked again while the upkeep holds a table its partitions refer to is answered at once: its operation is taken', WAITS, async (t: TestContext) => {
+    const w = await stageWorld(s);
+    const operation = { keyDigest: hex(32), fingerprint: hex(32) };
+    assert.equal(await (await making(w, ALL_ITS_TIME, { operation })).came, 'created');
+    const letGo = await held(t, s.sql, (q) => q`LOCK TABLE core.memories IN SHARE UPDATE EXCLUSIVE MODE`);
+    const again = await making(w, ALL_ITS_TIME, { operation });
+    assert.deepEqual([await soon(again.came), again.refused], ['operation_taken', []]);
+    await letGo();
+});
+
+// @lesson -- red with a Space's making that waits for the upkeep of any table, or of any database (spaceReservation.ts, PARTITIONS_REFER_TO).
+test('@lesson a Space\'s making waits for no other than the upkeep of its own tables: another database\'s and another table\'s it passes', WAITS, async (t: TestContext) => {
+    const w = await stageWorld(s);
+    const others = await s.sql<Array<{ name: string }>>`SELECT r.relname AS name FROM pg_catalog.pg_class r WHERE r.relnamespace = 'core'::pg_catalog.regnamespace
+        AND EXISTS (SELECT 1 FROM pg_catalog.pg_constraint c WHERE c.contype = 'f' AND c.confrelid = r.oid) AND NOT EXISTS (SELECT 1 FROM pg_catalog.pg_constraint c
+            JOIN pg_catalog.pg_class p ON p.oid = c.conrelid WHERE c.contype = 'f' AND c.confrelid = r.oid AND (p.relkind = 'p' OR p.relispartition)) ORDER BY 1`;
+    assert.ok(others.length > 5, 'the control: the tables that others refer to, and no partition');
+    const ofOthers = await held(t, s.sql, (q) => q.unsafe(`LOCK TABLE ${others.map(({ name }) => `core."${name}"`).join(', ')} IN SHARE UPDATE EXCLUSIVE MODE`));
+    assert.equal(await soon((await making(w, ALL_ITS_TIME)).came), 'created', 'the upkeep at work on every other table');
+    await ofOthers();
+    const twin = await twinOf(s);
+    t.after(() => twin.drop());
+    const there = await held(t, twin.sql, (q) => q`LOCK TABLE core.memories IN SHARE UPDATE EXCLUSIVE MODE`);
+    assert.equal(await soon((await making(w, ALL_ITS_TIME)).came), 'created', 'another database\'s at work on the same table');
+    await there();
+});
+
+// @lesson -- red with a making that waits for its tables' writers with no bound of its own (creations.ts, LOCK_WAIT_MS): a write that holds the second of the two tables asks for the first, which the
+// making holds while it waits for the second, and where Postgres looked too soon for a deadlock in the making it ended the write; and red with the one that it ends, the making, not tried again
+// (makeSpace, triedAgain): its request was answered as a failure.
+test('@lesson of a Space\'s making and a write that wait for each other it is the making that lets go, or that Postgres ends, and it is made all the same', WAITS, async (t: TestContext) => {
+    const w = await stageWorld(s);
+    for (const ends of ['55P03', '40P01']) {
+        const writer = await s.sql.reserve();
+        try {
+            await writer`SET deadlock_timeout = '1min'`;
+            await writer`BEGIN`;
+            await writer`LOCK TABLE core.passages IN ROW EXCLUSIVE MODE`;
+            // Where the making is to let go, no session looks for a deadlock; where Postgres is to end it, it looks for one past the write's own arrival there.
+            const made = await making(w, ALL_ITS_TIME, { onceWritten: (tx) => tx.execute(sql`SELECT pg_catalog.set_config('deadlock_timeout', ${ends === '55P03' ? '60000' : '1500'}, true)`) });
+            await lockWaits(t, s, 1, 'the making, on the write', made.came);
+            const other = writer`LOCK TABLE core.memories IN ROW EXCLUSIVE MODE`.then(() => 'written', (error: unknown) => failureCode(error) ?? String(error));
+            assert.equal(await other, 'written');
+            await writer`COMMIT`;
+            assert.deepEqual([await made.came, made.refused], ['created', [ends]]);
+        } finally {
+            await writer`ROLLBACK`;
+            await writer`RESET deadlock_timeout`;
+            writer.release();
+        }
+    }
+});
+
+// @lesson -- red with a Space's making that waits in line for whoever is long at a table of its, or again for whoever had it refused one (creations.ts, makeSpace, othersGone): while a long search went
+// on, or a backup, every search and every write waited behind it two seconds at a time; red with one that looks for them at some of its tables alone, or for the readers of those that it shares with
+// them (spaceReservation.ts, atItsTables); and red with one that waits past its request's time.
+test('@lesson a Space\'s making that meets one who has come to a table of its to stay keeps who comes after from it once, for two seconds, and one who was long there not at all; it is made once they have gone, or refused with its request\'s time', WAITS, async (t: TestContext) => {
+    const w = await stageWorld(s);
+    const goesOn = () => s.sql.begin((q) => q`LOCK TABLE ONLY core.memories, ONLY core.passages, ONLY core.passage_lexicon, ONLY core.record_vectors IN ROW EXCLUSIVE MODE NOWAIT`)
+        .then(() => 'let in', (error: unknown) => failureCode(error));
+    // Whoever reads the two that the partitions refer to, as a backup does for as long as it lasts, keeps no making from them.
+    const reader = await held(t, s.sql, (q) => q`LOCK TABLE ONLY core.memories, ONLY core.passages IN ACCESS SHARE MODE`);
+    for (const [table, mode] of [['memories', 'ROW EXCLUSIVE'], ['passages', 'ROW EXCLUSIVE'], ['passage_lexicon', 'ACCESS SHARE'], ['record_vectors', 'ACCESS SHARE']] as const) {
+        const letGo = await held(t, s.sql, (q) => q.unsafe(`LOCK TABLE ONLY core.${table} IN ${mode} MODE`));
+        const nobodyBehind = async () => {
+            for (let looks = 0; looks < 8; looks += 1) {
+                assert.equal(await goesOn(), 'let in', `${table}: nobody waits behind it`);
+                await new Promise((resolve) => { setTimeout(resolve, 50); });
+            }
+        };
+        const met = await making(w, ALL_ITS_TIME);
+        await lockWaits(t, s, 1, `the making, on who has come to ${table}`, met.came);
+        const behind = s.sql.begin((q) => q.unsafe(`LOCK TABLE ONLY core.${table} IN ROW EXCLUSIVE MODE`)).then(() => 'let in');
+        assert.equal(await within(behind, 5_000, 'waiting'), 'let in', `${table}: who comes after goes on once the making lets go`);
+        await refusedTimes(t, met.refused, 1);
+        await nobodyBehind();
+        // Whoever was there is long there by now: the next waits in line for the one before it alone, and the one whose request has a second is refused with it.
+        const late = await making(w, timeOf(1_000)), next = await making(w, ALL_ITS_TIME);
+        await nobodyBehind();
+        assert.deepEqual([await late.came, late.refused], ['55P03', ['55P03']], `${table}: its request's time over`);
+        await letGo();
+        assert.deepEqual([await met.came, met.refused, await next.came, next.refused, (await relations([recordVectorsOfSpace(met.key).partition, recordVectorsOfSpace(next.key).partition])).length],
+            ['created', ['55P03'], 'created', [], 2], table);
+    }
+    await reader();
+});
+
+// @lesson -- red with a Space's making that waits for its tables to be free of everybody, and not of those who were long there alone (spaceReservation.ts, othersGone): under searches one upon another
+// they never are, and it was refused; red with one that waits in line for less than a search may last (creations.ts, LOCK_WAIT_MS), which never saw them gone; and red with one that waits past its
+// request's time, in line or out of it.
+test('@lesson a Space\'s making waits out of the line for those who were long there, and in line for who has come since: searches one upon another do not keep it from being made', WAITS, async (t: TestContext) => {
+    const w = await stageWorld(s);
+    const long = await held(t, s.sql, (q) => q`LOCK TABLE ONLY core.passage_lexicon IN ACCESS SHARE MODE`);
+    const begun = performance.now();
+    const late = await making(w, timeOf(1_000));
+    assert.deepEqual([await late.came, late.refused, performance.now() - begun < 1_900], ['55P03', ['55P03'], true], 'in line until its request\'s time is over');
+    const searches: Array<Promise<unknown>> = [];
+    const search = () => searches.push(s.sql.begin(async (q) => {
+        await q`LOCK TABLE ONLY core.passage_lexicon IN ACCESS SHARE MODE`;
+        await q`SELECT pg_catalog.pg_sleep(1.2)`;
+    }));
+    search();
+    const coming = setInterval(search, 300);
+    try {
+        await new Promise((resolve) => { setTimeout(resolve, 1_200); });
+        const short = await making(w, timeOf(500));
+        assert.deepEqual([await within(short.came, 1_500, 'waiting still'), short.refused], ['55P03', ['55P03']], 'out of the line no longer than that either');
+        const made = await making(w, timeOf(8_000));
+        await new Promise((resolve) => { setTimeout(resolve, 600); });
+        await long();
+        assert.deepEqual([await made.came, made.refused], ['created', []]);
+    } finally {
+        clearInterval(coming);
+        await Promise.all(searches);
+    }
 });
 
 // @lesson -- red with no upkeep of its Spaces asked by an erasure (storeErasure.ts, erasePerson, erasureUpkeep): a vector it cleared stays

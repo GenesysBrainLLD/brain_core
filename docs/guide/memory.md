@@ -48,14 +48,17 @@ document's brief is asked for once the last has come ([What it is and how it
 works](how-it-works.md#the-ingest-a-write-then-three-stages)).
 Sent whole -- `whole: true` from the SDKs, `--whole` from the CLI --, each page names its version and the list of that version's pages;
 the version is complete, and its first stage runs, once every page of its list has arrived. That stage retires the writer's pages the list
-leaves out, so a version sent whole names every page the document keeps. Short of its last page, a version is over once a newer one of the
-document comes, or a week passes with no new page: nobody reads any of it, and it takes no page more ([Limits](limits.md)).
+leaves out, so a version sent whole names every page the document keeps; and it writes every page or none, for one page refused refuses them
+all, and the document stays as it was. Short of its last page, a version is over once a newer one of the document comes, or a week passes
+with no new page, and it takes no page more: nobody reads any of it, but where a page sent alone closes it, whose version holds the pages
+that it had ([Limits](limits.md)).
 So a document whose pages are all there is sent whole, at each edition; pages that come over time, or one that changed, are sent alone.
 A document sent whole, and a page of it sent again alone, is the example of [The two SDKs](sdks.md#pages-documents-and-what-neither-does);
 the CLI's lines are in [Everyday tasks](tasks.md#a-document-written-and-deleted).
 A page sent alone while a version sent whole is incomplete is refused, unless it closes that version with what it has; and a page that
 declares another speaker, source or host than its version's is refused.
-Of two versions the one received last wins, whichever job runs first.
+Of two versions the one received last wins, whichever job runs first. One refused takes nothing from the one before it: a page sent alone
+twice, and refused the second time, is as it was sent the first.
 A page that a newer version of its document overtakes, one received while the page was masked, is answered 202 and masked like any write,
 its `version` 0, and its job ends with nothing written, `unchanged` `older_version`. So is a page of a version that is over; and so ends
 the job of a held page that a newer write of the same page supersedes, at its version's first stage.

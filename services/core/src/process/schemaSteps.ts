@@ -106,12 +106,29 @@ $step$;`,
         sql: indexOf('documents_not_read_whole_idx'),
     },
     {
+        // What the upkeep of the indexes that keep whoever a deletion took needs: the function that drops what a rebuild cut short left beside one, and in its queue
+        // the rows of an index to rebuild and of a round, which a release before this one leaves as they are. And an app's end user's id is sampled by no ANALYZE: a
+        // column declared of its own type again loses the sample it had, which a table left with no row would keep. Her table is read once meanwhile, its
+        // index kept as it is, and whoever reads or writes it waits; it is locked before the queue, as a deletion locks the two.
+        from: 'genesysbrain schema 88b66fecaeb7838c5851605650fa801aff95c9a06b6e3409c5e2202e96489724',
+        to: 'genesysbrain schema 525f8df1c7dca47029e3ea94e73cfc2ee49581b473abd722ed13c12a6df91be7',
+        at: 'c8099bb33bd2207ae8d03a40fd9f7421906b223e',
+        sql: `ALTER TABLE "core"."end_users" ALTER COLUMN "end_user_id" TYPE text, ALTER COLUMN "end_user_id" SET STATISTICS 0;
+ALTER TABLE "core"."upkeep_asks" DROP CONSTRAINT "upkeep_asks_kind_enum", DROP CONSTRAINT "upkeep_asks_target_chk",
+    ADD CONSTRAINT "upkeep_asks_kind_enum" CHECK (kind IN ('root','table','space','index','round')),
+    ADD CONSTRAINT "upkeep_asks_target_chk" CHECK ((kind <> 'space' AND target ~ '^[a-z][a-z0-9_]{0,62}$') OR (kind = 'space' AND target ~ '^[a-f0-9]{32}$')),
+    ADD CONSTRAINT "upkeep_asks_round_chk" CHECK (kind NOT IN ('index', 'round') OR served = asked);
+DROP INDEX "core"."upkeep_asks_due_idx";
+${indexOf('upkeep_asks_due_idx')}
+${functionOf('index_leftover.sql')}`,
+    },
+    {
         // Whether typed writes alone fill a type, false of every type there is, which texts fill too; and the audit's two acts of its change. No row is written. The
         // audit's check is read again over every line of the log, which no administrator's change and no answer in clear writes meanwhile: first, and alone, in
         // some tenths of a second for a million lines. The types are then held for as long as their own few rows take.
-        from: 'genesysbrain schema 88b66fecaeb7838c5851605650fa801aff95c9a06b6e3409c5e2202e96489724',
-        to: 'genesysbrain schema 2cf94068ab87c61d5b486af89da090825bb84fd6a50c1ca7ebc91119fb3d3103',
-        at: 'c8099bb33bd2207ae8d03a40fd9f7421906b223e',
+        from: 'genesysbrain schema 525f8df1c7dca47029e3ea94e73cfc2ee49581b473abd722ed13c12a6df91be7',
+        to: 'genesysbrain schema 53078e73b9454aa35e145f1b4b7661ac234271e77fe1688b6f648a5a75ba2b1e',
+        at: '9234220cc36fad29188974a9cd278a4d36d9d28f',
         sql: `ALTER TABLE "core"."audit_logs" DROP CONSTRAINT "audit_logs_action_chk",
     ADD CONSTRAINT "audit_logs_action_chk" CHECK (action IN ('app_created','app_updated','host_approval_changed','app_deleted','api_key_issued','api_key_rotated','api_key_adopted','api_key_revoked','api_keys_revoked_held_by','project_updated','exit_switch_changed','release_switch_changed','administrator_added','administrator_removed','member_added','member_removed','identities_linked','identities_vetoed','identities_unmerged','identities_unmerge_removed','person_erasure_confirmed','person_request_closed','closing_grant_created','closing_grant_deleted','type_declared','type_open','type_closed','type_open_to_texts','type_closed_to_texts','masking_profile_changed','served_in_clear'));
 ALTER TABLE "core"."record_types" ADD COLUMN "typed_writes_only" boolean NOT NULL DEFAULT false,

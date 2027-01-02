@@ -546,6 +546,19 @@ test('the creations limited per credential, on the suite\'s clock: five projects
     assert.equal((await createProject(w, another, { name: 'Field notes 6' })).status, 201);
 });
 
+/** What writes a creation in its transaction: the row conditioned on the caller, then the minting's own -- its savepoint, its parent locked, its counter read, the wrap. */
+const WRITTEN = ['with admin as', 'savepoint "s0"', 'select "project_id"', 'select "key_id"', 'insert into "core"."enclave_wraps"'];
+const heldAsUpkeep = (table: string) => ["select pg_catalog.set_config('lock_timeout', $1,", `select pg_catalog.has_table_privilege('core.${table}', 'maintain')`, 'lock table only'];
+/**
+ * The statements of each creation once its caller is read: one transaction. A Space's commit locks the tables that its partitions' keys refer to, so its making waits
+ * for whoever is at them first (spaceReservation.ts): its operation's receipt asked for before anything that may wait, each of the two tables held as the upkeep
+ * holds it, within its request's time, who else is there, and, its Space written, the two locked before the commit.
+ */
+const MADE = {
+    project: ['begin isolation level', ...WRITTEN, 'commit'],
+    space: ['select exists (select', 'begin isolation level', ...heldAsUpkeep('memories'), ...heldAsUpkeep('passages'), 'select exists (select', ...WRITTEN, 'lock table only', 'commit'],
+};
+
 test('each creation counted, warm, on the server\'s log and the relay: its statements, its round trips, and its one call to the masker', async (t: TestContext) => {
     const w = await creationWorld(t);
     const relay = w.h.relay!;
@@ -564,18 +577,15 @@ test('each creation counted, warm, on the server\'s log and the relay: its state
     await measure(() => createSpace(w, owner, cold.body.projectId, { name: 'Operations 0' }));
     const space = await measure(() => createSpace(w, owner, cold.body.projectId, { name: 'Operations 1' }));
     t.diagnostic(JSON.stringify({ project: [project.statements.length, project.roundTrips], space: [space.statements.length, space.roundTrips] }));
-    // The caller's read, then one transaction: BEGIN, the row conditioned on the caller, the minting's own -- its savepoint, its
-    // parent locked, its counter read, the wrap -- and COMMIT. 8 statements, 13 round trips, 1 call to the masker.
-    const shape = ['select "live_session"."session_id", "live_session"."subject",', 'begin isolation level', 'with admin as', 'savepoint "s0"',
-        'select "project_id"', 'select "key_id"', 'insert into "core"."enclave_wraps"', 'commit'];
-    for (const [name, counted] of [['project', project], ['space', space]] as const) {
-        assert.deepEqual(counted.statements, shape, name);
-        assert.equal(counted.roundTrips, 13, `${name}: 13 round trips`);
+    // The caller's read, then what makes it: a project's 8 statements and 13 round trips, a Space's 17 and 25, one call to the masker each.
+    for (const [name, counted, roundTrips] of [['project', project, 13], ['space', space, 25]] as const) {
+        assert.deepEqual(counted.statements, ['select "live_session"."session_id", "live_session"."subject",', ...MADE[name]], name);
+        assert.equal(counted.roundTrips, roundTrips, `${name}: ${roundTrips} round trips`);
         assert.equal(counted.mints, 1, `${name}: one call to the masker`);
     }
 });
 
-test('each creation asked again counted, warm, on the server\'s log and the relay: the operation\'s row met at its index and read again (answerTaken), 5 statements and 8 round trips; the same with its COMMIT\'s answer lost (answerUnknown), 5 and 8, and a creation that made its row and lost that answer, 9 and 15; one call to the masker each', async (t: TestContext) => {
+test('each creation asked again counted, warm, on the server\'s log and the relay: the operation\'s row met at its index and read again (answerTaken), 5 statements and 8 round trips, a Space\'s, its receipt asked for first, 3 and 6; a project\'s with its COMMIT\'s answer lost (answerUnknown), 5 and 8; a creation that made its row and lost that answer, 9 and 15, a Space\'s 18 and 27; one call to the masker each', async (t: TestContext) => {
     const w = await creationWorld(t);
     const relay = w.h.relay!;
     const owner = await w.h.signIn('creator-again-counted', { use: 'admin' });
@@ -600,20 +610,20 @@ test('each creation asked again counted, warm, on the server\'s log and the rela
         'a project asked again, its COMMIT\'s answer lost': await measure(() => createProject(w, owner, { name: 'Field notes 0' }, projectKey), w.loseNextCommit()),
         'a project made, its COMMIT\'s answer lost': await measure(() => createProject(w, owner, { name: 'Field notes 2' }), w.loseNextCommit()),
         'a Space asked again': await measure(() => createSpace(w, owner, projectId, { name: 'Operations 0' }, spaceKey)),
-        'a Space asked again, its COMMIT\'s answer lost': await measure(() => createSpace(w, owner, projectId, { name: 'Operations 0' }, spaceKey), w.loseNextCommit()),
         'a Space made, its COMMIT\'s answer lost': await measure(() => createSpace(w, owner, projectId, { name: 'Operations 1' }), w.loseNextCommit()),
     };
     t.diagnostic(JSON.stringify(Object.fromEntries(Object.entries(counted).map(([what, c]) => [what, [c.statements, c.roundTrips, c.mints]]))));
     // The caller's read, then one transaction -- BEGIN, the row conditioned on the caller and on no receipt of its key, which the
     // receipt found empties, so that it writes nothing, COMMIT --, then the operation's row read again, after the COMMIT: 5 statements,
-    // 8 round trips. A creation that made its row has the minting's own in its transaction too, as in the test above: 9 and 15. The read
-    // again is read by its place.
-    const taken = ['begin isolation level', 'with admin as', 'commit'];
-    const made = ['begin isolation level', 'with admin as', 'savepoint "s0"', 'select "project_id"', 'select "key_id"', 'insert into "core"."enclave_wraps"', 'commit'];
+    // 8 round trips. A Space's receipt is asked for before its transaction, and none is begun: 3 and 6, and no COMMIT to lose. A creation
+    // that made its row is made as in the test above, and read again: 9 and 15, a Space 18 and 27. The read again is read by its place.
+    const again = { project: ['begin isolation level', 'with admin as', 'commit'], space: ['select exists (select'] };
     for (const [what, c] of Object.entries(counted)) {
-        assert.deepEqual(c.shape.slice(1, -1), what.includes('made') ? made : taken, what);
+        const one = what.startsWith('a Space') ? 'space' : 'project';
+        assert.deepEqual(c.shape.slice(1, -1), (what.includes('made') ? MADE : again)[one], what);
         assert.match(c.shape.at(-1) ?? '', /^select /, `${what}: the operation's row read again, last`);
-        assert.deepEqual([c.statements, c.roundTrips, c.mints], what.includes('made') ? [9, 15, 1] : [5, 8, 1], what);
+        const counts = what.includes('made') ? { project: [9, 15, 1], space: [18, 27, 1] } : { project: [5, 8, 1], space: [3, 6, 1] };
+        assert.deepEqual([c.statements, c.roundTrips, c.mints], counts[one], what);
         // The branch each took, by its answer's outcome: the row read again, after a COMMIT whose answer the route heard or lost.
         assert.deepEqual(c.outcome, what.includes('lost') ? { repeated: true, failure: 'CreationFailure', code: 'CONNECTION_CLOSED' } : { repeated: true }, what);
     }

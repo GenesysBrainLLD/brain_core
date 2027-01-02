@@ -1,5 +1,5 @@
 // What ANALYZE may keep of core, on a database made from the delivered DDL: a column whose values a person, a client or a model wrote, or
-// that stands for one, is sampled by no ANALYZE -- an operator's of the whole database included -- on its table, on a partitioned parent
+// that stands for one, an app's end user's own id among them, is sampled by no ANALYZE -- an operator's of the whole database included -- on its table, on a partitioned parent
 // and on each leaf a Space's creation makes, and so is an index's key that reads one (services/core/src/schema/columns.ts, SAMPLED_KINDS;
 // emit.ts; services/core/db/space_lexicon.sql): no statistic ever holds one of its values, so none is left behind by a deletion, an emptied
 // table's included. The product's ids, sets, digests, keys, counts and instants keep theirs, for the planner.
@@ -77,4 +77,16 @@ test('an operator\'s ANALYZE of the whole database samples no tag of a person an
     const sampled = await s.sql<Array<{ n: number }>>`SELECT count(*)::int AS n FROM pg_catalog.pg_stats
         WHERE schemaname = 'core' AND tablename IN ('passages', ${leaf}) AND attname = 'document_id'`;
     assert.equal(sampled[0]!.n, 2, 'a document\'s id, the product\'s, sampled on the table and on the leaf');
+});
+
+// @lesson -- red with an app's end user's own id sampled (columns.ts, UNSAMPLED_KINDS): no later ANALYZE samples a table left with no row, and it kept the ids of those a deletion took.
+test('an operator\'s ANALYZE of the whole database samples no id of an app\'s end user, which the statistics of a table that their deletions emptied would keep', WAITS, async () => {
+    await s.sql.begin(async (q) => {
+        await q`SET LOCAL session_replication_role = replica`;
+        await q`INSERT INTO core.end_users (end_user_id, project_id, app_id, idempotency_key_digest)
+            SELECT 'eu_beef' || pg_catalog.lpad(g::text, 20, '0'), 'prj_TEST', 'app_TEST', pg_catalog.encode(pg_catalog.sha256(g::text::bytea), 'hex') FROM pg_catalog.generate_series(1, 20) AS g`;
+    });
+    await s.sql.unsafe('ANALYZE');
+    assert.deepEqual(await statisticsHolding(s, ['eu_beef']), []);
+    assert.deepEqual(await heldWereItSampled(s, 'end_users', 'end_user_id', ['eu_beef']), ['end_users.end_user_id'], 'the reading\'s control: sampled, they would be held');
 });

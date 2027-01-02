@@ -7,7 +7,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { is } from 'drizzle-orm';
 import { getTableConfig, PgTable } from 'drizzle-orm/pg-core';
-import { kindOf, SAMPLED_KINDS, sampledColumn, UNSAMPLED_KINDS } from './columns.ts';
+import { kindOf, SAMPLED_KINDS, sampledColumn, UNSAMPLED_KINDS, WRITER_KINDS, type ColumnKind } from './columns.ts';
+import { columnsHolding } from './declared.ts';
 import * as schema from './index.ts';
 import { ERASURE_INVENTORY } from '../repositories/erasureInventory.ts';
 
@@ -41,6 +42,24 @@ test('a column is sampled where it holds a kind of the product\'s own or none de
             assert.equal(sampledColumn(c), kind === undefined || (SAMPLED_KINDS as readonly string[]).includes(kind), c.name);
         }
     }
+});
+
+// @lesson -- red with a column left out of its kind's, the second of its table declared so among them (declared.ts): the indexes that read it would keep whoever
+// wrote the rows past the deletion that took them.
+test('the columns that hold a kind are read across the whole schema, every one of a table that has several', () => {
+    const byKind = new Map<ColumnKind, string[]>();
+    for (const value of Object.values(schema)) {
+        if (!is(value, PgTable)) continue;
+        const cfg = getTableConfig(value as PgTable);
+        for (const c of cfg.columns) {
+            const kind = kindOf(c);
+            if (kind !== undefined) byKind.set(kind, [...byKind.get(kind) ?? [], `${cfg.name}.${c.name}`]);
+        }
+    }
+    const read = (kinds: readonly ColumnKind[]) => columnsHolding(kinds).map(({ table, column }) => `${table}.${column}`).sort();
+    for (const [kind, columns] of byKind) assert.deepEqual(read([kind]), columns.sort(), kind);
+    for (const kinds of Object.values(WRITER_KINDS)) assert.deepEqual(read(kinds), kinds.flatMap((kind) => byKind.get(kind)!).sort(), kinds.join(', '));
+    assert.ok(['conversations.actor_id', 'conversations.owner_id'].every((column) => read(WRITER_KINDS.account).includes(column)), 'the control: two of one table');
 });
 
 /**

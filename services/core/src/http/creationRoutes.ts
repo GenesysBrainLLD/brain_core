@@ -20,7 +20,7 @@ import { AdministrationReadFailure, readAdministrationCaller } from '../reposito
 import { PostgresSessionStore, SessionStoreFailure } from '../repositories/authenticationSessions.ts';
 import { EnclaveWrapStoreFailure, WrapAlreadyMinted } from '../repositories/enclaveWraps.ts';
 import {
-    CreationFailure, readProjectCreation, readSpaceCreation, writeProject, writeSpace, type CreationOperation, type MintedWrap, type ProjectCreated, type SpaceCreated, type Written,
+    CreationFailure, makeSpace, readProjectCreation, readSpaceCreation, writeProject, type CreationOperation, type MintedWrap, type ProjectCreated, type SpaceCreated, type Written,
 } from '../repositories/creations.ts';
 import type { Session, SessionProof, SessionRefusal } from '../session/ports.ts';
 import type { SessionReader } from '../session/sessions.ts';
@@ -303,7 +303,7 @@ export function createSpaceRoute(options: CreationRouteOptions): Handler {
             };
             let written: Written;
             try {
-                written = await db.transaction((tx) => writeSpace(tx, { proof, projectId, spaceId, name: body.name, description, operation, epochKey }));
+                written = await makeSpace(db, { proof, projectId, spaceId, name: body.name, description, operation, epochKey }, subject, () => request.timeLeft() - AFTER_THE_MINT_MS);
             } catch (error) {
                 if (isDefect(error)) return internal({ failure: (error as Error).name });
                 return answerUnknown(readAgain, error);

@@ -133,17 +133,17 @@ test('@lesson a write that is not in its version names none of its stages, thoug
     const w = await stageWorld(s);
     const { read } = await bySession(w);
     const sourceDoc = `pdf_${hex(8)}`;
-    const version = hex(16);
-    const one = await receive(s, w, { content: 'The depot is let from the first of March.', page: { sourceDoc, number: 1, version, pages: '1-2' } });
-    const two = await receive(s, w, { content: 'The rent is due on the first of each month.', page: { sourceDoc, number: 2, version, pages: '1-2' } });
-    // Page two held with an anchor past its length's bound: its contract refuses it as the first stage reads it.
+    const one = await receive(s, w, { content: 'The depot is let from the first of March.', page: { sourceDoc, number: 1 } });
+    const two = await receive(s, w, { content: 'The rent is due on the first of each month.', page: { sourceDoc, number: 2 } });
+    // Two pages each sent alone, page two held with an anchor past its length's bound: its contract refuses it as the first stage reads both.
     await s.sql`UPDATE core.ingest_jobs SET request = pg_catalog.jsonb_set(request, '{source,entityAnchors}', pg_catalog.to_jsonb(ARRAY[${`[ORG_${'a'.repeat(251)}]`}::pg_catalog.text]))
         WHERE job_id = ${two.jobId}`;
-    const [stage] = await claimed(s, [stageJob(two, 1)]);
+    const [stage] = await claimed(s, [stageJob(two, 1), stageJob(one, 1)]);
     assert.deepEqual(await runStageOne(firstPorts(w, s.db, embedder()), stage!), { kind: 'committed', written: 1, pagesRefused: 1 });
     const [kept, refused] = [(await read(one.jobId)).job, (await read(two.jobId)).job];
-    assert.deepEqual([kept.state, kept.version, kept.laterStages], ['succeeded', 1, [{ stage: 2, state: 'queued' }]]);
-    assert.deepEqual([refused.state, refused.version, refused.laterStages], ['refused', 1, []]);
+    const [next] = await s.sql<Array<{ state: string }>>`SELECT state FROM core.ingest_jobs WHERE project_id = ${w.projectId} AND document_version = 2 AND kind = 'stage' AND stage = 2`;
+    assert.deepEqual([kept.state, next?.state], ['succeeded', 'queued'], 'the control: page one written by the version page two was received into, whose next stage is to come');
+    assert.deepEqual([refused.state, refused.version, refused.laterStages], ['refused', 2, []]);
 
     // A page written twice before its stage reads it, each a version of its own: the later write's stage takes both, and the earlier changed
     // nothing.

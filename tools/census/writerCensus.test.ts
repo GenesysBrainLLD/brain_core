@@ -77,6 +77,7 @@ const DECLARED: ReadonlyArray<readonly [string, string, string, Barrier]> = [
     ['documents', STAGES, 'StageTransaction.transitionToLater', 'stage'],
     ['documents', STAGES, 'StageTransaction.writeBrief', 'stage'],
     ['memories', STAGES, 'StageTransaction.insertRecords>lotOf', 'stage'],
+    ['memories', STAGES, 'StageTransaction.replaceVersion', 'stage'],
     ['passage_lexicon', STAGES, 'StageTransaction.insertPassages', 'stage'],
     ['passages', STAGES, 'StageTransaction.attributePassages', 'stage'],
     ['passages', STAGES, 'StageTransaction.insertPassages', 'stage'],
@@ -161,6 +162,7 @@ const DECLARED: ReadonlyArray<readonly [string, string, string, Barrier]> = [
     ['documents', ERASURE, 'documentsDeleted', 'nothing'],
     ['documents', ERASURE, 'lockDocuments', 'nothing'],
     ['ingest_jobs', ERASURE, 'documentsDeleted', 'nothing'],
+    ['memories', ERASURE, 'documentsDeleted', 'nothing'],
     // What names a memory replaced, cleared at its deletion and settled once it has committed: the replacing documents it locks, every job that bound it (storeErasure.ts).
     ['documents', ERASURE, 'bindingsTaken', 'nothing'],
     ['ingest_jobs', ERASURE, 'bindingsTaken', 'nothing'],

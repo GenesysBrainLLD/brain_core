@@ -174,7 +174,7 @@ export async function installationWorld(t: TestContext, clone: string, held?: He
                     // its pause's end.
                     for (let owed = 1; owed > 0;) {
                         await upkeep.pass();
-                        owed = (await h.scratch.sql`SELECT 1 FROM core.upkeep_asks WHERE asked > served LIMIT 1`).length;
+                        owed = (await h.scratch.sql`SELECT 1 FROM core.upkeep_asks WHERE asked > served OR kind = 'index' LIMIT 1`).length;
                         if (owed > 0) past += ERASURE_PAUSE_MS.most;
                     }
                 }

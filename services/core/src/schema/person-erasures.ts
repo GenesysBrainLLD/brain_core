@@ -33,7 +33,7 @@ export const personErasures = core.table("person_erasures", {
     generation: bigint("generation", { mode: 'number' }).notNull(), // The generation of the classes that showed the ids, 0 for none published.
     identity: holds('person', text("identity")), // The identity the proposal was asked of, hers: until the record ends; none for an erasure by her account alone.
     identities: holds('person', jsonb("identities")), // The ids confirmed, ascending, each once, the erasure's whole list: until the record ends; with the identity or not at all.
-    account: holds('person', text("account")), // Her account, the subject whose writings it takes (services/core/src/repositories/writerRows.ts): until the record ends; none for an erasure by her identities alone.
+    account: holds('account', text("account")), // Her account, the subject whose writings it takes (services/core/src/repositories/writerRows.ts): until the record ends; none for an erasure by her identities alone.
     accountClosedAt: timestamp("account_closed_at", { withTimezone: true, mode: 'date' }), // When her account's step first ran: what she writes is taken for good once every request begun before it has ended.
     accountEpoch: bigint("account_epoch", { mode: 'number' }), // The logout epoch that closing raised, which her account's step deletes while it is the last; none where a live project gives her a right.
     accountDocuments: integer("account_documents").notNull().default(0), // The documents her account's step deleted, a count.
@@ -44,7 +44,7 @@ export const personErasures = core.table("person_erasures", {
     outcome: holds('count', jsonb("outcome")), // What the erasure came to, in counts, nothing that names her: once it ended.
     recipients: holds('count', jsonb("recipients")), // The destinations a release showed her names to, each with the day and how many releases: read by her identities' step before it writes her tags [REDACTED] in the release's lines, none before it; kept past the record's end, naming no one.
     step: smallint("step").notNull().default(0), // The steps it has done, in their order (services/core/src/repositories/erasureInventory.ts, ERASURE_STEPS).
-    confirmedBy: holds('person', text("confirmed_by")).notNull(), // The administrator who confirmed it, a subject: no FK, so that what they said outlives them.
+    confirmedBy: holds('account', text("confirmed_by")).notNull(), // The administrator who confirmed it, a subject: no FK, so that what they said outlives them.
     confirmedAt: timestamp("confirmed_at", { withTimezone: true, mode: 'date' }).notNull(), // When, the operation's instant.
     idempotencyKeyDigest: holds('digest', text("idempotency_key_digest")).notNull(), // The SHA-256 of the confirmation's Idempotency-Key: with its administrator, the operation it named.
     requestFingerprint: holds('person', text("request_fingerprint")), // Whether a request naming the operation again is the same request: a digest of her ids, until the record ends.

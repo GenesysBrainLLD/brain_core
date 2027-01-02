@@ -11,7 +11,7 @@ import { core } from './schemas.ts';
 
 export const identityOperations = core.table("identity_operations", {
     projectId: holds('id', text("project_id")).notNull(), // Part of the key; FK to projects ON DELETE CASCADE.
-    saidBy: holds('person', text("said_by")).notNull(), // The administrator whose operation it is, a subject: no FK, so that what they did outlives them.
+    saidBy: holds('account', text("said_by")).notNull(), // The administrator whose operation it is, a subject: no FK, so that what they did outlives them.
     idempotencyKeyDigest: holds('digest', text("idempotency_key_digest")).notNull(), // The SHA-256 of the operation's Idempotency-Key: with its administrator, the operation.
     requestFingerprint: holds('person', text("request_fingerprint")).notNull(), // Whether a request naming the operation again is the same request: a digest of its ids.
     outcome: holds('person', jsonb("outcome")).notNull(), // What it answered: the generation it published, the classes of the identities it named, the links refused among them.

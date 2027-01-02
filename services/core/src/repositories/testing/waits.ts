@@ -59,6 +59,13 @@ export async function heldWaiters(sql: postgres.Sql, database: string): Promise<
         ORDER BY w.pid`];
 }
 
+/** Of those that wait for a table (heldWaiters), whether each does with a snapshot, which a concurrent rebuild of an index would wait for. */
+export async function tableWaitersSnapshots(sql: postgres.Sql, database: string): Promise<boolean[]> {
+    const pids = (await heldWaiters(sql, database)).filter(({ locktype }) => locktype === 'relation').map(({ pid }) => pid);
+    const rows = await sql<Array<{ held: boolean }>>`SELECT a.backend_xmin IS NOT NULL AS held FROM pg_catalog.pg_stat_activity AS a WHERE a.pid = ANY (${pids}::int4[])`;
+    return rows.map(({ held }) => held);
+}
+
 /** How many of the lesson's backends of `database` wait on a lock a lesson's backend of `database` holds, or queued behind one that does. */
 export const heldWaits = async (sql: postgres.Sql, database: string): Promise<number> => (await heldWaiters(sql, database)).length;
 

@@ -28,7 +28,7 @@ import { everyRow, standingIn } from '../repositories/testing/columnScan.ts';
 import { answersHeld, held, heldAt } from '../repositories/testing/held.ts';
 import { receiptTicketOf } from '../repositories/testing/maskedJob.ts';
 import { insertCode, insertEdgeMcpToken, insertFlow, insertRefreshFamily, insertRefreshToken } from '../repositories/testing/edgeCredentials.ts';
-import { deadLeft, itemsHolding, statisticsHolding } from '../repositories/testing/residue.ts';
+import { deadLeft, itemsHolding, moreLike, statisticsHolding } from '../repositories/testing/residue.ts';
 import { createScratchDatabase, maintenanceUrl, type ScratchDatabase } from '../repositories/testing/scratchDatabase.ts';
 import { searchWorld } from '../repositories/testing/searchWorld.ts';
 import { statementLog } from '../repositories/testing/statementLog.ts';
@@ -362,9 +362,13 @@ for (const [written, idOf] of [['an app\'s', (key: StageKey) => key.appId], ['a 
 }
 
 // @lesson -- red with the erasure's end asking the upkeep of no table its account's step wrote (erasureRunner.ts, ERASURE_ROOTS), or of none its sign-ins' rows went from
-// (accountErasure.ts, ACCOUNT_ROOTS): the dead versions and the index entries of her memory ids, her requests, her sign-ins and her epoch kept her subject.
-test('once its upkeep is served an erasure by her account leaves no dead row version, no index entry and no statistic of what it took', WAITS, async (t) => {
+// (accountErasure.ts, ACCOUNT_ROOTS): the dead versions and the index entries of her memory ids, her requests, her sign-ins and her epoch kept her subject. Red with no round
+// of the indexes that keep her begun (erasureRunner.ts, ACCOUNT_ERASURE_ROOTS; writerIndexes.ts): the bounds of the pages that parted at her rows kept it, past every vacuum.
+test('once its upkeep is served an erasure by her account leaves no dead row version, no index entry, no bound of an index and no statistic of what it took', WAITS, async (t) => {
     const { w, hers, held } = await written();
+    const digest = (of: string) => `pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to('TEST ${w.projectId} ${of} ' || g, 'UTF8')), 'hex')`;
+    await moreLike(s, 'ingest_jobs', `job_id = '${hers.jobId}'`, { job_id: `'job_' || pg_catalog.left(${digest('job')}, 32)`, idempotency_key_digest: digest('key') }, 400);
+    await moreLike(s, 'memory_ids', `memory_id = '${hers.memoryId}'`, { memory_id: `pg_catalog.left(${digest('memory')}, 32)` }, 400);
     // Her only rights given up before: her account is closed with it, its epoch goes and the rows of her sign-ins, those her requests were asked under among them.
     for (const clusterId of ['default', 'annex']) await writerRemoved(s, { ...w, clusterId });
     const [subject, expiresAt] = [w.writer, new Date(START + 60_000)];
@@ -385,6 +389,7 @@ test('once its upkeep is served an erasure by her account leaves no dead row ver
         await made.pass();
     }
     assert.equal((await recordOf(w.projectId, erasureId)).finished, true);
+    assert.ok((await itemsHolding(s, ['ingest_jobs'], [w.writer])).some((at) => at.startsWith('ingest_jobs_operation_uq ')), 'the control: her rows gone, an index of them holds her');
     assert.ok(await upkeepServed(t, s) > 0, 'the upkeep served');
     await s.sql.unsafe('ANALYZE');
     const values = [w.writer, HER_WORD, HER_ENTRY, hers.memoryId, held.documentId];
@@ -396,7 +401,9 @@ test('once its upkeep is served an erasure by her account leaves no dead row ver
     // What the people's tables and the audit keep of an account is theirs, live rows and no more: every other table's pages hold none of her.
     const keeps = new Set(['users', 'cluster_members', 'audit_logs']);
     const rest = tables.filter((table) => !keeps.has(table));
-    assert.deepEqual(await itemsHolding(s, rest, [w.writer, HER_WORD, HER_ENTRY, hers.memoryId]), [], 'no row version and no index entry holds her');
+    assert.deepEqual(await itemsHolding(s, rest, [w.writer, HER_WORD, HER_ENTRY]), [], 'no row version, no index entry and no bound of an index holds her');
+    // An id of a write of hers names nobody: a bound may keep one until its index is built again, and an entry none.
+    assert.deepEqual(await itemsHolding(s, rest, [hers.memoryId], { bounds: false }), [], 'no row version and no index entry holds her write\'s id');
 });
 
 // @lesson -- red with the drain shorter than a ticket's life, or with none waited for (erasureRunner.ts, eraseByAccount): the page admitted before the closing

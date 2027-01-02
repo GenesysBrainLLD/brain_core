@@ -15,14 +15,20 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   stops every command that asks the core for anything, and the local MCP server: some went on with a session, as somebody else.
 - **A program that reads `gb`'s help under a pseudo-terminal asks for `--format json`**: with no format asked, help is now a person's text
   there. Any other answer stays JSON at a terminal as well.
+- **Where a person was erased, or a project or an app's end user deleted, under 1.0.x, the worker rebuilds the indexes that may still hold
+  an account's or an end user's identifier**, once, after its first start, while everybody goes on reading and writing: the making of a
+  Space alone waits, for the index under way (below). Keep free one and a half times as much disk as the largest of those indexes, for as
+  long as it lasts, some half a minute for each on ten million rows: [the installation's
+  guide](deploy/README.md#9-what-an-installation-holds-and-its-copies) prints their sizes.
 - **Read `gb`'s exit status, never a line of its standard error, to know whether a command failed**: commands that succeed now say there
   what they did.
 - **Make the copy before you upgrade, and keep it: it is the one way back.** The schema moves, so 1.0.3 and older no longer start on the
   data once this release has. The guides make that copy at every upgrade, and put it back: [on a
   server](deploy/README.md#6-an-upgrade-and-the-schemas-evolution), [on a Mac](docs/guide/install-mac.md#11-upgrading). What is written after
-  it is not in it, and what is deleted, erased or revoked after it is there again. The move is an index of the documents, a column of the
-  types and two acts more that the audit log may hold, made at the first start: a fraction of a second for 200,000 documents and as many
-  lines of the audit. No row changes, and nothing is masked, read or embedded again.
+  it is not in it, and what is deleted, erased or revoked after it is there again. The move is an index of the documents, what the clearing
+  up after a deletion needs, a column of the types and two acts more that the audit log may hold. It is made at the first start: a fraction
+  of a second for 200,000 documents and as many lines of the audit, and a second for every million end users of your apps. No row changes,
+  and nothing is masked, read or embedded again.
 - **Look at your model account's limits of a minute where your documents are dense.** One whose sections state fewer than 25 facts each asks
   for its records as before, a call a section. What a section states past them is asked for in calls of its own: of eight sections of some
   fifty facts, 24 calls and three times the input in the place of 8. On an account of a million tokens a minute an import of twenty such
@@ -55,7 +61,7 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 - A command's help in JSON names the flags every command takes too, `globalFlags`.
 - **A document sent whole from the command line**, `gb memories ingest --document <path> --whole`: its pages are one version, which takes
   the document's place once all of it is written; pages that the file no longer has go. Cut short, the same line completes it within a
-  week, with the same key.
+  week, with the same key. Refused whole as it is written (below), `--wait` and `--wait-all` say so, and the same line sends it again.
 - **A write followed to its end.** `--wait-all`, on `gb memories ingest` and on `gb jobs get`, goes on past the write's job, whose end is
   its first stage's, until its brief and its records are written, minutes later on a long document. Its exit status says how the last stage
   ended: 0 where it succeeded, 2 where it was refused, 1 where it failed or was abandoned. It is 0 too where a later version of the document
@@ -132,6 +138,12 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   memories ingest --document` and the SDKs' `ingestDocument` say that others follow; a program of several calls says it with `pagesFollow`,
   `pages_follow` in Python, or the header `GB-Pages-Follow: true`. Nothing changes for a page by itself, a document sent whole or a client
   of 1.0.x.
+- **A document sent whole is written whole or not at all.** Every page waits for the last, and one is refused where its key has ended by
+  then, or where a person was erased, a veto came or the masking profile began to mask more since it was masked. A reader then got the other
+  pages of the new edition beside that page of the one before, or a document with a page missing. Now the edition before stays, whole, and
+  every page's job ends `refused`, by that page's reason: send the whole file again. Where a newer edition is written first, a page refused
+  already keeps its reason and the others end with nothing written, `unchanged` `older_version`: so follow every page's job, and send that
+  file again only where it is still the edition to be read. A page sent alone is refused alone, as before.
 - An empty `GB_CREDENTIALS` still names no file, and the command goes on with the credential that comes next: the standard error now says
   so, with which, and to unset it or have it name a file.
 - The next step of a core's refusal is cut at 500 characters by `gb` and by its MCP server, as the rest of what a core writes in one is.
@@ -193,6 +205,28 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   unit; the values of a fact and its history; paths among records; an identity's roles and forms; who takes part in a record; and equal
   passages in a search. Of the two tags a read gives the one by which its reader is shown the name in clear. Nothing stored changes, and
   nothing has to be done.
+- **A page sent again and refused takes nothing from the write before it.** Where a page was sent alone twice before the core had written
+  either, and the second was refused -- its key had ended, a veto had come, or the masking profile had begun to mask more --, the first was
+  lost if the job of another page of the document ran first: it ended `older_version`, with nothing written, and a reader kept the page from
+  before both. The first is now written, whichever job runs first. Where the document's writes ask it to be published in two ways, the order
+  of their jobs decides, as before.
+- **No index keeps for good whom a deletion took.** An index copies some of its keys where no clean-up of the database reaches, so the
+  identifier of an erased account, or of a deleted end user, could stay there until somebody rebuilt that index by hand. The worker now
+  rebuilds each index that may hold one, by itself, while everybody goes on writing: at once after the first such deletion, and then once a
+  day at the most, for every one that has come by then. [How long one may stay](docs/guide/limits.md#deletion-and-erasure) is in the limits.
+- The database's own statistics hold no identifier of an end user any more. They kept some of each table's, a deleted one's too, until that
+  table was sampled again, and one left with no row never is.
+- **A record that a person shared with a company stays when the person is erased, though it writes the company as a place**, as one read off
+  a card's line does: it loses the person alone, `[REDACTED]` where they stood. It went whole, unlike the same record with the company's own
+  tag. A person written so keeps it too. What an earlier erasure took does not come back.
+- Making a Space while the database clears up after a deletion no longer holds every other write of the installation until the clearing ends.
+  It alone waits, for what is being cleared at that moment and for nothing after it. Where that one thing outlasts its request, as the rebuild
+  of an index of more than some seven million memories may, it is refused, `503`, as before: send it again.
+- Making a Space while documents are written and people search no longer meets them in a deadlock. It locked the tables that they share in
+  another order than theirs, and everybody waited until Postgres ended one of the two, a second later or more: the Space was refused, or the
+  document's work begun again.
+- Beside a long search or a backup, making a Space stops who comes after it for two seconds at the most, and not until either ends. It is
+  refused, `503`, where that outlasts its request, or where searches longer than two seconds come one upon another with no moment between.
 - The erasure of a person proposes what stands beside her on a card's line too, an e-mail or a telephone, where the line wrote her name as a
   company's or a place's; and it shows the passage that names her so. It reads those passages alone, not the rest of their page. Another
   contact's may stand in one, so check each before you confirm: nothing is erased that is not confirmed.
@@ -218,6 +252,10 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   version that is over are now taken into none, and each answer says `version` 0: look at it after a resumption.
 - `gb memories ingest --document`, refused for a version that is open, names a line that it takes, and how many pages it sends again.
 - `--wait`, ended by a page that another key sent, says that the document was sent, and which key follows it.
+- **A wait that cannot read a job to its end says first what it knows**: of a document, each page that is not written, with why, which pages
+  are not known, and the line that follows the first; of one memory, the line that follows its job. The failure and its exit status come
+  after, as they were. A signal that comes as a job is read ends the wait as one that comes between two reads, `interrupted`: it was told as
+  a failure of the CLI, whose step was to run the line again, which sends a document twice.
 - A refusal whose step says to wait for its `Retry-After` carries one, at the core and at the edge: `space_rekeying` had none, and the edge's
   `deadline_exceeded` neither. The clients wait the five seconds it says before they ask again.
 - `gb` says on the standard error where each issue of a refusal stands, whatever its status: of a `413` or a `422` it told none.

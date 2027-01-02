@@ -249,18 +249,20 @@ test('a document\'s new version counts a deletion of its project\'s texts where 
         const first = await stagedWith(w, keys);
         assert.deepEqual(await counted(w, () => again(w, first)), asking(outcome), `the version before holding a key in ${what}`);
     }
-    // A version of two pages, its first masked before an erasure the project's mark moved for: the stage takes the second and ends the first, refused.
-    for (const keyed of [true, false]) {
+    // Two pages, the first masked before an erasure the project's mark moved for: sent alone, the stage takes the second and ends the first, refused; sent
+    // whole, it takes neither, asks no stage after it, and ends both.
+    for (const whole of [false, true]) for (const keyed of [true, false]) {
         const w = await stageWorld(s);
-        const whole = { sourceDoc: `pdf_${hex(8)}`, version: hex(16), pages: '1-2' };
-        await receive(s, w, { content: 'TEST Page one, masked before.', page: { ...whole, number: 1 }, ...(keyed ? { erasureKeys: [keyOf('erased')] } : {}) });
+        const page = { sourceDoc: `pdf_${hex(8)}`, ...(whole ? { version: hex(16), pages: '1-2' } : {}) };
+        const one = await receive(s, w, { content: 'TEST Page one, masked before.', page: { ...page, number: 1 }, ...(keyed ? { erasureKeys: [keyOf('erased')] } : {}) });
         await s.sql`UPDATE core.erasure_marks SET mark = mark + 1 WHERE project_id = ${w.projectId}`;
-        const two = await receive(s, w, { content: 'TEST Page two, masked after.', page: { ...whole, number: 2 }, mark: await markOf(s, w) });
+        const two = await receive(s, w, { content: 'TEST Page two, masked after.', page: { ...page, number: 2 }, mark: await markOf(s, w) });
+        const jobs = await claimed(s, [...(whole ? [] : [stageJob(one, 1)]), stageJob(two, 1)]);
         const outcome = await counted(w, async () => {
-            const [one] = await claimed(s, [stageJob(two, 1)]);
-            assert.deepEqual(await runStageOne(firstPorts(w, s.db, embedder()), one!), { kind: 'committed', written: 1, pagesRefused: 1 }, 'the control: its second page taken, its first refused');
+            assert.deepEqual(await runStageOne(firstPorts(w, s.db, embedder()), jobs.at(-1)!), whole ? { kind: 'refused', outcome: { reason: 'masked_before_an_erasure' } }
+                : { kind: 'committed', written: 1, pagesRefused: 1 }, `the control: ${whole ? 'neither page taken' : 'its second page taken, its first refused'}`);
         });
-        assert.deepEqual(outcome, asking(keyed ? ONCE : NONE), `a page it ends ${keyed ? '' : 'not '}keyed`);
+        assert.deepEqual(outcome, whole ? (keyed ? ONCE : NONE) : asking(keyed ? ONCE : NONE), `${whole ? 'an edition' : 'a page'} it ends ${keyed ? '' : 'not '}keyed`);
     }
 });
 

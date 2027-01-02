@@ -106,9 +106,12 @@ export class ErasureRequestsInFlight extends Error {
 
 /**
  * The upkeep's roots at an erasure's end: every table that held her, and those it moves holding no person -- its mark, the identity steps
- * it asks, the vocabulary's parts its counts' trigger counts down --; and those her account's step wrote.
+ * it asks, the vocabulary's parts its counts' trigger counts down --; and those her rows were in.
  */
-const ERASURE_ROOTS = [...new Set([...TABLES_HOLDING_HER, 'erasure_marks', 'identity_steps', 'vocabulary_parts', ...WRITER_ROOTS, ...ACCOUNT_ROOTS])];
+const ERASURE_ROOTS = [...new Set([...TABLES_HOLDING_HER, 'erasure_marks', 'identity_steps', 'vocabulary_parts', ...WRITER_ROOTS])];
+
+/** Those of an erasure by account: her account's tables too, whose asks tell that an account was taken for good (repositories/writerIndexes.ts). */
+const ACCOUNT_ERASURE_ROOTS = [...ERASURE_ROOTS, ...ACCOUNT_ROOTS];
 
 /** How many times one attempt runs the stores' step: once, and again for a text a reading found her in or for rows a writer older than the mark left meanwhile. */
 const REWINDS_MOST = 3;
@@ -248,7 +251,7 @@ export function createErasureRunner(options: ErasureRunnerOptions): ErasureRunne
                 identities: taken.identities?.length ?? 0, generation: report?.published ?? null, deleted: report?.deleted ?? null, rewritten: report?.rewritten ?? null,
                 retired: report?.retired.length ?? 0, pagesEnded: report?.pagesEnded ?? 0, writesResealed: report?.writes.length ?? 0,
             });
-            await askUpkeep(tx, { roots: ERASURE_ROOTS, spaces: [] });
+            await askUpkeep(tx, { roots: taken.account === null ? ERASURE_ROOTS : ACCOUNT_ERASURE_ROOTS, spaces: [] });
         });
     }
 

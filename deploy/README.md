@@ -841,6 +841,13 @@ such a server it outlasts the block's wait: once `kubectl -n genesysbrain logs <
 7](#7-what-the-processes-ask-of-the-deployment), "The database's lock table"). And once the new image has started on the volume, the older
 one's pg_textsearch no longer opens an index that the new one has written in: from there only the copy goes back.
 
+**The indexes that kept whoever was erased, from any 1.0.x**: where a person was erased, or a project or an app's end user deleted, under that
+release, the worker rebuilds once, after its first start and by itself, each index that may still hold an account's or an end user's
+identifier; what that release left does not say whether the person had an account, or the project an end user. No read and no write waits for
+it, and the making of a Space waits for the index under way: some half a minute an index on ten million rows, one at a time, each with one and
+a half times as much free disk as the index it rebuilds (section 9, "What a deletion leaves in the database's pages", prints their sizes).
+What the older release deletes after a way back, on the copy, has its rebuild at the next upgrade in the same way.
+
 How long the core stays stopped is the installation's own, its host's and its GPU's, and an installation times it on its own host: it is
 stopped from the first line of the block that scales it to zero until its pods are ready again, after the second apply. The database's copy
 and its reading are within that time, and so are the rebuilds, where they are due: each lasts as long as the database is large. Each
@@ -1328,9 +1335,15 @@ nothing of them changed (`schema_refused`).
   pause, so one document whose own deletion runs past 20 s holds its Space's deletion at each try. The upkeep after a deletion or an
   erasure -- a Space's index rebuilt, its partitions vacuumed -- runs on a connection of its own, each statement bounded at 15 minutes
   and each wait for a lock at 5 s: a lock held puts a table off, and a statement cut short is put off and tried again, so a VACUUM whose
-  own work runs past 15 minutes is put off at each pass and never done. A person's erasure that touched a Space waits for its upkeep: a
-  Space whose rebuild takes longer holds its erasure, which the watch's `deletions.erasures`, where it runs, tells after an hour. An
-  erasure whose worker stops is taken over by another after its lease, 30 minutes (section 11, "Work put off").
+  own work runs past 15 minutes is put off at each pass and never done. The rebuild of an index that may hold an account or an end user
+  (section 9, "What a deletion leaves in the database's pages") has no bound on its run, and 15 minutes on each wait, or one minute on
+  `core.memories` and `core.passages`. A person's erasure that touched a Space waits for its upkeep: a Space whose rebuild takes longer
+  holds its erasure, and so do the rebuilds asked before it, which the watch's `deletions.erasures`, where it runs, tells after an hour. An
+  erasure whose worker stops is taken over by another after its lease, 30 minutes (section 11, "Work put off"). The making of a Space waits
+  for the upkeep of either of those two tables that is under way, and goes before the next: a vacuum gives way to it within a second, or
+  within 8 s where it has given way before, and a rebuild is waited for to its end. Where one rebuild outlasts the request, 20 s, the making
+  is refused, 503. A vacuum that gave way is taken again after its pause: one that lasts more than 8 s comes to its end where no Space is
+  made meanwhile.
 - **A person's bar.** Disabling a person at the issuer stops her next sign-in, not what she holds: a session lives to its end, an hour at
   most, and an API key to its own, 90 days unless its issuer set another, a year at most, and no request asks the issuer. When a person
   leaves, or her account is compromised, the operator bars her subject, the issuer's name for her:
@@ -1652,14 +1665,47 @@ the upload up keeps the parts until that rule takes them.
 **What a deletion leaves in the database's pages.** After a deletion or an erasure, the upkeep runs `VACUUM (FREEZE, INDEX_CLEANUP ON,
 ANALYZE)` on each table and each Space it touched. Once it has run, no row version or index entry of what the deletion took is left for
 a query to reach, and no statistic of the database holds a value a person, a client or a model wrote: those columns are sampled by no
-ANALYZE (`services/core/src/schema/columns.ts`). A table or a Space's partition a deletion emptied keeps the statistics of its other
-columns -- ids, digests, counts, instants -- until an ANALYZE samples it again; the two partitioned parents, `core.passage_lexicon` and
+ANALYZE, nor is one that holds who wrote it, an account or an app's end user (`services/core/src/schema/columns.ts`). A table or a Space's
+partition a deletion emptied keeps the statistics of its other columns -- the product's own ids, digests, counts, instants -- until an ANALYZE
+samples it with a row in it, since one of an empty table writes none; the two partitioned parents, `core.passage_lexicon` and
 `core.record_vectors`, have statistics only where an operator runs ANALYZE on the parent, which autovacuum never does. The database's
-pages keep a deleted entry's bytes until they are written over, and so do the copies taken of them. A btree index's inner pages copy
-keys of its entries, and no VACUUM takes them: only a REINDEX or a rewrite of the table does, which the product runs on a Space's words
-index alone (`REINDEX INDEX CONCURRENTLY`). So a person's subject can stay in the inner pages of `core.ingest_jobs`' index of an
-operation (`ingest_jobs_operation_uq`, keyed by its actor) past her erasure, and in the copies of those pages, until an operator
-rebuilds that index. The upkeep's first run after a table's or a Space's writes freezes every page those writes left unfrozen, writing
+pages keep a deleted entry's bytes until they are written over, and so do the copies taken of them.
+
+A btree index's inner pages and the bounds of its leaves copy keys of its entries, and no VACUUM takes them: only a rebuild does
+(`REINDEX INDEX CONCURRENTLY`), which no read and no write waits for. After any deletion the upkeep rebuilds so the index of the words of each
+Space it touched. Where an erasure took an account, or a deletion an app's end user or a project, whose end users go with it, it rebuilds each
+index whose key may hold whoever wrote, of the tables that deletion took rows from, one index at a time and in rounds, one a day at the most:
+a round begins at the first such deletion, or a day after the last one began, once the vacuum of those tables is asked for, and serves every
+such deletion by then.
+
+So **the identifier of an erased account, or of a deleted end user, may stay in an index's file for a day, and for as long as a round
+lasts**, where no query reads it. It stays longer only while the round cannot go on: a transaction left open that holds a snapshot or one of
+those tables, a `pg_dump`'s too, puts the rebuilds off until it ends (section 11, "Work put off"). A person's name may stay there as well where
+the name of a record type held it in clear, which their erasure changes to `redacted_<n>`, and no round takes it. Once an erasure has named a
+type so, this does:
+
+```sh
+kubectl -n genesysbrain exec database-0 -c postgres -- psql -U postgres -d genesysbrain -c "REINDEX INDEX CONCURRENTLY core.memories_memory_type_idx" \
+  -c "REINDEX INDEX CONCURRENTLY core.record_types_pk" -c "REINDEX INDEX CONCURRENTLY core.vocabulary_units_type_uq"
+```
+
+A rebuild needs room for the new index, for its sorting and for its log, which stays on the database's volume until the archive takes it: of
+an index of 334 MB tried, 489 MB in all. Keep free one and a half times the size of the largest, which this prints first.
+
+```sh
+kubectl -n genesysbrain exec database-0 -c postgres -- psql -U postgres -d genesysbrain -Atc "SELECT indexrelid::regclass, pg_size_pretty(pg_relation_size(indexrelid))
+  FROM pg_index WHERE indrelid IN (SELECT oid FROM pg_class WHERE relnamespace = 'core'::regnamespace)
+  ORDER BY pg_relation_size(indexrelid) DESC LIMIT 5"
+```
+
+A rebuild cut short, its server ended, the disk filled, or a transaction begun since still there past its wait, leaves beside the index
+another, by its name with `_ccnew` or `_ccold` after it. It serves no read, and may hold what the index did; the writes go on. The upkeep
+takes it away by itself before the next rebuild on its table, which it begins again at its next try. A drop wants the table with nobody at
+it: it waits half a second at the most, whoever comes meanwhile waiting behind it, and where the table was never free it is tried again
+after its pause. On a table whose transactions leave it no such moment it stays until they do: `work_put_off` says so at each try,
+`upkeep_index`, `lock_held`.
+
+The upkeep's first run after a table's or a Space's writes freezes every page those writes left unfrozen, writing
 about as much WAL as those pages hold, which the archive copies as any WAL and which stays on the database's volume until the archive
 takes it; later runs skip those pages until they are written again.
 
@@ -2086,14 +2132,14 @@ patches:
 
 **Work put off.** A piece of the worker's queued work that cannot finish is put off and tried again after a pause that doubles from 5 s
 to 10 minutes, each put-off one `work_put_off` line: the work (`space_deletion`, `project_deletion`, `end_user_deletion`, `kept_names`,
-`retiring_identities`, `upkeep_root`, `upkeep_table`, `upkeep_space`), the reason, the class of the code that ended it, the attempts in a
+`retiring_identities`, `upkeep_root`, `upkeep_table`, `upkeep_index`, `upkeep_space`), the reason, the class of the code that ended it, the attempts in a
 row and the pause, never an id (`services/core/src/log/events.ts`). The reasons:
 
 | Reason | What held the work |
 |---|---|
-| `lock_held` | another statement held a lock: a deletion's step asks its lock without waiting, and the upkeep waits 5 s for one. A Space's last step drops the Space's partitions of `core.passage_lexicon` and `core.record_vectors` so, and any statement holding either table puts that Space's deletion off, an operator's query among them |
-| `statement_bound` | a statement ran past its bound, 20 s for a deletion's step, 15 minutes for an upkeep's vacuum or index rebuild: a vacuum whose own work takes longer is put off at every pass and never finishes |
-| `snapshot_held` | an open transaction still holds a snapshot older than the work, which waits for it to end |
+| `lock_held` | another statement held a lock: a deletion's step asks its lock without waiting, and the upkeep waits 5 s for one. A Space's last step drops the Space's partitions of `core.passage_lexicon` and `core.record_vectors` so, and any statement holding either table puts that Space's deletion off, an operator's query among them. A vacuum that gave way to the making of a Space says so too, and an index beside which a rebuild cut short left another that could not be dropped yet (section 9, "What a deletion leaves in the database's pages") |
+| `statement_bound` | a statement ran past its bound, 20 s for a deletion's step, 15 minutes for an upkeep's vacuum or the rebuild of a Space's index: a vacuum whose own work takes longer is put off at every pass and never finishes |
+| `snapshot_held` | an open transaction still holds a snapshot older than the work, or, of an index to rebuild, its table: the work waits for it to end |
 | `masker_unavailable`, `masker_refused` | a Space's purge that would delete the last value of a name asks the masker first, and waits until the masker answers |
 | `statement` | a statement failed otherwise |
 

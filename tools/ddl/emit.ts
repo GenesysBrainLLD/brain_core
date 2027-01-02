@@ -69,6 +69,9 @@ export const WRITTEN_IN_A_TRANSITION = 'services/core/db/written_in_a_transition
 /** core.space_lexicon_made(), _gone() and _tidied(key): a Space's partitions of core.passage_lexicon and core.record_vectors, and its BM25 index. SQL copied as it is. */
 export const SPACE_LEXICON = 'services/core/db/space_lexicon.sql';
 
+/** core.index_leftover_dropped(text): what a concurrent rebuild of an index, cut short, left beside it, dropped by the service's upkeep. SQL copied as it is. */
+export const INDEX_LEFTOVER = 'services/core/db/index_leftover.sql';
+
 /** core.lexical_query(text): a question's words, each lexeme once, as the search statement hands them to BM25. SQL copied as it is. */
 export const LEXICAL_QUERY = 'services/core/db/lexical_query.sql';
 
@@ -87,7 +90,7 @@ export const UNIT_FRONT = 'services/core/db/unit_front.sql';
 /** The functions the CHECKs, the triggers and the ingest's statements call, in the order the DDL creates them. */
 export const FUNCTIONS = [
     ALL_DISTINCT, ALL_MATCH, DISTINCT_WITHIN, RAISE_GB, TYPE_CONTRACT_OK, VALUE_SUBJECTS_OK, MENTION_LOOKUP_OK, ASCENDING_SET, ERASURE_MARK_BORN, DELETION_COUNTER_BORN, TAGS_HOLD, SOURCE_FINGERPRINT,
-    FINGERPRINT_HOLDS, TRANSITION_NOTED, WRITTEN_IN_A_TRANSITION, SPACE_LEXICON, LEXICAL_QUERY, VOCABULARY_COUNTED, CHANGE_TICKETED, DOCUMENT_FENCED, UNIT_FRONT,
+    FINGERPRINT_HOLDS, TRANSITION_NOTED, WRITTEN_IN_A_TRANSITION, SPACE_LEXICON, INDEX_LEFTOVER, LEXICAL_QUERY, VOCABULARY_COUNTED, CHANGE_TICKETED, DOCUMENT_FENCED, UNIT_FRONT,
 ];
 
 /** The foreign keys checked at COMMIT, which Drizzle cannot declare: each entry's note says why. */

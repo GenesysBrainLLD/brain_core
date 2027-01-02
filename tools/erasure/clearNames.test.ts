@@ -858,10 +858,10 @@ for (const [by, stage] of [['its brief by her key', 3], ['a passage by her tag a
     });
 }
 
-// @lesson -- a document done with whose next version is being received as she is erased: the pages that version has no new text of are carried, and its later
+// @lesson -- a document done with, a page of it sent again as she is erased: the pages its next version has no new text of are carried, and its later
 // stages, past her erasure, wrote her name, which no masking had read in one, into a new brief and a new record, with the very key her erasure had looked for.
 // Red with no text read after her rows went (erasureReading.ts, passagesLot): no handle of hers names that page.
-test('a document done with, its next version being received as she is erased: that version, complete after, carries no name of hers that no masking read, and its stages write none', async (t: TestContext) => {
+test('a document done with, a page of it sent again as she is erased: its next version carries no name of hers that no masking read, and its stages write none', async (t: TestContext) => {
     const w = await stageWorld(s);
     const keys = deriveTagKeys(new Uint8Array(32).fill(84));
     t.after(() => forgetTagKeys(keys));
@@ -875,7 +875,8 @@ test('a document done with, its next version being received as she is erased: th
     const unnamed = leaseDoubles(keys, 'The tenant', { erasureKeys: [], pieceKeys: [] });
     const three = await throughStages(s, w, await page(2, '5e', 'TEST The ledger of March.'), 3, unnamed);
     assert.equal(await endOf(runStageThree(laterPorts(w, s.db, unnamed), three)), 'committed');
-    await page(1, '6e', 'TEST The lease, in its second edition.');
+    const alone = (number: number, content: string) => receive(s, w, { content, page: { sourceDoc, number }, vocabulary: maskedTextEntries(keys, content).vocabulary.entries });
+    const again = await alone(1, 'TEST The lease, in its second edition.');
     const holding = async () => (await s.sql<{ at: string }[]>`SELECT 'passage' AS at FROM core.passages WHERE project_id = ${w.projectId} AND strpos(text, 'Velrin') > 0
         UNION ALL SELECT 'brief' FROM core.documents WHERE project_id = ${w.projectId} AND strpos(brief::text, 'Velrin') > 0
         UNION ALL SELECT 'record' FROM core.memories WHERE project_id = ${w.projectId} AND strpos(content, 'Velrin') > 0`).map((row) => row.at);
@@ -883,13 +884,15 @@ test('a document done with, its next version being received as she is erased: th
     assert.deepEqual([{ ...at }, await holding()], [{ version: 1, stage: 3, received_version: 2 }, ['passage']], 'the control');
     await erased(t, w, keys, 'velrin othmere', 'f');
     assert.deepEqual(await holding(), []);
-    // Its first page refused with her erasure, the version completes with its second, and carries the first as its readers see it.
+    // Its first page, sent again, refused with her erasure; the version its second makes carries the first as its readers see it.
+    const [refused] = await claimed(s, [stageJob(again, 1)]);
+    assert.equal(await endOf(runStageOne(firstPorts(w, s.db, embedder()), refused!)), 'refused');
     const doubles = leaseDoubles(keys, name, its);
-    const last = await throughStages(s, w, await page(2, '6e', 'TEST The ledger of April.'), 3, doubles);
+    const last = await throughStages(s, w, await alone(2, 'TEST The ledger of April.'), 3, doubles);
     assert.equal(await endOf(runStageThree(laterPorts(w, s.db, doubles), last)), 'committed');
     const [done] = await s.sql<{ version: number; carried: boolean }[]>`SELECT version, EXISTS (SELECT 1 FROM core.passages p WHERE p.project_id = d.project_id AND p.text = 'TEST [REDACTED] signed the lease at noon.') AS carried
         FROM core.documents d WHERE project_id = ${w.projectId}`;
-    assert.deepEqual([{ ...done }, await holding()], [{ version: 2, carried: true }, []]);
+    assert.deepEqual([{ ...done }, await holding()], [{ version: 3, carried: true }, []]);
 });
 
 // @lesson -- a type keeps no key of its names: its text is rewritten with the other names whole in clear in the document it was generated from,

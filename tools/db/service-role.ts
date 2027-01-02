@@ -44,7 +44,7 @@ import { confirmErasure, listPersonErasures, readErasureOperation, readErasurePr
 import { readEdgeListCaller, readIdentityList } from '../../services/core/src/repositories/identityList.ts';
 import { checkKept, holdDictionary, othersAmong, owedKeptCheck, putOffKeptCheck, readHandleMaterial, replaceDictionary } from '../../services/core/src/repositories/erasureMaterial.ts';
 import { KEEPS, keptBy } from '../../services/core/src/masker/testing/untold.ts';
-import { attemptsOver, closeAccount, closeAccountAgain, endAccount, sessionsReadUntil, takeAccountRows } from '../../services/core/src/repositories/accountErasure.ts';
+import { ACCOUNT_ROOTS, attemptsOver, closeAccount, closeAccountAgain, endAccount, sessionsReadUntil, takeAccountRows } from '../../services/core/src/repositories/accountErasure.ts';
 import { readWriterLeft, WRITER_PARTS, writerOf } from '../../services/core/src/repositories/writerRows.ts';
 import {
     claimPersonErasure, endPersonErasure, holdErasure, keepProgress, nextPersonErasureDue, recordErasureStep, recordSpacesUpkept, releasePersonErasure, rewindPersonErasure,
@@ -79,7 +79,7 @@ import { addAdministrator, addMember, listAdministrators, listMembers, readGrant
 import { createClosingGrant, deleteClosingGrant, listClosingGrants, readClosingGrantOperation } from '../../services/core/src/repositories/closingGrants.ts';
 import { declareVersion, readDeclaration, setTypeState, setTypeWriters } from '../../services/core/src/repositories/typeDeclarations.ts';
 import { getKeyStatement, listKeysStatement, readBarAccount, readDelegationAfter, readKeyAsked, revokeKeyStatement } from '../../services/core/src/repositories/delegation.ts';
-import { readProjectCreation, readSpaceCreation, writeProject, writeSpace } from '../../services/core/src/repositories/creations.ts';
+import { makeSpace, readProjectCreation, readSpaceCreation, writeProject } from '../../services/core/src/repositories/creations.ts';
 import { discoverProjects } from '../../services/core/src/repositories/discovery.ts';
 import { sweepAccounts } from '../../services/core/src/repositories/accountSweep.ts';
 import { sweepAuditLogs } from '../../services/core/src/repositories/auditSweep.ts';
@@ -94,6 +94,8 @@ import { INGEST_JOB_LEASE_MARGIN_MS, INGEST_QUEUE_BATCH } from '../../services/c
 import { END_USER_KEPT_MS } from '../../services/core/src/worker/deletionRunner.ts';
 import { UPKEEP_STATEMENTS } from '../../services/core/src/worker/upkeepRunner.ts';
 import { askUpkeep, boundMaintenance, claimUpkeep, endUpkeep, nextUpkeepDue, releaseUpkeep, renewUpkeep, runUpkeep } from '../../services/core/src/repositories/upkeep.ts';
+import { afterSpaces, heldForSpace, othersGone, vacuumWaitedFor } from '../../services/core/src/repositories/spaceReservation.ts';
+import { beginRound, nextRound } from '../../services/core/src/repositories/writerIndexes.ts';
 import { readApiKey } from '../../services/core/src/repositories/apiKeys.ts';
 import { markEndUserDeleted, readEndUserCreation, readEndUserDeletion, writeEndUser } from '../../services/core/src/repositories/endUsers.ts';
 import { writeConversation } from '../../services/core/src/repositories/conversations.ts';
@@ -168,6 +170,8 @@ const COMPUTE_WRAP = Buffer.alloc(60, 0x5a);
  */
 const ERASED = `[PERSON_${'5c'.repeat(8)}]`;
 const STAYS = `[PERSON_${'5b'.repeat(8)}]`;
+/** A name the same record writes as a place, which the erasure asks the registry whether it is a person's or an organization's. */
+const AS_A_PLACE = `[LOCATION_${'5f'.repeat(8)}]`;
 const ERASED_DOCUMENT = `doc_${'5c'.repeat(16)}`;
 /**
  * A conversation whose answer names the person erased, and whose turn names her with a value of hers that a later answer cites by its tag
@@ -403,6 +407,69 @@ function messageOf(error: unknown): string {
 
 /** A session of its own, as the URL's user, for a step that needs one no other step has used. */
 type Session = () => { db: Database; close: () => Promise<void> };
+
+/** What a rebuild of core's index `index` cut short leaves beside it, made as the role: one that waits for an older snapshot past its bound. Whether it is there. */
+async function leftBeside(session: Session, index: string): Promise<boolean> {
+    const [older, rebuild] = [session(), session()];
+    try {
+        await rebuild.db.execute(sql`SELECT pg_catalog.set_config('lock_timeout', '200ms', false)`);
+        await older.db.transaction(async (tx) => {
+            await tx.execute(sql`SELECT 1 FROM core.projects LIMIT 1`);
+            await rebuild.db.execute(sql`REINDEX INDEX CONCURRENTLY core.${sql.identifier(index)}`).catch(() => undefined);
+        }, { isolationLevel: 'repeatable read' });
+        const [row] = await rebuild.db.execute<{ left: boolean }>(sql`SELECT pg_catalog.to_regclass(${`core.${index}_ccnew`}) IS NOT NULL AS "left"`);
+        return row?.left === true;
+    } finally {
+        await Promise.all([older.close(), rebuild.close()]);
+    }
+}
+
+/**
+ * Whether the role may cut short a session of its own that holds core's table `table` as a vacuum does, for a Space's making that waits for it, and then takes the upkeep's turn there behind
+ * that making, which waits for a search that it finds at its tables to end.
+ */
+async function sharedWithAMaking(db: Database, session: Session, table: string): Promise<boolean> {
+    const [holder, waiter, searcher] = [session(), session(), session()];
+    const until = async (seen: () => Promise<boolean>): Promise<boolean> => {
+        for (let looks = 0; looks < 500; looks += 1) {
+            if (await seen()) return true;
+            await new Promise((resolve) => { setTimeout(resolve, 10); });
+        }
+        return false;
+    };
+    let made!: () => void;
+    const over = new Promise<void>((resolve) => { made = resolve; });
+    try {
+        const pid = await boundMaintenance(holder.db, UPKEEP_STATEMENTS);
+        let making: Promise<boolean> = Promise.resolve(false);
+        const cut = await holder.db.transaction(async (tx) => {
+            await tx.execute(sql`LOCK TABLE core.${sql.identifier(table)} IN SHARE UPDATE EXCLUSIVE MODE`);
+            making = waiter.db.transaction(async (other) => {
+                await heldForSpace(other, () => 20_000);
+                let alone = Promise.resolve(false);
+                const found = await searcher.db.transaction(async (search) => {
+                    await search.execute(sql`SELECT 1 FROM core.passage_lexicon LIMIT 1`);
+                    return new Promise<boolean>((ends) => {
+                        alone = othersGone(other, () => { ends(true); return 20_000; }, 0);
+                        alone.then(() => { ends(false); }, () => { ends(false); });
+                    });
+                });
+                const gone = await alone;
+                await over;
+                return found && gone;
+            });
+            return until(() => vacuumWaitedFor(db, pid, table, true));
+        });
+        const turn = afterSpaces(holder.db, table);
+        const behind = await until(async () => (await db.execute(sql`SELECT 1 FROM pg_catalog.pg_locks l WHERE l.pid = ${pid} AND NOT l.granted`)).length > 0);
+        made();
+        await turn;
+        return cut && behind && await making;
+    } finally {
+        made();
+        await Promise.all([holder.close(), waiter.close(), searcher.close()]);
+    }
+}
 
 /** Runs each step in order, recording its outcome; a step that throws fails alone, and the next one still runs. */
 async function steps(db: Database, role: string, session: Session): Promise<Step[]> {
@@ -888,7 +955,7 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
             await tx.execute(sql`INSERT INTO core.memories (project_id, cluster_id, memory_id, owner_kind, owner_id, memory_type, type_version, document_id,
                                      document_version, source_fingerprint, passage_ordinal, erasure_mark, evidence, tags, content, extracted_fields, tier3_ns)
                                  VALUES (${PROJECT}, ${SPACE}, ${SHARED_MEMORY_ID}, 'subject', ${SUBJECT}, ${IN_CLEAR_TYPE}, 1, ${ERASED_DOCUMENT}, 1, ${'5c'.repeat(32)},
-                                         1, 0, ${`${ERASED} and ${STAYS}`}, ${sql.param([ERASED, STAYS])}::pg_catalog.text[], ${`${ERASED} kept the minutes with ${STAYS}.`},
+                                         1, 0, ${`${ERASED} and ${STAYS}`}, ${sql.param([ERASED, STAYS, AS_A_PLACE])}::pg_catalog.text[], ${`${ERASED} kept the minutes with ${STAYS} at ${AS_A_PLACE}.`},
                                          ${JSON.stringify({ [IN_CLEAR_FIELD]: 'a half' })}::jsonb, ${SHARED_WRITE})`);
             // Its vector, in its Space's partition: the erasure clears it with the statement it rewrites, and again where the field it
             // names follows a name renamed.
@@ -1365,14 +1432,21 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
         const none = await purgeDeletedSpace(db, markDue(), INGEST_QUEUE_BATCH, KEEPS);
         // The upkeep the deletion asked, and a Space's asked of the project's own: each claimed, its lease renewed, run as the role under its
         // MAINTAIN on a connection of its own, its bounds set there before each run as the worker's runner sets them, and served; one put
-        // off and let go, then the next instant due read, none.
-        await db.transaction((tx) => askUpkeep(tx, { roots: [], spaces: [{ projectId: PROJECT, clusterId: SPACE }] }));
+        // off and let go, then the next instant due read, none. An account taken for good has a round of the indexes that keep it begun once its tables
+        // are asked, each rebuilt under the same MAINTAIN, and what a rebuild cut short left on a table of theirs dropped by the function that may.
+        await db.transaction((tx) => askUpkeep(tx, { roots: ACCOUNT_ROOTS, spaces: [{ projectId: PROJECT, clusterId: SPACE }] }));
+        const beside = await leftBeside(session, 'logout_epochs_pk');
         let served = 0;
+        let rebuilt = 0;
         let putOff = 0;
         let lost = 0;
+        let shared = false;
         const maintenance = session();
         try {
-            for (let claim = await claimUpkeep(db, Date.now(), randomUUID(), 60_000); claim !== null; claim = await claimUpkeep(db, Date.now(), randomUUID(), 60_000)) {
+            for (;;) {
+                await beginRound(db, Date.now());
+                const claim = await claimUpkeep(db, Date.now(), randomUUID(), 60_000);
+                if (claim === null) break;
                 if (putOff === 0) {
                     putOff += 1;
                     await releaseUpkeep(db, claim, 'snapshot_held', Date.now() - 1);
@@ -1380,13 +1454,17 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
                 }
                 if (!await renewUpkeep(db, claim, Date.now() + 60_000)) lost += 1;
                 await boundMaintenance(maintenance.db, UPKEEP_STATEMENTS);
-                if (await runUpkeep(maintenance.db, claim) === 'served') served += 1;
+                if (await runUpkeep(maintenance.db, claim) === 'served') {
+                    served += 1;
+                    rebuilt += claim.kind === 'index' ? 1 : 0;
+                }
                 await endUpkeep(db, claim, Date.now());
             }
+            shared = await sharedWithAMaking(db, session, 'memories');
         } finally {
             await maintenance.close();
         }
-        const due = await nextUpkeepDue(db);
+        const due = [await nextUpkeepDue(db), await nextRound(db, Date.now())];
         await putOffPurge(db, new PurgeStepFailure({ projectId: GONE_PROJECT, spaceId: null, endUserId: null }, 0, true, new DeletionFailure('57014')), Date.now() - 1);
         const steps = [await purgeDeletedProject(db, markDue(), INGEST_QUEUE_BATCH), await purgeDeletedProject(db, markDue(), INGEST_QUEUE_BATCH), await purgeDeletedProject(db, markDue(), INGEST_QUEUE_BATCH)];
         // No mark left due: the day's batch the document's deletion fed is the batch's, past its day.
@@ -1401,8 +1479,8 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
             purged?.spaceId === GONE_SPACE && none === null && steps[0]?.spaceId === LEFT_SPACE && steps[1]?.projectId === GONE_PROJECT && steps[1].spaceId === null
                 && steps[2] === null && marked !== null && left === null && spaceOff?.attempts === 1 && spaceOff.failure === 'lock_held' ? undefined
                 : `the worker's deletions answered ${JSON.stringify([spaceOff, marked, purged, none, ...steps, left])}`,
-            served > 5 && putOff === 1 && lost === 0 && due === null ? undefined
-                : `the upkeep served ${served}, lost ${lost} leases renewing, put off ${putOff}, and read ${String(due)} as the next due`,
+            served > 5 && rebuilt > 5 && beside && shared && putOff === 1 && lost === 0 && due.every((at) => at === null) ? undefined
+                : `the upkeep served ${served}, ${rebuilt} of them indexes, lost ${lost} leases renewing, put off ${putOff}, and read ${String(due)} as the next due; a rebuild cut short ${beside ? 'left' : 'did not leave'} an index beside, and a table was ${shared ? '' : 'not '}shared with a Space's making`,
             document.erased && document.caller?.session !== null && document.caller?.session !== undefined && document.caller.administers ? undefined : `the document's deletion answered ${JSON.stringify(document)}, where the Space holds it`,
         );
     });
@@ -1559,10 +1637,10 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
             proof: { ...creator, thumbprint: NEXT_KEY.thumbprint }, projectId: `${MADE_PROJECT}-stolen`, name: 'A project made',
             operation: { keyDigest: '5d'.repeat(32), fingerprint: '5a'.repeat(32) }, root: { keyId: WRAP_KID, ciphertext: wrapBytes(43) },
         }));
-        const space = await db.transaction((tx) => writeSpace(tx, {
+        const space = await makeSpace(db, {
             proof: creator, projectId: MADE_PROJECT, spaceId: MADE_SPACE, name: 'A Space made', description: null, operation: spaceOperation,
             epochKey: { keyId: WRAP_KID, ciphertext: wrapBytes(44) },
-        }));
+        }, SUBJECT, () => 20_000);
         const madeProject = await readProjectCreation(db, creator, SUBJECT, projectOperation.keyDigest);
         const madeSpace = await readSpaceCreation(db, creator, MADE_PROJECT, SUBJECT, spaceOperation.keyDigest);
         const loggedOut = await sessions.revoke(creator);
@@ -2277,8 +2355,9 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
     };
     /**
      * A first stage's plan, by the stage's rules (stageOne.ts, compose): each page of the set its newest held write, taken where it was
-     * masked under the mark the stage read, else refused and carried from the version a reader sees; a write naming another list ended
-     * as such; every other held write it read superseded; its passages, tables, fingerprint and publication as the stage composes them.
+     * masked under the mark the stage read, else refused and carried from the version a reader sees, no page refused here having an older
+     * write held under it; a write naming another list ended as such; every other held write it read superseded; its passages, tables,
+     * fingerprint and publication as the stage composes them.
      */
     const planOf = (source: StageOneSource) => {
         const mark = source.document.mark;

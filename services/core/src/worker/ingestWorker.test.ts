@@ -3226,7 +3226,7 @@ function stageStatements(log: { statements(): string[] }): string[] {
         if (/^WITH profile AS MATERIALIZED \([^)]*FOR SHARE\s*\),\s*taken AS \(\s+SELECT j\.job_id, j\.state, j\.page_number/.test(text)) return 'the pages it takes, locked, their writes recorded';
         if (/"api_keys"/.test(text) && /for share/i.test(text)) return 'the key\'s facts';
         if (/"cluster_members"/.test(text) || /"project_admins"/.test(text)) return 'the write facts';
-        if (/^select distinct "tier3_ns" from "core"\."memories"/.test(text)) return 'the records\' writes';
+        if (/^with "records" as \(delete from "core"\."memories" /.test(text)) return 'the records replaced';
         if (/^delete from "core"\."written_as_one"/.test(text)) return 'the forms replaced';
         if (/^delete from "core"\."passages"/.test(text)) return 'the passages replaced';
         // The passages, and their words in their Space's partition in the same statement (documentStages.ts, insertPassages).
@@ -3267,7 +3267,7 @@ test('a first stage\'s statements and calls, counted: its source read with the m
     // server's log interleaves them: the stage's statements are those after its claim but those, to its COMMIT.
     assert.deepEqual(stageStatements(log), [
         'claim, with the project read', 'the source, with the mark', 'begin', 'the transition, its change row with it', 'the pages it takes, locked, their writes recorded', 'the write facts',
-        'the records\' writes',
+        'the records replaced',
         'the forms replaced', 'the passages replaced', 'the passages written, their words with them', 'the pages\' vocabulary', 'the registry', 'the page\'s end',
         'the next stage, a step asked', 'its notification', 'the stage\'s end', 'commit',
     ]);
@@ -3969,7 +3969,7 @@ test('a first stage, counted through the worker, a subject\'s and a key\'s alike
     t.diagnostic(JSON.stringify(counted));
     const nothing = (facts: string) => ['claim, with the project read', 'the source, with the mark', 'begin', facts, 'the stage\'s end', 'commit'];
     const written = (facts: string) => ['claim, with the project read', 'the source, with the mark', 'begin', 'the transition, its change row with it', 'the pages it takes, locked, their writes recorded', facts,
-        'the records\' writes', 'the forms replaced', 'the passages replaced', 'the passages written, their words with them', 'the pages\' vocabulary', 'the registry', 'the page\'s end',
+        'the records replaced', 'the forms replaced', 'the passages replaced', 'the passages written, their words with them', 'the pages\' vocabulary', 'the registry', 'the page\'s end',
         'the next stage, a step asked', 'its notification', 'the stage\'s end', 'commit'];
     assert.deepEqual(counted, {
         'a subject\'s, nothing written': nothing('the write facts'),

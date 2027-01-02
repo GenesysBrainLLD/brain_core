@@ -714,10 +714,14 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   failed. A page sent after that, or once a newer edition has come, is masked and taken into no version, its `version` 0: `gb` stops there,
   while the SDKs' `ingestDocument` goes on to its last page and gives each one's `version` back. Send the document again from its first
   page, by its `sourceDoc` and `whole`, without `resume`.
-- **A page of a document sent whole may be refused as the version is written, and a reader then gets the edition before's in its place**,
-  beside the other pages of the new one. Every page waits for the last, and one is refused where the key that sent it has ended by then, or
-  where, since it was masked, a person was erased, a veto came or the masking profile began to mask more. Its job says so, `refused`, and
-  why: send the edition whole again. Where another key goes on with a document, `gb` sends every page again by itself, and the SDKs do not.
+- **A document sent whole is written whole or not at all.** Every page waits for the last, and one is refused where the key that sent it has
+  ended by then, or where, since it was masked, a person was erased, a veto came or the masking profile began to mask more. One page refused
+  refuses the edition: a reader keeps the one before, or has none where none came before, and every page's job ends `refused`, by that
+  page's reason. Send the whole file again. Where a newer edition is written first, a page refused already keeps its reason and the others
+  end with nothing written, `unchanged` `older_version`: so follow every page's job, and send that file again only where it is still the
+  edition to be read. `gb`, with `--wait` or `--wait-all`, says so and gives the line; where another key goes on with a document it sends
+  every page again by itself, and the SDKs do not. A page sent alone is refused alone, and takes nothing from what was sent of that page
+  before it.
 - **While the model provider's quota is spent, a write's job waits**: it goes back to the queue without counting the attempt, and comes
   back after the wait the provider names, a second at least; where the provider names none, it waits 5, 10, 20 and 40 minutes, then an
   hour at a time, and comes to the hour sooner where it had waited for the provider before. A job whose wait would end more than a week
@@ -791,6 +795,19 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   eleven minutes after its last use at the most.
 - **A stage that started before its Space was deleted may already have sent the Space's text to the masker or to its model**; its commit
   writes nothing of it.
+- **Making a Space waits for what the database is clearing up at that moment after a deletion or an erasure**, one table or one index, and
+  for nothing after it; every other write goes on. Where that one thing outlasts the request it is refused, `503`: send it again. The
+  clean-up of a table never does; the rebuild of an index may from some seven million memories on, at some three seconds a million on the
+  machine tried, or for a minute where a transaction opened since holds it up.
+- **Making a Space waits for the search, the write or the backup that it finds at work too**, and whoever comes after waits behind it for two
+  seconds at the most, or not at all where what it waits for has gone on for as long already. It is refused, `503`, where that outlasts the
+  request, or where searches longer than those two seconds come one upon another with no moment between.
+- **The identifier of an erased account, or of an app's deleted end user, may stay in the files of the database's indexes for a day**, and for
+  as long as their rebuild then lasts, some half a minute an index on ten million rows: an index copies some of its keys where no clean-up
+  reaches, and those that may hold one are rebuilt once a day at the most, for every such deletion by then. No request is given it. It stays
+  longer only while something of the operator's holds the rebuild up. An erased person's name stays there too where the name of a record type
+  held it in clear, until the operator rebuilds the indexes by that name ([the installation's
+  guide](../../deploy/README.md#9-what-an-installation-holds-and-its-copies) says what holds a rebuild up, and how to make one by hand).
 - **A deletion leaves what another row still names**: an identity or a value the project still holds elsewhere, and a type a record still
   names, with the id of the document it was made of.
 - **The identities only a deleted document's rows named stay sealed in the project's registry** until the worker's batch retires them:
@@ -813,6 +830,11 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   minutes.
 - **A name an administrator writes after an erasure's last reading stays**: a Space's, an app's or a key's name.
 - **An erasure by account ends its sign-ins only where no live project still holds it** as an owner, an administrator or a member.
+- **A record that a person shares with nobody but a name held as a place goes with their erasure**: a shop that the project has read on
+  cards' lines alone is held as one until a text names it in a sentence
+  ([above](#what-is-masked-that-names-no-one-or-as-another-kind)), and a place keeps no record.
+- **An amount, an address or a date of birth may stay past a person's erasure where the name beside it was read as a place's or an
+  organization's**: a value is given to persons alone. Whoever asks for the erasure looks for it in the document the text came from.
 - **A person's request names identities, and nothing ties them to the person**: the administrator who acts on it decides whose they are.
 - **What a deletion or an erasure took stays in the installation's copies for their days, where it keeps them**: the copies are
   optional; where they are on, it stays in them for the copies' days, 30 unless the installation sets others, and as far past them as

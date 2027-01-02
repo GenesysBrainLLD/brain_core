@@ -1,10 +1,12 @@
 // A version's first stage: its pages, as received and masked, become its passages and their vectors, its tables' census and its forms
 // written as one, in one transaction that replaces the version before whole -- the first commit, which makes the version readable
-// before its brief and records. Each page of its receipt's set is its newest held write, or the page carried from the version a reader
-// sees; a held write it supersedes ends succeeded with nothing written (`older_version`), its namespace retired where no passage names
-// it. THE MARK: the transition names the least of the marks its held pages were masked under and its carried pages are read under, so
-// that an erasure committed since any of them refuses the commit; a held page masked before such an erasure is refused alone
-// (masked_before_an_erasure), since the core holds no clear text to mask it again. A VERSION REFUSED by a refusal that lasts, the write
+// before its brief and records. Each page of its receipt's set is its newest held write that stands, or the page carried from the version a
+// reader sees; a held write it supersedes ends succeeded with nothing written (`older_version`), its namespace retired where no passage
+// names it. THE MARK: the transition names the least of the marks its held pages were masked under and its carried pages are read under, so
+// that an erasure committed since any of them refuses the commit; a held page masked before such an erasure is refused
+// (masked_before_an_erasure), since the core holds no clear text to mask it again. AN EDITION, a version sent whole, is taken with every page
+// of its list or not at all (compose): one page refused refuses them all, and the document stays as it was; a page sent alone is refused
+// alone, and takes nothing from the write before it (documentStageEditions.test.ts). A VERSION REFUSED by a refusal that lasts, the write
 // gate's, is never written, its pages refused with it; a first stage ending with no commit ends the pages no stage to come reads
 // (documentStages.ts, THE PAGES A FIRST STAGE LEAVES). Its restarts are bounded, a moved row read again past that bound (`moves`), none
 // asking a vector it holds again (documentStageMarks.test.ts, documentStageGate.test.ts, documentStages.test.ts 4., sealedJob.test.ts).
@@ -15,7 +17,7 @@ import { EMBEDDING_SPACE_STAMP } from '../../embedding/space.ts';
 import {
     STAGE_ENDS, StageEpochStale, StageRefused, StageStoreFailure, StageWritersRefused, endStageUnwritten, finishStagePages, readStageOneSource, runStage, writerKey,
     type PageRefusal,
-    type CommittedWrite, type HeldPage, type LookupPair, type PageWriter, type PageWriting, type Replacement, type StageJob, type StageOneSource, type StoredPassage,
+    type CommittedWrite, type Edition, type HeldPage, type LookupPair, type PageWriter, type PageWriting, type Replacement, type StageJob, type StageOneSource, type StoredPassage,
     type TypedInFlight, type VersionWriting,
 } from '../../repositories/documentStages.ts';
 import { parseIngestionRequest, rejectionOutcome, sealedFamilyOf, stageJobOf, type IngestionRequest, type UrlWriting } from '../contract.ts';
@@ -101,6 +103,9 @@ type Composed = {
     readonly lines: ReadonlyArray<{ readonly table: string; readonly lineNo: number; readonly cells: readonly string[] }>;
 };
 
+/** What a held write a first stage refuses ends with: an erasure's since its masking, its writer's, a veto's, a profile's or its contract's. */
+type Refusal = PageRefusal | typeof STAGE_ENDS.erased;
+
 /** The pages a version takes, and the held writes it supersedes or refuses. */
 type Plan = {
     readonly passages: readonly Composed[];
@@ -113,8 +118,12 @@ type Plan = {
     /** The held writes that named another list of pages than their version was received with: no version takes them. */
     readonly anotherList: readonly string[];
     readonly erased: readonly string[];
-    /** The held writes their contract refuses as the stage reads them, or a veto since their masking names, each with its refusal: the page carried as an erased one is. */
+    /** The held writes refused otherwise than by an erasure, each with its refusal: its own, or its edition's. */
     readonly refused: ReadonlyArray<{ readonly jobId: string; readonly outcome: PageRefusal }>;
+    /** Those that stand and ask another publication than the version is written with: refused for it by its commit, and held for their own versions where it writes nothing. */
+    readonly unlike: readonly string[];
+    /** What refuses the version whole, one sent whole a page of which does not stand: it takes none. Null for any other. */
+    readonly whole: Refusal | null;
     /** The least of the marks its pages were masked under and its carried pages read under. */
     readonly mark: number;
     /**
@@ -141,7 +150,7 @@ type Plan = {
     readonly typed: { readonly page: number; readonly content: string; readonly request: NonNullable<IngestionRequest['typed']> } | null;
     /** Each write it takes, by its job: the writings inside its URLs that its registry's statement records (registryWrite.ts). */
     readonly urlWritings: ReadonlyMap<string, readonly UrlWriting[]>;
-    /** The writers its commit holds to their own credentials: of the writes it takes, and of those it ends a success. */
+    /** The writers its commit holds to their own credentials: of the writes it takes and of every page of an edition it holds to, `takes`, and of those it ends a success. */
     readonly writers: ReadonlyArray<{ readonly writer: PageWriter; readonly takes: boolean }>;
 };
 
@@ -166,38 +175,129 @@ const oneKey = (keys: ReadonlyArray<string | null>): string | null => (keys.leng
 /** Whether a page is in a set's runs. */
 const inRuns = (runs: ReadonlyArray<readonly [number, number]>, page: number): boolean => runs.some(([first, last]) => first <= page && page <= last);
 
+/** What the other pages of an edition end with where one of them is refused: that one's reason, which every client knows, and no place in its body, which is not theirs. */
+export const besideIt = (refusal: Refusal): Refusal =>
+    (refusal.reason === 'invalid_request' || refusal.reason === 'unsupported_field' ? { reason: 'invalid_request', paths: [] } : refusal);
+
 /**
- * The version's composition, which mixes no declarations: each page of its set the newest held write of it declared as its receipt is,
+ * What refuses an edition as the stage reads its held pages, `own`: the first of them, in their order, that `refusalOf` refuses; or a page of its list
+ * held no more, which an erasure ended, at its receipt or since. Null where each page of its list stands.
+ */
+function editionRefused(edition: Edition, own: readonly HeldPage[], refusalOf: (held: HeldPage) => Refusal | null): Refusal | null {
+    const newest = new Map(own.map((page) => [page.page, page]));
+    for (const page of newest.values()) {
+        const refusal = refusalOf(page);
+        if (refusal !== null) return refusal;
+    }
+    return newest.size < receiptRuns(edition.pages).reduce((sum, [first, last]) => sum + last - first + 1, 0) ? STAGE_ENDS.erased : null;
+}
+
+/**
+ * The version's composition, which mixes no declarations: each page of its set the newest held write of it that stands, declared as its receipt is,
  * unless older than the page's write committed last (olderThanCommitted), else the page carried from a version so declared, else retired.
+ * AN EDITION, a version sent whole and received to its last page, is taken with every page of its list or not at all, by its own first stage
+ * and by one of a page sent alone after it: nothing older stands beside the pages of one taken, and one refused leaves the document as it was.
  * Only the pages that hold something are visited, never every number of the set's runs, which a client's list may declare by the million.
  */
-function compose(source: StageOneSource, typeMaps: ReadonlyMap<string, Readonly<Record<string, string>>>, refusedWriters: ReadonlyMap<string, StageRefused['reason']>): Plan {
+function compose(source: StageOneSource, version: number, typeMaps: ReadonlyMap<string, Readonly<Record<string, string>>>,
+    refusedWriters: ReadonlyMap<string, StageRefused['reason']>): Plan {
     const { pages: listed, speaker, source: what, host, zone } = source.receipt!;
     const declared: PageWriting = { speaker, source: what, host };
-    const set = receiptRuns(listed);
     const carriedByPage = new Map<number, StoredPassage[]>();
     for (const stored of source.current) carriedByPage.set(stored.page, [...(carriedByPage.get(stored.page) ?? []), stored]);
-    const newest = new Map<number, HeldPage>();
-    // The read orders a page's writes oldest first. A write that named another list than its version's is no page of any version; one
-    // declared otherwise, a page of an earlier version admitted under its own, is superseded by this one; and so is one of a version over short of
-    // its last page, whose pages would stand among those of another edition.
-    for (const page of source.held) if (page.versionOrder !== 0 && !page.over && declaredAs(declared, page.writing)) newest.set(page.page, page);
     const anotherList = source.held.filter((page) => page.versionOrder === 0).map((page) => page.jobId);
     const now = source.document.mark;
     const passages: Composed[] = [];
     const taken: HeldPage[] = [];
     const erased: string[] = [];
     const refused: Array<{ readonly jobId: string; readonly outcome: PageRefusal }> = [];
-    let latest: { readonly order: number; readonly writer: PageWriter; readonly replaces: Replacement | null } | null = null;
-    const asked = new Set<boolean>();
+    const unlike: string[] = [];
     const carriedPages: number[] = [];
     const dropped: number[] = [];
-    // A version withheld is carried into none after it: what it holds was masked under a profile weaker than the project's.
-    const carries = declaredAs(declared, { speaker: source.document.speaker, source: source.document.source, host: source.document.host }) && !source.document.withheld;
     const vocabulary = new Map<number, { readonly entries: readonly string[]; readonly uncounted: readonly string[] }>();
     const urlWritings = new Map<string, readonly UrlWriting[]>();
     let typed: Plan['typed'] = null;
-    // A page of the version a reader sees declared otherwise is retired by this one, as a page outside its set is: never carried into it.
+    const requests = new Map<string, ReturnType<typeof parseIngestionRequest>>();
+    /** A held write's request by its contract, read once. */
+    const requestOf = (held: HeldPage): ReturnType<typeof parseIngestionRequest> => {
+        const parsed = requests.get(held.jobId) ?? parseIngestionRequest(held.request, new Map(Object.entries(typeMaps.get(held.jobId) ?? held.typeMap)));
+        requests.set(held.jobId, parsed);
+        return parsed;
+    };
+    /**
+     * What refuses a held write as the stage reads it, null where it stands: its writer, whom the commit refused; an erasure since its masking; a veto
+     * published since, or a category the project's profile masks now and its masking left in clear, its page then sent again to be masked honouring them;
+     * its contract, a bound tightened since its receipt.
+     */
+    const refusalOf = (held: HeldPage): Refusal | null => {
+        const writer = refusedWriters.get(writerKey(held.writer));
+        if (writer !== undefined) return rejectionOutcome({ reason: writer });
+        if (held.erasureMark !== now) return STAGE_ENDS.erased;
+        if (held.vetoed) return STAGE_ENDS.vetoed;
+        if (held.weaker) return STAGE_ENDS.weaker;
+        const parsed = requestOf(held);
+        return parsed.ok ? null : rejectionOutcome(parsed.rejection);
+    };
+    const refuse = (held: HeldPage, outcome: Refusal): void => {
+        if (outcome.reason === STAGE_ENDS.erased.reason) erased.push(held.jobId);
+        else refused.push({ jobId: held.jobId, outcome });
+    };
+    /** Whether a held write that stands asks its publication to its Space; and what several ask of it. */
+    const publishes = (held: HeldPage): boolean => {
+        const parsed = requestOf(held);
+        return parsed.ok && parsed.request.publishToSpace === true;
+    };
+    const asking = (held: readonly HeldPage[]): Plan['publication'] => {
+        const asked = new Set(held.map(publishes));
+        return asked.size === 0 ? { asks: 'none' } : asked.size === 1 ? { asks: 'one', published: asked.has(true) } : { asks: 'two' };
+    };
+    // A write that named another list than its version's is no page of any version; one declared otherwise, a page of an earlier version admitted under
+    // its own, is superseded by this one; and so is one of a version over short of its last page, whose pages would stand among those of another edition.
+    let writes = source.held.filter((page) => page.versionOrder !== 0 && !page.over && declaredAs(declared, page.writing));
+    // The editions, the newest first: one closed short, whose list the pages are held to, `shape`; the one taken whole, `ground`, under which nothing older is
+    // read, a page of a reader's version neither; and each that does not stand, every page of it refused, this version itself with no page to take.
+    let shape: Edition | null = null;
+    let ground: number | null = null;
+    let whole: Refusal | null = null;
+    // Whether an edition newer than `shape` fell: the receipts after it took their lists of its own.
+    let fell = false;
+    for (const edition of source.editions.toReversed()) {
+        const own = writes.filter((page) => page.version === edition.version);
+        // One a page sent alone closed is written with what it had: its list holds where a page of it stands, each page refused by itself.
+        if (!edition.staged) {
+            if (own.some((page) => refusalOf(page) === null)) shape ??= edition;
+            else fell ||= shape === null;
+            continue;
+        }
+        const refusal = editionRefused(edition, own, refusalOf);
+        if (refusal === null) {
+            ground = edition.version;
+            break;
+        }
+        fell ||= shape === null;
+        for (const page of own) refuse(page, refusalOf(page) ?? besideIt(refusal));
+        writes = writes.filter((page) => page.version !== edition.version);
+        if (edition.version === version) {
+            whole = refusal;
+            break;
+        }
+    }
+    if (ground !== null) writes = writes.filter((page) => page.version >= ground!);
+    // Each page's writes, the oldest first, as the read orders them.
+    const written = new Map<number, HeldPage[]>();
+    for (const page of writes) written.set(page.page, [...(written.get(page.page) ?? []), page]);
+    // An edition it holds to stands by its pages, one that a page sent alone since takes the place of among them: its writer refused refuses the edition, or, of one
+    // closed short, that page. One refused already is asked of no more, or the stage would read again without end.
+    const holding = writes.filter((page) => (page.version === ground || page.version === shape?.version) && refusalOf(page) === null);
+    // The version's set: its receipt's list, which holds that list and each page sent alone since, one refused at its receipt among them; or, where an edition fell
+    // after it, that list and each page held since; where there is none, its receipt's and each page a reader has, which an edition refused takes nothing from.
+    const set = receiptRuns(shape !== null && fell ? shape.pages : listed);
+    const since = new Set(writes.filter((page) => page.version > (shape ?? source.document).version).map((page) => page.page));
+    const within = (page: number): boolean => inRuns(set, page) || since.has(page) || (shape === null && carriedByPage.has(page));
+    // A version withheld is carried into none after it: what it holds was masked under a profile weaker than the project's.
+    const carries = ground === null && declaredAs(declared, { speaker: source.document.speaker, source: source.document.source, host: source.document.host })
+        && !source.document.withheld;
+    // A page of the version a reader sees declared otherwise, or under an edition, is retired by this one, as a page outside its set is: never carried into it.
     const carry = (page: number): void => {
         if (!carries && carriedByPage.has(page)) {
             dropped.push(page);
@@ -206,71 +306,60 @@ function compose(source: StageOneSource, typeMaps: ReadonlyMap<string, Readonly<
         carriedPages.push(page);
         for (const p of carriedByPage.get(page) ?? []) passages.push(carried(p));
     };
-    const pages = [...new Set([...newest.keys(), ...carriedByPage.keys()])].filter((page) => inRuns(set, page)).sort((a, b) => a - b);
-    const outside = [...new Set([...source.committed.keys(), ...carriedByPage.keys()])].filter((page) => !inRuns(set, page));
+    const take = (page: number, held: HeldPage, request: IngestionRequest): void => {
+        taken.push(held);
+        const cut = cutPages([{ page, text: request.content, tier3Ns: held.tier3Ns }]);
+        for (const p of cut.passages) passages.push(fromCut(p, `new:${page}`, request));
+        vocabulary.set(page, { entries: request.vocabulary, uncounted: request.uncounted });
+        urlWritings.set(held.jobId, request.urlWritings);
+        if (request.typed !== undefined) typed = { page, content: request.content, request: request.typed };
+    };
+    const pages = whole !== null ? [] : [...new Set([...written.keys(), ...carriedByPage.keys()])].filter(within).sort((a, b) => a - b);
+    const outside = [...new Set([...source.committed.keys(), ...carriedByPage.keys()])].filter((page) => !within(page));
+    /** A page's writes, the newest first. One older than its write committed last, empty or a retirement, never writes over it: the page is carried, the write superseded. */
+    const writesOf = (page: number): readonly HeldPage[] => (written.get(page) ?? []).filter((held) => !olderThanCommitted(held, source.committed.get(page))).toReversed();
+    // The publication the version is written with, by what it is written for whatever fell: each page's newest write, where it stands, or, where none does, the edition it holds to. Null
+    // where there is none of these, or they ask two, or another than the document's (publicationChanged): the version is not written then, and a write under a refused one stays held, for
+    // the stage of its own version, which gives it its own day.
+    const newest = pages.flatMap((page) => writesOf(page).slice(0, 1)).filter((held) => refusalOf(held) === null);
+    const wanted = asking(newest.length > 0 ? newest : holding);
+    const publishing = wanted.asks === 'one' && !publicationChanged(wanted, source.document) ? wanted.published : null;
     for (const page of pages) {
-        const held = newest.get(page);
-        // A write older than the page's write committed last, empty or a retirement, never writes over it: the page carried, the write superseded.
-        if (held !== undefined && olderThanCommitted(held, source.committed.get(page))) {
-            carry(page);
-            continue;
-        }
-        // A write whose writer the commit refused is refused alone, by its writer's reason, and its page carried, as an erased one is.
-        const writerRefused = held === undefined ? undefined : refusedWriters.get(writerKey(held.writer));
-        if (held !== undefined && writerRefused !== undefined) {
-            refused.push({ jobId: held.jobId, outcome: rejectionOutcome({ reason: writerRefused }) });
-            carry(page);
-            continue;
-        }
-        // A write a veto published since its masking names is refused alone, its page carried: sent again, it is masked honouring the veto.
-        if (held !== undefined && held.erasureMark === now && held.vetoed) {
-            refused.push({ jobId: held.jobId, outcome: STAGE_ENDS.vetoed });
-            carry(page);
-            continue;
-        }
-        // So is a write whose masking left in clear a category the project's profile masks now: sent again, it is masked under the profile then.
-        if (held !== undefined && held.erasureMark === now && held.weaker) {
-            refused.push({ jobId: held.jobId, outcome: STAGE_ENDS.weaker });
-            carry(page);
-            continue;
-        }
-        if (held !== undefined && held.erasureMark === now) {
-            const parsed = parseIngestionRequest(held.request, new Map(Object.entries(typeMaps.get(held.jobId) ?? held.typeMap)));
-            if (!parsed.ok) {
-                // A page its contract refuses now -- a bound tightened since its receipt -- is refused alone, its job ended by its
-                // rejection; the version goes on with the page as the version a reader sees has it, as for a page an erasure refused.
-                refused.push({ jobId: held.jobId, outcome: rejectionOutcome(parsed.rejection) });
-                carry(page);
-                continue;
+        let takes = false;
+        for (const held of writesOf(page)) {
+            const refusal = refusalOf(held);
+            // Under a refused one, a write that asks another publication than the version is not taken: with two asked the version would be refused, whole. An edition taken whole
+            // keeps its page all the same.
+            const another = refusal === null && publishing !== null && publishes(held) !== publishing && held.version !== ground;
+            const parsed = refusal === null && !another ? requestOf(held) : null;
+            if (parsed?.ok === true) {
+                take(page, held, parsed.request);
+                takes = true;
+                break;
             }
-            taken.push(held);
-            asked.add(parsed.request.publishToSpace === true);
-            if (latest === null || held.receiptTicket > latest.order) latest = { order: held.receiptTicket, writer: held.writer, replaces: held.replaces };
-            const cut = cutPages([{ page, text: parsed.request.content, tier3Ns: held.tier3Ns }]);
-            for (const p of cut.passages) passages.push(fromCut(p, `new:${page}`, parsed.request));
-            vocabulary.set(page, { entries: parsed.request.vocabulary, uncounted: parsed.request.uncounted });
-            urlWritings.set(held.jobId, parsed.request.urlWritings);
-            if (parsed.request.typed !== undefined) typed = { page, content: parsed.request.content, request: parsed.request.typed };
-            continue;
+            // A page sent alone is refused alone, and takes nothing from the write before it, an edition's own among them: the newest that stands is the page's, and where
+            // none does the page is carried, as one not sent again is.
+            if (another) unlike.push(held.jobId);
+            else refuse(held, refusal!);
+            if (publishing === null) break;
         }
-        if (held !== undefined) erased.push(held.jobId);
-        carry(page);
+        if (!takes) carry(page);
     }
-    // Superseded by the commit: every write the stage read that it neither takes nor ends otherwise -- an older write of a page, whether its
-    // newest write is taken or refused, and every write of a page outside its set --, which no first stage could take once the commit has
+    // Superseded by the commit: every write the stage read that it neither takes nor ends otherwise -- a write of a page older than the one it
+    // takes, or than the page's committed last, and every write of a page outside its set --, which no first stage could take once the commit has
     // moved the row past every version before this one (the guard: a version newer than the row's), its own version's stage ending left.
     // A version that brings nothing commits nothing and supersedes none (runStageOne): an older write stays held for its own version.
-    const decided = new Set([...taken.map((page) => page.jobId), ...erased, ...anotherList, ...refused.map((page) => page.jobId)]);
+    const decided = new Set([...taken.map((page) => page.jobId), ...erased, ...anotherList, ...refused.map((page) => page.jobId), ...unlike]);
     const superseded = source.held.filter((page) => !decided.has(page.jobId)).map((page) => page.jobId);
     const ending = new Set([...superseded, ...anotherList]);
     const writers = new Map<string, { readonly writer: PageWriter; readonly takes: boolean }>();
-    for (const held of taken) writers.set(writerKey(held.writer), { writer: held.writer, takes: true });
+    for (const held of [...taken, ...holding]) writers.set(writerKey(held.writer), { writer: held.writer, takes: true });
     for (const held of source.held) if (ending.has(held.jobId) && !writers.has(writerKey(held.writer))) writers.set(writerKey(held.writer), { writer: held.writer, takes: false });
-    const publication: Plan['publication'] = asked.size === 0 ? { asks: 'none' } : asked.size === 1 ? { asks: 'one', published: asked.has(true) } : { asks: 'two' };
     const retired = [...outside, ...dropped].sort((a, b) => a - b);
+    const latest = taken.reduce<HeldPage | null>((one, page) => (one === null || page.receiptTicket > one.receiptTicket ? page : one), null);
     return {
-        passages, taken, retired, superseded, anotherList, erased, refused, mark: now, publication, next: latest === null ? null : latest.writer,
-        writing: { ...declared, zone }, replaces: latest === null ? null : latest.replaces, writers: [...writers.values()],
+        passages, taken, retired, superseded, anotherList, erased, refused, unlike, whole, mark: now, publication: asking(taken), next: latest?.writer ?? null,
+        writing: { ...declared, zone }, replaces: latest?.replaces ?? null, writers: [...writers.values()],
         administered: taken.every((page) => page.administered) && (carriedPages.length === 0 || source.document.administered),
         writerKey: oneKey([...taken.map((page) => (page.writer.kind === 'api_key' ? page.writer.actorId : null)), ...(carriedPages.length === 0 ? [] : [source.document.writerKey])]),
         maskedOff: [...new Set([...taken.flatMap((page) => page.maskedOff), ...(carriedPages.length === 0 ? [] : source.document.maskedOff)])],
@@ -358,16 +447,17 @@ export async function runStageOne(ports: StageOnePorts, job: StageJob): Promise<
     // three of each, or another first stage's end, where what the restarts bound may come again without end; bounded all the same
     // (documentStages.test.ts 4.).
     let moves = 0;
-    // The writers its commit refused, by writerKey, kept across its restarts: their writes refused in every composition after.
+    // The writers its commit refused, by writerKey, kept across its restarts: their writes refused in every composition after. Each gives it a restart more: under
+    // a page sent alone as many editions may be held, each of which its own writer's refusal takes away.
     const refusedWriters = new Map<string, StageRefused['reason']>();
-    for (let restart = 0; restart < STAGE_RESTARTS; restart++) {
+    for (let restart = 0; restart < STAGE_RESTARTS + refusedWriters.size; restart++) {
         const source = await readStageOneSource(ports.db, job);
         if (source === null) return endedUnwritten(ports, job, 'left');
         const { document } = source;
         if (document.version === job.version && document.stage >= 1) return endedUnwritten(ports, job, 'done');
         if (document.version > job.version) return endedUnwritten(ports, job, 'left');
         if (source.receipt === null || !source.receipt.complete) throw new TypeError('a first stage of a version its receipt does not hold complete');
-        const plan = compose(source, typeMaps, refusedWriters);
+        const plan = compose(source, job.version, typeMaps, refusedWriters);
         const heldBy = new Map(source.held.map((page) => [page.jobId, page]));
         // The namespaces of the writes of `jobIds`, held as the stage read them; and whether one of their requests holds a key.
         const namespacesOf = (jobIds: readonly string[]) => {
@@ -375,10 +465,16 @@ export async function runStageOne(ports: StageOnePorts, job: StageJob): Promise<
             return source.held.filter((page) => ending.has(page.jobId)).map((page) => page.tier3Ns);
         };
         const keyedOf = (jobIds: readonly string[]) => source.held.some((page) => jobIds.includes(page.jobId) && heldKeyed(page));
+        // The writes a refusal of the version ends with it: each it would take, and each of another list. An edition sent whole before it, which it would
+        // take as its pages, stays held, for its own first stage.
+        const withItsRefusal = (): readonly string[] => {
+            const before = new Set(source.editions.filter((edition) => edition.staged && edition.version !== job.version).map((edition) => edition.version));
+            return [...plan.taken.filter((page) => !before.has(page.version)).map((page) => page.jobId), ...plan.anotherList];
+        };
         if (publicationChanged(plan.publication, document)) {
             // Refused whole, before its vectors, whoever wrote its pages: each it would take and each of another list refused, their
             // writes retired, those it ends whatever it writes by their own outcomes; an older write it would supersede stays held.
-            const withIt = [...plan.taken.map((page) => page.jobId), ...plan.anotherList];
+            const withIt = withItsRefusal();
             const ending = [...withIt, ...plan.erased, ...plan.refused.map((page) => page.jobId)];
             await finishStagePages(ports.db, job, ports.now, {
                 erased: plan.erased, anotherList: [], refused: [...plan.refused, ...withIt.map((jobId) => ({ jobId, outcome: STAGE_ENDS.publicationChanged }))],
@@ -387,8 +483,8 @@ export async function runStageOne(ports: StageOnePorts, job: StageJob): Promise<
         }
         const rows = numbered(plan.passages);
         const fingerprint = sourceFingerprint(rows);
-        // A version that takes no page -- each refused, masked before an erasure, by its contract or by its writer, or none held, an
-        // erasure or a horizon having ended them -- brings nothing: its pages refused, and the row left as it is.
+        // A version that takes no page -- each refused, masked before an erasure, by its contract or by its writer, an edition by one of its pages, or none
+        // held, an erasure or a horizon having ended them -- brings nothing: its pages refused, and the row left as it is.
         const nothingNew = plan.taken.length === 0;
         const missing = rows.filter((p) => p.embedding === null && !computed.has(p.text));
         const vectors = nothingNew || missing.length === 0 ? [] : await ports.embed(missing.map((p) => p.text));
@@ -400,7 +496,7 @@ export async function runStageOne(ports: StageOnePorts, job: StageJob): Promise<
             const ended = { erased: plan.erased, refused: plan.refused, anotherList: plan.anotherList.map((jobId) => ({ jobId, writer: heldBy.get(jobId)!.writer })) };
             const ending = [...plan.erased, ...plan.anotherList, ...plan.refused.map((page) => page.jobId)];
             const refusal = await finishStagePages(ports.db, job, ports.now, ended, namespacesOf(ending), keyedOf(ending));
-            return { kind: 'refused', outcome: refusal ?? (plan.erased.length > 0 ? STAGE_ENDS.erased : plan.refused[0]?.outcome ?? STAGE_ENDS.erased) };
+            return { kind: 'refused', outcome: refusal ?? plan.whole ?? (plan.erased.length > 0 ? STAGE_ENDS.erased : plan.refused[0]?.outcome ?? STAGE_ENDS.erased) };
         }
         const pages = plan.taken.map((page) => ({ page, family: sealedFamilyOf(resealed.get(page.jobId) ?? page.sealed, page.tier3Ns, typeMaps.get(page.jobId) ?? page.typeMap) }));
         const written = (page: HeldPage) => rows.filter((p) => p.page === page.page).length;
@@ -443,19 +539,20 @@ export async function runStageOne(ports: StageOnePorts, job: StageJob): Promise<
                 // Each page's vocabulary: a page carried keeps its own, a page taken holds its write's entries and its passages' tags' ids.
                 await stage.pagesVocabulary(plan.carried, [...plan.vocabulary].map(([page, written]) => ({ page, ...written, tags: rows.filter((p) => p.page === page).flatMap((p) => p.tags) })));
                 for (const { page, family } of pages) await stage.saveRegistry(page.memoryId, family, { urlWritings: plan.urlWritings.get(page.jobId) ?? [] });
+                const refused = [...plan.refused, ...plan.unlike.map((jobId) => ({ jobId, outcome: STAGE_ENDS.publicationChanged }))];
                 const pagesRefused = await stage.finishPages({
                     taken: plan.taken.map((page) => ({ jobId: page.jobId, written: written(page) })), superseded: plan.superseded.filter((jobId) => reasonOf(jobId) === undefined),
-                    anotherList: plan.anotherList.filter((jobId) => reasonOf(jobId) === undefined), erased: plan.erased, refused: [...plan.refused, ...refusedEnds],
+                    anotherList: plan.anotherList.filter((jobId) => reasonOf(jobId) === undefined), erased: plan.erased, refused: [...refused, ...refusedEnds],
                 }, moved.dropped);
                 // The namespaces no row names any more, retired with their dictionaries: the version before's, and those of the writes
                 // this stage ended that no passage of the version names -- an empty page it took, an older write it superseded, a page of
                 // another list or refused --, which no version will take; never a write it leaves held.
                 const named = new Set(rows.map((p) => p.tier3Ns));
-                const ended = namespacesOf([...plan.taken.map((page) => page.jobId), ...plan.superseded, ...plan.anotherList, ...plan.erased, ...plan.refused.map((page) => page.jobId)]);
+                const ended = namespacesOf([...plan.taken.map((page) => page.jobId), ...plan.superseded, ...plan.anotherList, ...plan.erased, ...refused.map((page) => page.jobId)]);
                 await stage.retireNamespaces([...new Set([...gone.namespaces, ...ended.filter((ns) => !named.has(ns))])]);
                 // Counted among the deletions of the project's texts where it took a key of them: a passage of the version it replaced, whose brief and records keep
                 // in clear no name it does not (the derived masking's rule 2), or a page it ended taking none.
-                const counted = gone.keyed || keyedOf([...plan.superseded, ...plan.anotherList, ...plan.erased, ...plan.refused.map((page) => page.jobId)]);
+                const counted = gone.keyed || keyedOf([...plan.superseded, ...plan.anotherList, ...plan.erased, ...refused.map((page) => page.jobId)]);
                 await stage.enqueueNext(stageJobOf(job.documentId, job.version, 2), plan.next ?? undefined, counted, { follows, replaced: document.version });
                 // What the masker redacted past 1,024 bytes of the pages it takes, summed: its attempt's line holds it.
                 return { written: rows.length, redactedLarge: plan.taken.reduce((sum, page) => sum + page.sealed.redactedLarge, 0), pagesRefused };
@@ -481,7 +578,7 @@ export async function runStageOne(ports: StageOnePorts, job: StageJob): Promise<
                 // clients read the refusal, and its pages of another list too, never the success the gate refused; those it ends whatever
                 // it writes end by their own outcomes. The older writes it would have superseded stay held, for their own versions' stages.
                 if (moving) {
-                    const withIt = [...plan.taken.map((page) => page.jobId), ...plan.anotherList];
+                    const withIt = withItsRefusal();
                     const ending = [...withIt, ...plan.erased, ...plan.refused.map((page) => page.jobId)];
                     await finishStagePages(ports.db, job, ports.now, {
                         erased: plan.erased, anotherList: [],
