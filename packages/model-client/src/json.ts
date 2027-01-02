@@ -7,7 +7,7 @@
 // field the request carried is sent none from then on, the call going once more without them. Nothing is logged here.
 
 import { cacheKeyOf, type CallOptions, type ChatAnswer, type ChatRequest, type ChatTextPart, type ProjectRef, type ResponseFormat } from './client.ts';
-import { ModelCallRefused, ModelNotServed } from './outcomes.ts';
+import { ModelCallRefused, ModelNotServed, takenBefore } from './outcomes.ts';
 import type { ChatPurpose } from './settings.ts';
 import type { Usage } from './usage.ts';
 
@@ -32,6 +32,8 @@ export type JsonCall = {
     readonly temperature: number | null;
     /** One attempt's budget; null for the settings'. */
     readonly timeoutMs: number | null;
+    /** Whether its caller goes on past its failure, asking for less where it was cut (client.ts, CallOptions): it ends no other call of its work then. */
+    readonly callerGoesOn?: boolean;
     /** The schema the answer is held to; absent, a JSON object is asked for. */
     readonly schema?: AnswerSchema;
     /** The project the call is for, its header's value; absent, none is sent. */
@@ -221,12 +223,13 @@ export class JsonCompletion {
 
     /**
      * Asked for as JSON, and read as JSON: an answer with no text is `{}`; one whose text is not JSON, or is blank, is asked for once
-     * more, and the second answer's reading decides (JSON_ASKS). A call that did not answer is never asked again here.
+     * more, and the second answer's reading decides (JSON_ASKS). A call that did not answer is never asked again here; one that did not the
+     * second time was taken, by the answer before.
      */
     async completeJson(call: JsonCall): Promise<unknown> {
         const format = formatOf(call);
         for (let ask = 1; ; ask += 1) {
-            const text = textOf(await this.#complete(call, format));
+            const text = textOf(await this.#complete(call, format).catch((error: unknown) => { throw ask === 1 ? error : takenBefore(error); }));
             if (text === null) return {};
             try {
                 return parseJsonAnswer(text);
@@ -299,7 +302,7 @@ export class JsonCompletion {
         call.onAsk?.();
         try {
             const sent = this.#transport.chat(request, {
-                caller: call.caller, purpose, project: call.project ?? null, timeoutMs: call.timeoutMs, ...(signal === undefined ? {} : { signal }),
+                caller: call.caller, purpose, project: call.project ?? null, timeoutMs: call.timeoutMs, ...(call.callerGoesOn === undefined ? {} : { callerGoesOn: call.callerGoesOn }), ...(signal === undefined ? {} : { signal }),
                 ...(closed === undefined ? {} : { closed }),
             });
             return await untilAborted(sent.catch(asTransportFailure), signal);

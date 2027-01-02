@@ -17,6 +17,11 @@ import type { DerivedResult, DerivedSource, MaskDerived } from '../types.ts';
 export const MODEL_DOUBLE = 'the model double (for the JSON completion port)';
 export const MASKER_DOUBLE = 'the masker double (for derived.mask)';
 
+/** The passages a records' prompt asks for, each with the words of it shown: its part's (records.ts, recordsPrompt), or its section's where it asks for the whole. */
+export const passagesAsked = (prompt: string): Array<{ readonly ordinal: number; readonly text: string }> =>
+    [...(/^<part>\n([\s\S]*)\n<\/part>$/mu.exec(prompt)?.[1] ?? prompt).matchAll(/^<passage ordinal="(\d+)" page="\d+">\n([\s\S]*?)\n<\/passage>$/gmu)]
+        .map(([, ordinal, text]) => ({ ordinal: Number(ordinal), text: text! }));
+
 /** A model that answers `answer`, or what `answer` gives of the call, and records every call. */
 export function modelDouble(answer: unknown | ((call: ModelCall) => unknown)) {
     const calls: ModelCall[] = [];

@@ -149,7 +149,7 @@ test('a project\'s next third stage reads the switch its administrator set: off,
     await set(false);
     const first = await receive(s, w, { content: 'TEST The committee met on Monday and approved the plan.' });
     const off = laterDoubles([]);
-    assert.deepEqual(await runStageThree(laterPorts(w, s.db, off), await throughStages(s, w, first, 3, off)), { kind: 'committed', written: 0 });
+    assert.deepEqual(await runStageThree(laterPorts(w, s.db, off), await throughStages(s, w, first, 3, off)), { kind: 'committed', written: 0, unread: { sections: 1, unread: 1, inPart: 0, failure: null } });
     assert.deepEqual([off.model.callsOf(SCHEMA_CALLER), off.model.callsOf(RECORDS_CALLER)], [0, 0], 'no schema step, no records asked');
     const unread = await residueOf(first.documentId);
     assert.ok(unread.sections > 0 && unread.unread === unread.sections, `every section unread: ${JSON.stringify(unread)}`);

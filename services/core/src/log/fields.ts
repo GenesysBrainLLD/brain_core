@@ -5,6 +5,7 @@
 
 import type { PoolState } from '../../../../packages/db/src/index.ts';
 import { UNLISTED } from '../../../../packages/kernel-contract/src/index.ts';
+import type { ModelCallFailure } from '../../../../packages/model-client/src/index.ts';
 import { isTransientStatementFailure } from '../repositories/statementFailures.ts';
 import { CONNECTION_CODES, ERROR_NAMES, FAILURES, SQLSTATE_CLASSES, type CodeClass, type ErrorName } from './events.ts';
 
@@ -35,6 +36,11 @@ export function failureFields(failure: unknown, code: unknown): { failure: strin
         codeClass: codeClassOf(code),
         transient: typeof code === 'string' && isTransientStatementFailure(code),
     };
+}
+
+/** What a call of the models' provider that did not answer came to, as a line holds it (events.ts, PROVIDER): no status where no answer came, no code where it gave none. */
+export function providerFields({ outcome, status, code }: Pick<ModelCallFailure, 'outcome' | 'status' | 'code'>): { outcome: ModelCallFailure['outcome']; status?: number; code?: string } {
+    return { outcome, ...(status === null ? {} : { status }), ...(code === null ? {} : { code }) };
 }
 
 /**

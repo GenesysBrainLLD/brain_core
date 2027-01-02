@@ -11,6 +11,7 @@
 // restarts are bounded, a moved row read again past that bound (`moves`), none asking a vector it holds again (documentStageMarks.test.ts,
 // documentStageGate.test.ts, documentStages.test.ts 4., sealedJob.test.ts).
 
+import type { ModelCallFailure } from '../../../../../packages/model-client/src/index.ts';
 import type { Database } from '../../../../../packages/db/src/index.ts';
 import { EMBEDDING_SPACE_STAMP } from '../../embedding/space.ts';
 import {
@@ -40,6 +41,9 @@ function heldKeyed(page: Pick<HeldPage, 'request'>): boolean {
     return (source?.erasureKeys?.length ?? 0) + (source?.pieceKeys?.length ?? 0) > 0;
 }
 
+/** What a third stage left unread of its version: its sections, those it read nothing of and those it read in part; and the model's failure that left one so, where one did. */
+export type SectionsUnread = { readonly sections: number; readonly unread: number; readonly inPart: number; readonly failure: ModelCallFailure | null };
+
 /**
  * What a stage's attempt came to: its commit, its version already committed by a try whose answer was lost, its row left alone by the
  * guard, or a refusal that lasts -- the contract's refusal of a page's body with its rejection, which its job's outcome is made of (its
@@ -47,8 +51,9 @@ function heldKeyed(page: Pick<HeldPage, 'request'>): boolean {
  */
 export type StageOutcome =
     /** Committed, the rows written; a first stage's, the values past 1,024 bytes the masker redacted of the pages it took, when it
-     * redacted any, and the pages it ended refused, when it refused any; a third stage's, the records it dropped, where it dropped any. */
-    | { readonly kind: 'committed'; readonly written: number; readonly redactedLarge?: number; readonly recordsDropped?: number; readonly pagesRefused?: number }
+     * redacted any, and the pages it ended refused, when it refused any; a third stage's, the records it dropped, where it dropped any, and what
+     * of its sections it left unread, where it left any. */
+    | { readonly kind: 'committed'; readonly written: number; readonly redactedLarge?: number; readonly recordsDropped?: number; readonly pagesRefused?: number; readonly unread?: SectionsUnread }
     | { readonly kind: 'done' }
     | { readonly kind: 'left' }
     /** A refusal that lasts, the outcome the job ends with: the write gate's reason, or every page of a first stage refused (STAGE_ENDS). */

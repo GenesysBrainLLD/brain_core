@@ -41,12 +41,15 @@ const NOTE = {
     ],
 } as const;
 
-/** A note by `who` of some 6,000 UTF-16 units: three fit under the masker's 20,000 with their context, a fourth goes in another write. */
+/** A note by `who` of some 4,000 UTF-16 units: three fit in a records' write with their context (records.ts, RECORDS_WRITE_UNITS), a fourth goes in another. */
 const longNote = (n: number, who: string) => ({
-    type: NOTE.typeName, fields: { first: `TEST ${n} ${'f'.repeat(1_990)}`, second: `TEST ${n} ${'s'.repeat(1_990)}`, third: `TEST ${n} ${'t'.repeat(1_990)}` },
+    type: NOTE.typeName, fields: { first: `TEST ${n} ${'f'.repeat(1_300)}`, second: `TEST ${n} ${'s'.repeat(1_300)}`, third: `TEST ${n} ${'t'.repeat(1_300)}` },
     participants: [{ tag: who, role: 'author', from: null, to: null }], statement: `TEST ${who} wrote the note ${n}.`, evidence: '', passage: 1,
     event: { from: null, to: null, label: null }, attribution: [],
 });
+
+/** What a third stage tells of its version where it left some of its sections: how many, those unread, those read in part, no call having failed. */
+const left = (sections: number, unread: number, inPart = 0) => ({ unread: { sections, unread, inPart, failure: null } });
 
 /**
  * The model double of a third stage: the type given used, the types `create` proposed, and `records` a section's answer, of its call's
@@ -88,8 +91,8 @@ async function writesOf(w: StageWorld, written: Received) {
     return { records: records.map((r) => ({ ...r })), namespaces: namespaces.map((n) => ({ ...n })) };
 }
 
-// @lesson -- red with a section's records masked as one write (records.ts, maskedInChunks): four records of 6,000 units, past the masker's
-// bound together, are one write the masker would refuse; red with only the first write saved (stageThree.ts, the writes saved): the
+// @lesson -- red with a section's records masked as one write (records.ts, maskedInChunks): four records of 4,000 units, past a records'
+// write together, are one; red with only the first write saved (stageThree.ts, the writes saved): the
 // fourth record names a namespace no row of core.tier3_namespaces holds, refused at the commit (memories_tier3_ns_fk); red with an
 // agent's read of a brief's or a record's text without the writes its derived write names (storeReads.ts, readSearchSource).
 test('a section\'s records in two derived writes: each saved with the section\'s writes as its sources and the records\' call, named by its records, an agent\'s read of a record or the brief naming them in its one statement; an erasure that takes every record of one retires it and keeps the other', WAITS, async () => {
@@ -132,20 +135,21 @@ const event = (n: number, more: Record<string, unknown> = {}) => ({
 // @lesson -- red with the residue left off the stage's transition (stageThree.ts, records_residue): the row of a version at its third stage
 // held none, which documents_records_residue_chk refuses; red with a count of the residue summed of the wrong records: the identity with
 // the outcome's recordsDropped broken.
-test('a third stage writes on its version\'s row what it left of its records, by why: its sections and those unread, the one saturated, the records past the bound, refused at a bound and of no shape -- together the outcome\'s recordsDropped', WAITS, async () => {
+test('a third stage writes on its version\'s row what it left of its records, by why: its sections and those unread, the records past the bound, refused at a bound and of no shape -- together the outcome\'s recordsDropped', WAITS, async () => {
     const w = await stageWorld(s);
     const written = await receive(s, w, { content: 'TEST The minutes of the meetings.' });
     // Sixty-one answered: one kept, one of no record's shape, one of no type given, one citing no passage, one with no statement, one whose
     // unit key is past its bytes, fifty-four kept, and one past MAX_RECORDS.
     const answer = [event(1), 'TEST not a record', { ...event(2), type: 'test_no_such_type' }, event(3, { passage: 99 }), event(4, { statement: ' ' }),
         event(5, { fields: { ...event(5).fields, name: 'é'.repeat(1_500) } }), ...Array.from({ length: 55 }, (_, i) => event(6 + i))];
-    const doubles = answering(laterDoubles([]), 'event', () => answer);
+    // More than it was asked for, on no words of its section: asked again for what it did not say it read, it has nothing more.
+    const doubles = answering(laterDoubles([]), 'event', (n) => (n === 1 ? answer : []));
     const three = await throughStages(s, w, written, 3, doubles);
     const outcome = await runStageThree(laterPorts(w, s.db, doubles), three);
     assert.deepEqual(outcome, { kind: 'committed', written: 55, recordsDropped: 6 });
     const [row] = await s.sql<Array<{ records_residue: Record<string, number> }>>`SELECT records_residue FROM core.documents WHERE document_id = ${written.documentId}`;
     const residue = row!.records_residue;
-    assert.deepEqual(residue, { sections: 1, unread: 0, saturated: 1, beyondBound: 1, refused: 1, tooLong: 0, dropped: 4, typesAtBound: 0, typesRefused: {} });
+    assert.deepEqual(residue, { sections: 1, unread: 0, saturated: 0, beyondBound: 1, refused: 1, tooLong: 0, dropped: 4, typesAtBound: 0, typesRefused: {} });
     assert.equal(residue.beyondBound! + residue.refused! + residue.tooLong! + residue.dropped!, 6, 'by why, the outcome\'s recordsDropped');
 });
 
@@ -170,14 +174,14 @@ test('a third stage extracts at most its limit of sections: those past it unread
         return { outcome, asked: doubles.model.callsOf(RECORDS_CALLER), written };
     };
     const limited = await run(1);
-    assert.deepEqual([limited.outcome, limited.asked], [{ kind: 'committed', written: 1 }, 1], 'one section read, its records asked once');
+    assert.deepEqual([limited.outcome, limited.asked], [{ kind: 'committed', written: 1, ...left(2, 1) }, 1], 'one section read, its records asked once');
     assert.deepEqual(await sectionsRead(limited.written), { sections: 2, unread: 1 }, 'the other unread, counted');
     const within = await run(undefined);
     assert.deepEqual([within.outcome, within.asked, await sectionsRead(within.written)], [{ kind: 'committed', written: 2 }, 2, { sections: 2, unread: 0 }],
         'the control: within the limit, both read');
 });
 
-// @lesson -- red with the sections read one after another (stageThree.ts, runStageThree): an attempt lasting the sum of its sections'
+// @lesson -- red with the sections read one after another (sectionParts.ts, PARTS_AT_ONCE at one): an attempt lasting the sum of its sections'
 // calls, past its job's deadline on a model that takes minutes a call, every attempt of a long document ended and its records never written.
 test('a third stage reads its sections at once: each section\'s records asked before any is answered, so that an attempt lasts as its slowest section, not their sum', WAITS, async () => {
     const w = await stageWorld(s);
@@ -196,7 +200,7 @@ test('a third stage reads its sections at once: each section\'s records asked be
     assert.deepEqual([outcome, asked.calls, await sectionsRead(written)], [{ kind: 'committed', written: 2 }, 2, { sections: 2, unread: 0 }], 'both sections read, at once');
 });
 
-// @lesson -- red with a stage's maskings as many at once as its sections (stageThree.ts, runStageThree, `masking`): a long document's
+// @lesson -- red with a stage's maskings as many at once as its sections (stageThree.ts, readAll, `masking`): a long document's
 // eight maskings meeting the masker together, past what it takes at once and holds waiting, refused busy or past their wait, every attempt
 // alike. The most at once this lesson holds: one.
 test('a third stage whose sections\' model calls overlap masks their records one at a time, in the order they came', WAITS, async () => {
@@ -234,10 +238,9 @@ test('a third stage whose sections\' model calls overlap masks their records one
     assert.deepEqual([held.most, held.masked >= 2], [1, true], 'their maskings never two at once');
 });
 
-// @lesson -- red with the attempt ended at its first failure (stageThree.ts, runStageThree, its sections settled): a section's calls
-// outliving their attempt, paid while the next one asks them again; red with another failure than the first in the sections' order: an
-// attempt ending otherwise than one that read them one after another, which never asked the second.
-test('a third stage one of whose sections fails ends once every section settled, with the failure of the first in their order', WAITS, async () => {
+// @lesson -- red with the attempt ended at the failure that ends it (sectionParts.ts, `underWay`): a section's calls outliving their
+// attempt, paid while the next one asks them again; red with a later failure taken for it: an attempt ended otherwise than by what ended it.
+test('a third stage one of whose sections meets what ends the attempt ends once every section settled, with that failure', WAITS, async () => {
     const w = await stageWorld(s);
     const written = await receive(s, w, { content: LONG_PAGE });
     const base = answering(laterDoubles([]), 'event', (n, first) => [event(n, { passage: first })]);
@@ -257,7 +260,7 @@ test('a third stage one of whose sections fails ends once every section settled,
     assert.deepEqual(ended, ['first', 'second'], 'the second section settled before the attempt ended');
 });
 
-// @lesson -- red with the sections masking on past a failure (stageThree.ts, runStageThree, `failed`): an attempt already lost sending its
+// @lesson -- red with the sections masking on past a failure (stageThree.ts, readAll, `ended`): an attempt already lost sending its
 // other sections' records to a masker that refused it busy, which they keep busy for nothing; red with the stop thrown for the failure:
 // the attempt ended by a stop of its own making, never by why it failed.
 test('a third stage one of whose sections fails masks nothing more of the others, and ends with that failure', WAITS, async () => {
@@ -288,7 +291,7 @@ test('a third stage one of whose sections fails masks nothing more of the others
     assert.equal(masked.first, 0, 'no masking of the first section asked of the masker once the second failed');
 });
 
-// @lesson -- red with a section's failed model call left unsaid to the others (stageThree.ts, runStageThree, the section's `failed`): an
+// @lesson -- red with a section's failed model call left unsaid to the others (sectionParts.ts, `over`): an
 // attempt already lost by a records call that failed masking its other sections' records all the same, for nothing.
 test('a third stage one of whose sections fails at its model call masks nothing more of the others, and ends with that failure', WAITS, async () => {
     const w = await stageWorld(s);
@@ -321,7 +324,7 @@ test('a third stage one of whose sections fails at its model call masks nothing 
     assert.equal(masked.first, 0, 'no masking of the first section asked of the masker once the second\'s call failed');
 });
 
-// @lesson -- red with a masking past its bounds taken for a failure (stageThree.ts, runStageThree, `lost`): a write the section would cut
+// @lesson -- red with a masking past its bounds taken for a failure (stageThree.ts, readAll, `mask`): a write the section would cut
 // smaller and mask again stopping every other section, the attempt lost for a write the masker asked to be smaller.
 test('a third stage one of whose maskings the masker refuses past its bounds cuts it smaller and masks on, the other sections with it', WAITS, async () => {
     const w = await stageWorld(s);
@@ -338,6 +341,37 @@ test('a third stage one of whose maskings the masker refuses past its bounds cut
         return masker.derivedMask(request);
     } } });
     assert.deepEqual(await runStageThree(ports, three), { kind: 'committed', written: 2 }, 'both sections\' records, the first masked again smaller');
+});
+
+// @lesson -- red with a masking past its time taken for what ends the attempt (stageThree.ts, readAll, `mask`): a masker with much to do costs the document
+// every record of it, its model paid again at each try; red with what it had no time for told to one section alone (`units`): each asks it again for as much.
+test('@lesson a third stage one of whose maskings the masker had no time for asks for it again in two, and for no more at once of the sections after it, and writes every record', WAITS, async () => {
+    const w = await stageWorld(s);
+    const written = await receive(s, w, { content: LONG_PAGE });
+    let refuse = () => {};
+    const refused = new Promise<void>((resolve) => { refuse = resolve; });
+    const doubles = answering(laterDoubles([]), 'event', (n, first) => Array.from({ length: 6 }, (_, k) => event(10 * n + k, { passage: first })));
+    const three = await throughStages(s, w, written, 3, doubles);
+    const { masker, model: { model } } = doubles;
+    const asked: number[] = [];
+    const ports = laterPorts(w, s.db, {
+        ...doubles,
+        // The second section answers once the masker had no time for the first's records.
+        model: { ...doubles.model, model: { completeJson: async (call) => {
+            if (call.caller.startsWith(RECORDS_CALLER) && !call.prompt.includes('<passage ordinal="1"')) await refused;
+            return model.completeJson(call);
+        } } },
+        masker: { ...masker, async derivedMask(request) {
+            const records = request.derived.filter((one) => 'text' in one && one.text.startsWith('TEST The meeting')).length;
+            asked.push(records);
+            if (records <= 3) return masker.derivedMask(request);
+            refuse();
+            throw new MaskerRefused('deadline_passed');
+        } },
+    });
+    assert.deepEqual(await runStageThree(ports, three), { kind: 'committed', written: 12 });
+    const masked = asked.filter((n) => n <= 3);
+    assert.deepEqual([asked.filter((n) => n > 3), masked.reduce((sum, n) => sum + n, 0)], [[6], 12], 'the first section\'s six records refused once, then both\'s asked for fewer at a time');
 });
 
 /** Two pages of nineteen paragraphs of a thousand characters: a version of three sections (records.ts, SECTION_CHARS). */
@@ -426,7 +460,7 @@ const LONG_ATTEMPT: readonly Met[] = [
     { at: 600, then: 'deadline' }, { at: 621.5, section: 3, then: 'answered' },
 ];
 
-// @lesson -- red with an attempt that keeps the sections it has though one of them failed (stageThree.ts, runStageThree, `failures`): its
+// @lesson -- red with an attempt that keeps the sections it has once its deadline is past (sectionParts.ts, endsAll): its
 // deadline overrun by a section's call, the records of those answered before it written, the one in flight lost. Whichever of the deadline
 // and a masking in flight comes first, the attempt ends with the deadline, nothing written.
 test('@lesson a third stage of three sections whose deadline passes while a section\'s call, cut by the transport and sent again, is in flight: the sections answered before it masked one at a time as they came, the one in flight never masked, the attempt ended with the deadline and nothing written; a masking in flight at the deadline the same', WAITS, async () => {
@@ -491,7 +525,7 @@ test('a section whose source names more writes than a stage\'s call carries, MAX
         return { outcome, asked: doubles.model.callsOf(RECORDS_CALLER), written: written! };
     };
     const past = await run(MAX_SOURCE_WRITES, false);
-    assert.deepEqual([past.outcome, past.asked], [{ kind: 'committed', written: 0 }, 0], 'past the writes: no model asked, no record');
+    assert.deepEqual([past.outcome, past.asked], [{ kind: 'committed', written: 0, ...left(1, 1) }, 0], 'past the writes: no model asked, no record');
     assert.deepEqual(await sectionsRead(past.written), { sections: 1, unread: 1 }, 'its one section unread, counted');
     const full = await run(8, true);
     assert.deepEqual([full.outcome, full.asked, await sectionsRead(full.written)], [{ kind: 'committed', written: 1 }, 1, { sections: 1, unread: 0 }],

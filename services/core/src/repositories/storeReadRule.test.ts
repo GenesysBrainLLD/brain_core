@@ -18,7 +18,7 @@ import { clearColumn, clearReadBy, readRuleConditions, type ReaderColumns } from
 import { InvalidCandidateQuery, ReadRuleDisagreement } from './statementFailures.ts';
 import {
     DOCUMENT_READ_COLUMNS, MEMORY_READ_COLUMNS, documentFacts, documentReadFacts, memoryReadFactColumns, memoryReadFacts, readDocuments, readLinesAsRows, readNamedWrites,
-    decidedMoved, readPassages, readTableLines, readTraversal, readWrittenAsOne, readableRows, replacedDocuments, type MovedFrom, type MovedNow, type StoreRead,
+    decidedMoved, decidedNotWhole, readPassages, readTableLines, readTraversal, readWrittenAsOne, readableRows, replacedDocuments, type MovedFrom, type MovedNow, type StoreRead,
 } from './storeReads.ts';
 import { READERS, SCOPES } from './testing/readRuleCrossing.ts';
 import { sourceFingerprint } from './testing/sourceFingerprint.ts';
@@ -72,11 +72,14 @@ test('a read answers of the documents and the records it is asked for, every row
     const readable = await allPages((after) => readDocuments(s.db, { reader, scope, documentIds: DOCUMENT_IDS, take: all(after) }));
     assert.ok(readable.length > 1);
     const one = readable[0]!;
-    // The stores read by document, asked for one: each of its rows, once, in the read's order, whatever their number; the forms are
+    // The stores read by document, asked for one: each of its rows, once, in the read's order, whatever their number; and asked for all
+    // the reader reads, last first: in the read's order still, which no crossing tells from its list's, the same there. The forms are
     // read by form.
     for (const { store, run, stored } of THROUGH_DOCUMENTS.filter(({ store }) => !store.startsWith('forms'))) {
         agree(`${store}, one document asked for`, (await run({ reader, scope }, [one.documentId])).map((r) => r.key), stored(),
             new Set([documentKey(one)]), FACTS.documents);
+        agree(`${store}, asked for last first`, (await run({ reader, scope }, readable.map((r) => r.documentId).reverse())).map((r) => r.key), stored(),
+            new Set(readable.map(documentKey)), FACTS.documents);
         assert.deepEqual(await run({ reader, scope }, []), [], `${store}: none asked for`);
     }
     // The forms: the pair asked for by either of its forms, alone, once a document; none for a form no document writes.
@@ -119,6 +122,16 @@ test('@lesson each value that holds now in the place of one that no longer does,
     const { value: _v, day: _d, bound: _b, ...from } = now;
     assert.deepEqual(told([now], [from, { ...from, record: null, ordinal: null }]).map((m) => m.rests), [[{ ...from, mine: true }, { ...from, record: null, ordinal: null, mine: true }]]);
     for (const refused of [{ ...from, ownerId: 'subject-a' }, { ...from, record: null, ordinal: null, clusterId: 'space-2' }]) assert.throws(() => told([], [refused]), ReadRuleDisagreement);
+});
+
+// @lesson -- red with the documents a page names as not read whole handed on as its statement read them (storeReads.ts, decidedNotWhole).
+test('@lesson each document a page names as not read whole is decided again by the kernel: one its reader may not read fails the read', () => {
+    const read: StoreRead = { reader: { kind: 'subject', subject: 'subject-b' }, scope: { projectId: 'prj', clusterIds: ['space-1'] } };
+    const own = { projectId: 'prj', clusterId: 'space-1', documentId: `doc_${'1'.repeat(32)}`, ownerKind: 'subject', ownerId: 'subject-b', spacePublication: null };
+    const told = (...first: ReadonlyArray<typeof own>) => decidedNotWhole({ documents: 7, sections: 60, unread: 9, inPart: 2, first }, read);
+    assert.deepEqual(told(own), { documents: 7, sections: 60, unread: 9, inPart: 2, first: [own.documentId] });
+    for (const refused of [{ ...own, clusterId: 'space-2' }, { ...own, ownerId: 'subject-a' }]) assert.throws(() => told(own, refused), ReadRuleDisagreement);
+    assert.deepEqual([decidedNotWhole(null, read), decidedNotWhole({ documents: 1_000, atLeast: true }, read)], [null, { documents: 1_000, atLeast: true }]);
 });
 
 test('a name a read binds that a column cannot hold is refused before it is bound', async () => {

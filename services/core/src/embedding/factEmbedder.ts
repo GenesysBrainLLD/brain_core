@@ -275,9 +275,9 @@ export class FactEmbedder implements QueryEmbedder {
             const read = await this.#requesting(async () => {
                 if (closed.aborted) throw closed.reason;
                 try {
-                    const sent = this.#transport.embeddings({ model: this.#embeddingModelName, input, dimensions: EMBEDDING_DIMENSIONS }, {
+                    const sent = calls.made(() => this.#transport.embeddings({ model: this.#embeddingModelName, input, dimensions: EMBEDDING_DIMENSIONS }, {
                         caller, purpose: 'embedding', project: project ?? null, signal, closed,
-                    });
+                    }));
                     return readVectors((await untilAborted(sent, signal)).vectors, input.length);
                 } catch (error) {
                     // Told in its slot, before the slot goes to the next request queued: none of a work its failure closed starts.

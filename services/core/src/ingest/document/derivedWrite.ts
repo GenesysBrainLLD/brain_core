@@ -23,6 +23,10 @@ import { DerivedPastBounds, type DerivedResult, type DerivedSource } from './typ
 /** The masker's refusals of a derived write that a smaller write of the same texts may pass: its content's, identities', dictionary's, answer's. */
 const PAST_BOUNDS: ReadonlySet<MaskerRefusal> = new Set(['content_too_long', 'content_too_complex', 'too_many_identities', 'dictionary_too_large', 'answer_too_large']);
 
+/** The masker's refusals of a derived write that it had no time for: a smaller write of the same texts takes less, where one of them is not all of it. */
+const PAST_TIME: ReadonlySet<MaskerRefusal> = new Set(['deadline_passed', 'ner_timeout', 'content_too_slow']);
+export const pastItsTime = (error: unknown): boolean => error instanceof MaskerRefused && PAST_TIME.has(error.refusal);
+
 /**
  * A derived write as the port hands it back: what the stage saves, its namespace first, its identities' types as the port read them, and
  * the Tier 3 tags of its own the masker marked a person's, which its stage's attribution never makes nobody's (subjects.ts).

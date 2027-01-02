@@ -14,6 +14,14 @@ export const MCP_OLDER_REVISIONS: readonly string[] = Object.freeze(['2025-11-25
 /** Every revision both servers speak, the newest first: what the MCP view, server/discover and the refusal of any other list. */
 export const MCP_REVISIONS: readonly string[] = Object.freeze([MCP_REVISION, ...MCP_OLDER_REVISIONS]);
 
+/**
+ * How long a write's ids are one write's, for the same call of an MCP server: a host gives a call up past its own timeout, a minute in the common
+ * SDKs, and its model asks again within its turn, so five minutes find the job of a retry whose answer was lost; two writes meant alike merge
+ * within them, and the core keeps the key's job a day, longer. The local server keeps the ids it minted so long (apps/cli/src/mcp/server.ts), the
+ * hosted one draws them of the call (services/masker/src/edge/mcp/sameCall.ts).
+ */
+export const MCP_KEEPS_SECONDS = 300;
+
 /** What a server says it is: its name and its release. */
 export type McpServerInfo = { readonly name: string; readonly version: string };
 

@@ -424,7 +424,7 @@ export function buildMcp(declaration: DeclarationDocument): JsonObject {
         }
         const readOnly = operation.method === 'get' || operation['x-gb-safe'] === true;
         const annotations: JsonObject = { readOnlyHint: readOnly, destructiveHint: false };
-        // A write with its key is idempotent where its server keeps the key it mints for the call's arguments, and says why, or why not.
+        // A write with its key is idempotent where its server gives the same call the same key for a time, and says for how long.
         const keyed = !readOnly && operation['x-gb-idempotency'] === 'required';
         const minting = ((servers[server] as JsonObject | undefined)?.minting ?? null) as JsonObject | null;
         if (!readOnly) annotations.idempotentHint = keyed && Number(minting?.keepsSeconds ?? 0) > 0;

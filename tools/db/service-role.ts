@@ -26,6 +26,7 @@ import {
     runStage, stagedJob, type DerivedWriteToSave, type HeldPage, type StageJob,
     type StageLaterSource, type StageOneSource, type StageTransaction, type StoredPassage,
 } from '../../services/core/src/repositories/documentStages.ts';
+import { keysHeld } from '../../services/core/src/repositories/writtenKeys.ts';
 import {
     dayAt, readAgentContext, readAnswerMaterial, readCountedPassages, readCountedRecords, readCountedTableLines, readDocuments, readUnitHistory, readLinesAsRows, readNamePairs,
     readNamedWrites, readPassagePlaces, readPassages, readRecordPlaces, readRoles, readSearchSource, readTableLines, readTraversal, readTypes,
@@ -1095,6 +1096,11 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
         // The MCP host's token, whose statements read its host's app, which the REST edge's do not.
         const hosted = { ...child, tokenHash: bearerSecretHash(EDGE_TOKEN), audience: 'edge-mcp' } as const;
         const hostedAdmitted = await readEdgeAdmission(db, space, hosted, 'e'.repeat(64));
+        // A call of its host's, named by every key it may have been written under: each made its caller's in the statement, and none's job there.
+        const hostedCall = await readEdgeAdmission(db, space, hosted, ['a', 'b'].map((digit) => ({ keyDigest: digit.repeat(64), memories: [digit.repeat(32)] })));
+        if (hostedCall.credential === null || hostedCall.job !== null || hostedCall.receiptTicket === null || !/^[a-f0-9]{64}$/.test(hostedCall.operationKey)) {
+            return `admitted ${JSON.stringify(hostedCall)} by a call's keys, where the host's token is live and no job of them is there`;
+        }
         const hostedJob = await readEdgeJob(db, { projectId: PROJECT, jobId: JOB(0x7f) }, hosted);
         // The tags a payload copies, read in clear by the edge: a holder of each its subject reads in clear, none of a tag no row holds; the host's levels at the MCP.
         const copying = await readEdgeAdmission(db, space, child, 'e'.repeat(64), null, null, null, COPIED_TAGS);
@@ -2459,6 +2465,9 @@ async function steps(db: Database, role: string, session: Session): Promise<Step
         const [job] = jobs as [StageJob];
         const source = await readStageLaterSource(db, job);
         if (source === null) return 'the third stage read no document';
+        // What a record whose key's text writes marks around a reference is looked for by: no row of the project's yet.
+        const held = await keysHeld(db, PROJECT, [{ key: [STAGE_TYPE, [], { party: 'GB-1' }], version: 1 }]);
+        if (held.join(' ') !== 'false') return `a key no row holds is told held: ${held.join(' ')}`;
         const { mark } = source.document;
         const fingerprint = source.document.sourceFingerprint!;
         const table = source.passages.find((p) => p.isTable);

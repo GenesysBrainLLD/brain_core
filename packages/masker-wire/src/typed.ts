@@ -34,8 +34,8 @@ export function selectorParts(selector: unknown): { readonly typeId: string; rea
 }
 
 /**
- * The most records a typed write carries: what one version's third stage writes at the most, eight sections of sixty records
- * (services/core/src/ingest/document/stageThree.ts, MAX_RECORD_SECTIONS; records.ts, MAX_RECORDS), held to them by a lesson.
+ * The most records a typed write carries, and so the most that a version's third stage writes in its one transaction, a text's too
+ * (services/core/src/ingest/document/stageThree.ts, MAX_VERSION_RECORDS).
  */
 export const TYPED_RECORDS_MOST = 480;
 

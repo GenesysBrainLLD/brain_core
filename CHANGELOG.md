@@ -22,6 +22,19 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   for it.
 - **Read `gb`'s exit status, never a line of its standard error, to know whether a command failed**: commands that succeed now say there
   what they did.
+- **Make the copy before you upgrade, and keep it: it is the one way back.** The schema moves, so 1.0.3 and older no longer start on the
+  data once this release has. The guides make that copy at every upgrade, and put it back: [on a
+  server](deploy/README.md#6-an-upgrade-and-the-schemas-evolution), [on a Mac](docs/guide/install-mac.md#11-upgrading). What is written after
+  it is not in it, and what is deleted, erased or revoked after it is there again. The move is one index, made at the first start, in a
+  fraction of a second for 200,000 documents: no row changes, and nothing is masked, read or embedded again.
+- **Look at your model account's limits of a minute where your documents are dense.** One whose sections state fewer than 25 facts each asks
+  for its records as before, a call a section. What a section states past them is asked for in calls of its own: of eight sections of some
+  fifty facts, 24 calls and three times the input in the place of 8. On an account of a million tokens a minute an import of twenty such
+  documents ends when it did, and one of twenty whose sections state some thirty facts a fifth later. An account of three requests a minute
+  or fewer leaves parts of one unread, and the records tool says so.
+- **While the model provider is away, `laterStages` says `queued`, where it said `failed` within seconds**: `--wait-all`, and a program that
+  polls it, may wait for as long, a week at the most, unless you bound the wait. The worker's lines say `deferred` of it, `NOTICE`, and not
+  `failed`, `ERROR`: an alarm on failures alone stays silent. A document left with no brief or no records by an outage before is sent again.
 
 ### Added
 
@@ -87,9 +100,30 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
   write; much later, look first at what is there: an ingest's key is forgotten a day after its job ends. `gb` says the flags to add to the
   line. Of an API key, whose secret went with the answer, it says how to know it in the list, and the line that ends it and stores another in
   its place. A write refused before it was sent says that it was not made.
+- **A set of records says what was not read for it.** A long document's last sections may be left unread, and a section read in part: the
+  facts they state are in no record, and a count or a list came short with nobody told. The records tool, for an agent as for the one that
+  answers, now says it on a set's first page and on its last: under `documents_not_read_whole`, how many documents in the read's reach were
+  read only in part, or not at all since a type proposed for them was refused, with their sections and the first five by their ids, and
+  under `unread_note` that nobody knows whether anything of the type is missing, and where to look. Of more than a thousand it says that they
+  are that many at the least, and names none; a reply that its rows fill has the counts alone. Documents that a 1.0 release read are told of
+  too. One that nothing was read of for another reason, as a short memory for which no type was chosen or a document whose records are still
+  to come, is not. Where there is none to tell of, a reply is as it was, and costs nothing more.
+- **The worker's line says why the provider refused.** `job_attempt_ended` holds `outcome.provider`, the outcome, the status and the
+  provider's code, one of a closed set, as a search's line does: of each attempt that an answer of the provider's ended, one put off for a
+  quota or for a provider that is away among them. It said `unlisted` of a key refused. Of a document whose text was not read whole for its
+  records it says how many sections were left, too. The command of the deploy guide that counts the causes counts the worker's.
 
 ### Changed
 
+- **The same call of the hosted MCP's ingest is the same write for five minutes.** A host that lost an answer and called
+  `genesysbrain_ingest` again wrote the memory twice. The same call, by the same host for the same person and with the same arguments, is now
+  answered with the first's job, `repeated` true, and writes nothing more; ten minutes on it is another write, and between the two either.
+  The refusal of a write that may have been made says to call again, and to look for it first past the five minutes. So two notes alike that
+  are meant as two are one within them, and two such calls under way at once may each be given a job, of the one memory. The tool's
+  `idempotentHint` is true, as the local server's.
+- **Both MCP servers say what an earlier call's job is worth.** A call of `genesysbrain_ingest` given the job of the same call made before it
+  says in its result's text, once that job has ended, how it ended, that a memory it wrote may have been deleted since, to look for it, and
+  when the same call writes again: ten minutes after the first at the hosted server, five at the local one.
 - `--wait` ends where it did, with the job, exit 0, and now says on the standard error that the write's brief and its records may go on.
 - **Pages sent one after another have one brief, asked for after the last**, or five minutes after a page that no other follows. `gb
   memories ingest --document` and the SDKs' `ingestDocument` say that others follow; a program of several calls says it with `pagesFollow`,
@@ -109,6 +143,26 @@ release may change, how to upgrade and how to go back is [Releases, compatibilit
 
 ### Fixed
 
+- **A dense document is not left without its records.** Each section was asked of the model in one answer of up to 60 records: one that took
+  more than 300 seconds to write was cut and asked again, each time paid and lost, until the document had no record at all; and what a section
+  stated past the 60 was in none, with nobody told. A section is now asked for 25 records, and what it states past them in parts, at once: so
+  each answer comes well within that time, at half the speed too, and a dense section is read on to its end, up to 480 records a document. A
+  call that is cut is asked again in smaller parts, and a part that the provider refuses for good is left: the records of the others are
+  written, where the whole document was lost. A fact that the model itself leaves out of an answer is still told by nobody: check a total that
+  matters against the text. Documents written before keep the records they have: send one again to have it read anew.
+- **A document whose model provider goes away gets its brief and its records all the same.** Where the provider could not be reached, was
+  overloaded or past a rate, they were tried three times in some four seconds and given up until the document was sent again. They wait now as
+  for a spent quota, a week at the most, at a pause that doubles from a second to an hour, and go on by themselves within an hour or so of its
+  return. A `500` or a dropped connection, which may be the text's own doing, is waited for from half a day to a day. A write whose first
+  stage fails meanwhile is still sent again.
+- **A reference that a text writes in brackets or quotation marks is of the unit an app holds.** A document that wrote `[LB-1042]`, or
+  `"LB-1042"`, or ended a sentence with it, gave a record of another unit than an app's `LB-1042`, with a value of its own in front. Where the
+  project holds the app's unit, and none under the text's own writing, the record is now the app's unit's, in every script. What a project
+  holds under `[LB-1042]` already goes on under it; and a number, a letter, a word or a sum alone is never joined: a paragraph `(2)` is not
+  article `2`.
+- **The erasure of a person takes a value that one reading of a page gave her and another did not.** Where another document made the same type
+  at the same moment, a document was read a second time, and whose the values of its pages are was taken from one of the two readings alone: a
+  sum that the other gave her could stay in the page.
 - **An empty `GB_API_KEY` or `GB_CLIENT_KEY` never makes a command act as somebody else.** Every command that asks the core for anything
   refuses it by its name, before any request, in the environment and in a credentials file. Until now a command that takes a session alone,
   as `gb keys list` or `gb auth logout`, went on with the session it found next, and one that takes a key refused it without naming it.

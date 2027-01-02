@@ -241,15 +241,20 @@ have loaded, for the answer's and the reasoning's models. A folder whose documen
 start your models in a folder of their own.
 
 Each attempt of a model call has its own budget where the call gives none: `GENESYSBRAIN_MODEL_TIMEOUT_MS`, 60,000 unless set, and
-`GENESYSBRAIN_EMBEDDING_TIMEOUT_MS`, 30,000 unless set, each a whole number of milliseconds from 1,000 to 2,147,483,647; an ingest stage's
-call takes instead what is left of its job's 10 minutes, where that is longer. Every call to the provider, from the core or the masker,
-makes at most `GENESYSBRAIN_MODEL_ATTEMPTS` attempts, 2 unless set, from 1 to 5. An empty or absent setting takes its default; a value
-that is not a whole number, or is past its bounds, refuses the start and names the setting (`not_a_whole_number`, `out_of_range`). A call
-is tried again only after a timeout, a dropped connection, an answer it cannot read, or a `408`, a `429` or a `5xx`, once the answer's
+`GENESYSBRAIN_EMBEDDING_TIMEOUT_MS`, 30,000 unless set, each a whole number of milliseconds from 1,000 to 2,147,483,647; the call for a
+document's brief or for the types of its records takes instead what is left of its job's 10 minutes, where that is longer, and one for its
+records, all made in the first eight and a half of them, two thirds of what is left of those. Every call to the provider, from the core or
+the masker, makes at most `GENESYSBRAIN_MODEL_ATTEMPTS` attempts, 2 unless set, from 1 to 5. An empty or absent setting takes its default; a
+value that is not a whole number, or is past its bounds, refuses the start and names the setting (`not_a_whole_number`, `out_of_range`). A
+call is tried again only after a timeout, a dropped connection, an answer it cannot read, or a `408`, a `429` or a `5xx`, once the answer's
 `retry-after` or a backoff under 2 seconds has passed; a `retry-after` past 30 seconds ends the call. A `401`, a `403` or a redirect is a
-fault of the configuration, a `402` or a spent quota puts the work off, and another `4xx` is a refusal: none of them is tried again.
-Node's fetch ends any call whose answer has not begun within 300 seconds, whatever its budget, and the call goes again as its next
-attempt: a provider or a gateway slower than that to begin an answer may be paid for answers the product never reads.
+fault of the configuration, a `402` or a spent quota puts the work off, and another `4xx` is a refusal: none of them is tried again. Where
+the provider is away -- or your Mac off the network --, a document's brief and records wait for it as for a quota, and go on by themselves;
+a write sent meanwhile fails at its first stage, and is sent again ([Limits](limits.md#writes)). Node's fetch ends any call whose answer has
+not begun within 300 seconds, whatever its budget, and the call goes again as its next attempt: a provider or a gateway slower than that to
+begin an answer may be paid for answers the product never reads. A document's records, the longest answers, are asked for 25 at a time at
+the most, which takes one to two minutes at 90 tokens a second; such a call cut all the same is not sent again: its text is, in smaller
+parts, down to one line or one sentence.
 
 Each process that calls a model -- the core's two and the masker -- sends the provider's prompt-cache fields unless
 `GENESYSBRAIN_MODEL_CACHE_BREAKPOINTS` is `off`: a prompt in parts with breakpoints, the cache's explicit mode, and an opaque key for each
@@ -261,15 +266,15 @@ parts whole, or refuses with no `param`, needs the setting `off`.
 first call. A search, a turn of the chat and an agent's `record_search` are answered `503 model_provider_refused`, whose next step is to
 stop and tell whoever runs the installation -- here, you --, and `gb` exits with 4. A write is accepted and its job fails, its
 `outcome.failure` `ModelCallMisconfigured` or `ModelCallStopped`, its `outcome.code` the provider's own, where it gave one. Why is on the
-start's terminal, never in a search's answer: on the line that begins with `api` and says `http_answered`, in `outcome.provider`, the
-provider's `status` -- a 401 is about the key; a 403 about what the key may do, the account, or the region the call leaves from; a 3xx about
-the address -- and its `code`, such as `invalid_api_key`, `unlisted` where it is one the product does not know, missing where the provider
-gave none the line can hold. Where the provider refuses the answers' model alone, only what asks for an answer is refused, `503
-answer_unavailable`, and the rows alone (`--want rows`) are still given; the command below then names that model, and why. Put it right: the
-key in `$GB/openai-key`, the address, `OPENAI_BASE_URL`, in `$GB/settings.env`. The product reads both as it starts, so stop it with Ctrl-C,
-wait for its command to end, and give the start's line again ([Starting and stopping](#8-starting-and-stopping)). Before that, this says
-whether the provider answers, model by model, by a paid call of each kind on an invented text; one that has to be tried again may be paid
-for again:
+start's terminal, never in a search's answer: on the line that begins with `api` and says `http_answered`, or, of a write's job, with
+`worker` and says `job_attempt_ended`, in `outcome.provider`, the provider's `status` -- a 401 is about the key; a 403 about what the key
+may do, the account, or the region the call leaves from; a 3xx about the address -- and its `code`, such as `invalid_api_key`, `unlisted`
+where it is one the product does not know, missing where the provider gave none the line can hold. Where the provider refuses the answers'
+model alone, only what asks for an answer is refused, `503 answer_unavailable`, and the rows alone (`--want rows`) are still given; the
+command below then names that model, and why. Put it right: the key in `$GB/openai-key`, the address, `OPENAI_BASE_URL`, in
+`$GB/settings.env`. The product reads both as it starts, so stop it with Ctrl-C, wait for its command to end, and give the start's line
+again ([Starting and stopping](#8-starting-and-stopping)). Before that, this says whether the provider answers, model by model, by a paid
+call of each kind on an invented text; one that has to be tried again may be paid for again:
 
 ```sh
 . "$HOME/genesysbrain/env.sh"
@@ -277,7 +282,7 @@ cd "$GB/genesysbrain" && ./tools/models first-call --settings "$GB/settings.env"
 ```
 
 A write whose job failed so is sent again after it, under a new Idempotency-Key: under the same one the failed job is given back. Every
-cause that line may hold is in [the installation's guide](../../deploy/README.md#7-what-the-processes-ask-of-the-deployment), "Why the
+cause those lines may hold is in [the installation's guide](../../deploy/README.md#7-what-the-processes-ask-of-the-deployment), "Why the
 provider refused".
 
 ## 8. Starting and stopping

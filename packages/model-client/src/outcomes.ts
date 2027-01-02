@@ -4,10 +4,12 @@
 // stop (`tenant_offboarded`), a deferral (`budget_exhausted`), a retry (`idempotency_key_replayed`) and two refusals it relays. A stop
 // ends the work that meets it, another work of the tenant meeting it at its own next call; a configuration's refusal only the
 // deployment's configuration changes; after a final replay a queue's next attempt is a new call, which a provider may answer and charge
-// again where the first answer was lost. No failure's message holds anything an answer said in words, nor a header: an answer's message
-// can repeat the request's content back, and a header carries the credential. The status and the codes are kept, each held to an
-// identifier's closed form and dropped where it holds a run of the key (failureOfAnswer, ApiKey.appearsIn): the form keeps out the key's
-// `sk-` and its capitals, never a run of its other characters, which an answer can put in a code as anywhere else.
+// again where the first answer was lost. Beside its outcome a failure says whether its provider took the call, and whether it was away
+// (FailureFacts), by which a queue knows what it may ask again without paying for it twice. No failure's message holds anything an answer
+// said in words, nor a header: an answer's message can repeat the request's content back, and a header carries the credential. The status
+// and the codes are kept, each held to an identifier's closed form and dropped where it holds a run of the key (failureOfAnswer,
+// ApiKey.appearsIn): the form keeps out the key's `sk-` and its capitals, never a run of its other characters, which an answer can put in a
+// code as anywhere else.
 
 /** The five outcomes of a call that did not answer. */
 export const OUTCOMES = Object.freeze(['retry', 'deferred', 'refused', 'configuration', 'stop'] as const);
@@ -41,7 +43,7 @@ export const paramOf = (value: unknown): string | null => (typeof value === 'str
 /** A system error's code as Node names one, ECONNRESET or UND_ERR_SOCKET, or null. */
 export const systemCodeOf = (value: unknown): string | null => (typeof value === 'string' && /^[A-Z][A-Z0-9_]{0,63}$/.test(value) ? value : null);
 
-/** What a failed call is known by: its answer's status, the codes of its error object, and how long the answer said to wait. */
+/** What a failed call is known by: its answer's status, the codes of its error object, how long the answer said to wait, and whether its provider took it. */
 export type FailureFacts = {
     /** The status of the answer, or null when none arrived. */
     readonly status: number | null;
@@ -53,9 +55,19 @@ export type FailureFacts = {
     readonly param: string | null;
     /** The answer's `retry-after`, in milliseconds, or null when it gave none. */
     readonly retryAfterMs: number | null;
+    /**
+     * Whether the provider took a request of the call, and may have it paid for: it answered one, if only with what nobody can read, or had it under way as it was
+     * cut. So it is unless the client knows that it did not.
+     */
+    readonly taken: boolean;
+    /**
+     * Of a call another try may get past, whether its last request met a provider that takes none, whatever it is asked: a rate passed, an overload, a front that
+     * reaches nothing behind it, an address to which no connection is made. Where it did not the request itself may be why, for a 500 does not say.
+     */
+    readonly away: boolean;
 };
 
-const NO_FACTS: FailureFacts = Object.freeze({ status: null, code: null, type: null, param: null, retryAfterMs: null });
+const NO_FACTS: FailureFacts = Object.freeze({ status: null, code: null, type: null, param: null, retryAfterMs: null, taken: true, away: false });
 
 /** A call that did not answer: its outcome and its facts. */
 export class ModelCallFailure extends Error {
@@ -65,6 +77,8 @@ export class ModelCallFailure extends Error {
     readonly type: string | null;
     readonly param: string | null;
     readonly retryAfterMs: number | null;
+    readonly taken: boolean;
+    readonly away: boolean;
     constructor(outcome: Outcome, facts: Partial<FailureFacts>, options?: ErrorOptions) {
         const all = { ...NO_FACTS, ...facts };
         const named = [all.status === null ? 'no answer' : String(all.status), all.type, all.code, all.param === null ? null : `param ${all.param}`]
@@ -77,6 +91,8 @@ export class ModelCallFailure extends Error {
         this.type = all.type;
         this.param = all.param;
         this.retryAfterMs = all.retryAfterMs;
+        this.taken = all.taken;
+        this.away = all.away;
     }
 }
 
@@ -87,6 +103,10 @@ export class ModelCallRetryable extends ModelCallFailure {
         this.name = 'ModelCallRetryable';
     }
 }
+
+/** `failure`, the last request's of a call whose provider took one before it: the same, and the call taken. Any other failure, and what is none, as it is. */
+export const takenBefore = <T>(failure: T): T | ModelCallRetryable =>
+    (failure instanceof ModelCallRetryable && !failure.taken ? new ModelCallRetryable({ ...failure, taken: true }, { cause: failure.cause }) : failure);
 
 /** A refusal that resolves later, a quota or a budget: `retryAfterMs` says when, where the answer said. */
 export class ModelCallDeferred extends ModelCallFailure {
@@ -134,7 +154,7 @@ export class ModelCallStopped extends ModelCallFailure {
     }
 }
 
-/** An attempt spent its budget before its whole answer arrived; the cause of a retry. */
+/** An attempt's time was over before its whole answer arrived, its budget's or the transport's own; the cause of a retry. */
 export class ModelCallTimedOut extends Error {
     readonly timeoutMs: number;
     constructor(timeoutMs: number) {
@@ -143,6 +163,16 @@ export class ModelCallTimedOut extends Error {
         this.timeoutMs = timeoutMs;
     }
 }
+
+/** Statuses by which what stands between says that it waits for the answer no longer: the provider had the call. */
+const CUT_STATUSES: ReadonlySet<number | null> = new Set([408, 504]);
+
+/**
+ * Whether a call that did not answer was cut: its attempt's time over, or a 408 or a 504 in its answer's place, by what stands between that
+ * waits no longer. The same call again is cut again; one whose answer is shorter may come.
+ */
+export const wasCut = (failure: ModelCallFailure): boolean =>
+    failure instanceof ModelCallRetryable && (CUT_STATUSES.has(failure.status) || failure.cause instanceof ModelCallTimedOut);
 
 /** Codes that say more than the status: a quota spent, whatever status carries it. OpenAI's quota comes as a 429. */
 const DEFERRED_CODES: ReadonlySet<string> = new Set(['insufficient_quota', 'budget_exhausted']);
@@ -156,8 +186,8 @@ const REFUSED_CODES: ReadonlySet<string> = new Set([
     'all_providers_rejected', 'upstream_content_filtered',
 ]);
 
-/** Statuses another try may get past. */
-const RETRY_STATUSES: ReadonlySet<number> = new Set([408, 429, 500, 502, 503, 504, 529]);
+/** Statuses of a provider that takes no call now, whatever it is asked: a rate passed, an overload, a front that reaches nothing behind it. */
+const AWAY_STATUSES: ReadonlySet<number> = new Set([429, 502, 503, 529]);
 
 /** The codes and types the reading below acts on: the client's own words, which no answer's echo of the key is. */
 const READ_CODES: ReadonlySet<string> = new Set([
@@ -177,13 +207,15 @@ export const PROVIDER_CODES: readonly string[] = Object.freeze([
 /**
  * The failure an answer with an error status is, by its error object's `code` and `type`, then its status (the header); `model` is the
  * request's, for a model not found. A code, a type or a parameter that holds a run of what the call withholds (client.ts, Withheld) is
- * dropped, never written, but a word the reading acts on, the client's own: read by what it said all the same, no outcome changes.
+ * dropped, never written, but a word the reading acts on, the client's own: read by what it said all the same, no outcome changes. The provider
+ * took a request it answers so where the status is a success's or says that the request was cut, and where one under its key had run already.
  */
 export function failureOfAnswer(status: number, error: Readonly<Record<string, unknown>> | null, retryAfterMs: number | null, model: string,
     withheld: { appearsIn(text: string): boolean }): ModelCallFailure {
     const said = { code: identifierOf(error?.code), type: identifierOf(error?.type) };
     const kept = (value: string | null): string | null => (value !== null && !READ_CODES.has(value) && withheld.appearsIn(value) ? null : value);
-    const facts: FailureFacts = { status, code: kept(said.code), type: kept(said.type), param: kept(paramOf(error?.param)), retryAfterMs };
+    const taken = status < 300 || CUT_STATUSES.has(status) || said.code === 'idempotency_key_replayed';
+    const facts: Partial<FailureFacts> = { status, code: kept(said.code), type: kept(said.type), param: kept(paramOf(error?.param)), retryAfterMs, taken };
     const { code, type } = said;
     if (code === 'tenant_offboarded') return new ModelCallStopped(facts);
     if ((code !== null && DEFERRED_CODES.has(code)) || type === 'insufficient_quota') return new ModelCallDeferred(facts);
@@ -191,8 +223,8 @@ export function failureOfAnswer(status: number, error: Readonly<Record<string, u
     if (code === 'model_not_found') return new ModelNotServed(model, facts);
     // A request already run under this key: one still in flight says when to ask again; one finished does not, and its
     // answer is not given twice, but a new call under a new key may get past it (isFinalReplay).
-    if (code === 'idempotency_key_replayed') return new ModelCallRetryable(facts);
-    if (code === 'rate_limit_exceeded' || RETRY_STATUSES.has(status)) return new ModelCallRetryable(facts);
+    if (code === 'idempotency_key_replayed' || CUT_STATUSES.has(status)) return new ModelCallRetryable(facts);
+    if (code === 'rate_limit_exceeded' || AWAY_STATUSES.has(status)) return new ModelCallRetryable({ ...facts, taken: false, away: true });
     if (status === 402) return new ModelCallDeferred(facts);
     if (status === 401 || status === 403 || (status >= 300 && status < 400)) return new ModelCallMisconfigured(facts);
     if (status >= 400 && status < 500) return new ModelCallRefused(facts);

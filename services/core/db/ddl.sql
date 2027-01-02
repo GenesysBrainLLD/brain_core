@@ -3592,6 +3592,7 @@ CREATE INDEX "documents_piece_keys_idx" ON "core"."documents" USING gin ("piece_
 CREATE INDEX "documents_brief_ns_idx" ON "core"."documents" ("project_id", "brief_ns");
 CREATE INDEX "documents_masked_off_idx" ON "core"."documents" ("project_id") WHERE pg_catalog.cardinality(masked_off) > 0 AND withheld_at IS NULL;
 CREATE INDEX "documents_replaces_idx" ON "core"."documents" ("project_id", "replaces_document") WHERE replaces_document IS NOT NULL;
+CREATE INDEX "documents_not_read_whole_idx" ON "core"."documents" ("project_id", "cluster_id") WHERE CASE WHEN "records_residue" @> '{"unread": 0, "saturated": 0}'::pg_catalog.jsonb THEN 'whole' WHEN "records_residue" -> 'unread' <> "records_residue" -> 'sections' OR "records_residue" -> 'typesRefused' <> '{}'::pg_catalog.jsonb THEN 'short' END = 'short';
 CREATE UNIQUE INDEX "enclave_wraps_root_in_service_uq" ON "core"."enclave_wraps" ("project_id", "key_id") WHERE "purpose" = 1;
 CREATE UNIQUE INDEX "enclave_wraps_epoch_in_service_uq" ON "core"."enclave_wraps" ("project_id", "scope", "key_id") WHERE "purpose" = 2;
 CREATE INDEX "enclave_wraps_key_id_idx" ON "core"."enclave_wraps" ("key_id", "project_id", "scope", "counter");

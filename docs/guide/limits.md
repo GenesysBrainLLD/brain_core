@@ -587,8 +587,10 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   step says the bound. A record a document's third stage extracts past either bound is not written.
 - **Turning the records back on reads no document again**: each third stage reads the records' switch as it runs, so a version whose
   third stage ran while records were off has no extracted records until its document gets a next version.
-- **The hosted MCP's ingest is not idempotent**: each call mints a new idempotency key and memory id, so a host that calls it again after a
-  lost answer may write the memory twice. The refusal says where the write may have been made, and how to look for it first ([The
+- **The same call of the hosted MCP's ingest is the same write for five minutes, and another past ten**: between the two it is either, by
+  where in the clock the first fell. So a host that lost an answer and calls again later than five minutes on may write the memory twice;
+  the refusal it was given says to look for the write first then. Two such calls under way at once may each be given a job, of the one
+  memory. And two notes alike by one host, for one person in one Space, within those minutes are one memory ([The
   MCP](mcp.md#the-hosted-server)).
 - **The feed does not show a closing grant**: a grant given or deleted changes no document, so the next poll holds no item for it and
   its `reread` is false. An agent that follows the feed reads its units again after one ([Agents working together](agents-together.md)).
@@ -711,12 +713,26 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   a document it sends every page again by itself, and the SDKs do not. A page sent alone is refused alone.
 - **While the model provider's quota is spent, a write's job waits**: it goes back to the queue without counting the attempt, and comes
   back after the wait the provider names, a second at least; where the provider names none, it waits 5, 10, 20 and 40 minutes, then an
-  hour at a time. A job whose wait would end more than a week after its first wait ends failed, `wait_past_horizon`, with `until`, the date
-  it would have waited until, where a date-time can write that date: past the year 9999, the job gives no `until`. A refusal that lasts --
-  the provider refusing the text, its length, the model or the key -- fails the job at its first attempt, and the job is not tried again.
+  hour at a time, and comes to the hour sooner where it had waited for the provider before. A job whose wait would end more than a week
+  after its first wait ends failed, `wait_past_horizon`, with `until`, the date it would have waited until, where a date-time can write that
+  date: past the year 9999, the job gives no `until`. A refusal that lasts -- the provider refusing the text, its length, the model or the
+  key -- fails the job at its first attempt, and the job is not tried again.
+- **While the model provider is away, a document's brief and its records wait for it, and its passages do not.** A later stage none of whose
+  calls the provider took -- its address not reached, a connection dropped within a second, a rate (`429`), a `5xx` other than `504` -- goes
+  back to the queue without counting the attempt. It comes back after a pause that doubles from a second to an hour, or after the wait the
+  provider names where that is longer, within the same week: so a document whose passages were written as the provider went away has its
+  brief and its records within an hour or so of its return, with nothing to send again. But whoever wrote waits for the first stage: it has
+  three attempts, some four seconds in all where each is refused at once, and a write whose job has failed so is sent again, under a new
+  Idempotency-Key.
+- **A stage is given up sooner where its own text may be why, or where the provider takes some of its calls.** A `500` does not say whether
+  the provider is failing or this text fails it, nor does a dropped connection, or a `5xx` other than `502`, `503` and `529`: a stage waits
+  for the end of one within its first thirty-six waits alone, from half a day to a day, and then has its three attempts, an hour apart at
+  the most. And an attempt whose provider answered a call, or cut it short, counts as one of the three, since the next pays for that call
+  again: where the provider takes the call for the types of a document's records and none for the records, three times in a row, the document
+  has no record until it is sent again.
 - **How far a write's brief and records have come is told for as long as its job is kept**, a day past the job's own end. Where a stage
-  waits longer than that, as for a quota, the job is answered `404 job_not_found`, and `gb jobs get --wait-all` ends there; the feed
-  (`readChanges`) still says when the document's stage comes.
+  waits longer than that, for a quota or for a provider that is away, the job is answered `404 job_not_found`, and `gb jobs get --wait-all`
+  ends there; the feed (`readChanges`) still says when the document's stage comes.
 - **A long document's brief and records come from its start**: its brief from the start of its masked passages, 24,000 characters at the
   most, and none where that start is past the masker's budget; its records from its first eight sections, each of whole passages of at
   most 18,000 characters but for a longer passage alone, and from none where the schema step chose no type; a section whose own pages are
@@ -724,8 +740,34 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
 - **A section is read without the brief where its pages, the brief and the pages the brief names pass what one call to the masker
   carries**, 63 writes, a page a write. Its records then come from its own pages, without the brief's parties, terms and sections. In a
   document of many short pages, every section after the first may be read so.
-- **A section of a document gives at most 60 records**: what its model answers past them is dropped, counted in the job's
-  `recordsDropped`.
+- **A document gives at most 480 records**, shared by its sections: each has its share, sixty where they are eight, and what the others leave.
+  Of a document that states more, the facts past them are in no record; its sections are counted read in part, and the records tool says so.
+- **A part of a document may give no record**: where the model's provider refuses its text, where it gives no answer for it however little
+  of it is asked, or where the time of the job's calls, eight and a half of its 10 minutes, ends first. The records of the rest are written
+  and the job succeeds; the records tool says how many documents were not read whole, and the worker's line what the provider said. Sent
+  again, the document is read again whole. Of a dense document of eight sections, some fifty facts in each, all is read at 90 tokens a second
+  and at half that speed; at a quarter of it, half may be left. An account of ten calls a minute reads it in some four minutes, one of four
+  in seven, and one of three or fewer may leave parts of it.
+- **What a model itself leaves out is told by nobody.** A fact that it passes over as it reads a section is in no record, and nothing says so.
+  What is asked for again is a table that it gave nothing of, where it had no room for its rows, and, in a section of 25 records or more
+  whose text mostly states facts, each sentence and each row that it passed over.
+- **One line, or one sentence, is not cut**: where its facts are more than an answer holds it is asked for again, what was written of it told,
+  for as long as an answer brings something new; where the call for it alone is cut, it is left. The section is then counted read in part.
+- **A reference that a text writes with marks around it is joined to an app's only where the app's was there first** ([What holds
+  now](what-holds-now.md#a-records-unit)). A text read before the app's first record of `LB-1042` keeps its `[LB-1042]`, a unit of its own, and
+  what later texts write so goes on under it. A number, a letter or a word alone, `(2)` or `"Atlas"`, and a sum, `(EUR 1,200)`, are never
+  joined. And a reference written otherwise than the app's -- `#LB-1042`, `lb-1042`, `LB 1042` -- is another key.
+- **The text that no record was taken from is told by count, not by place**: the records tool says how many documents in a read's reach were
+  read only in part, or not at all since a type proposed for them was refused, with their sections, and names five, or of more than a thousand
+  none ([What holds now](what-holds-now.md#what-a-reader-is-shown)); not which of a document's pages were left, nor whether they state a fact
+  of the type asked, which nobody knows: so it says it of the sets of every type. The other tools say nothing of it, nor does an answer's
+  `complete`.
+- **A document that nothing was read of for another reason is not told of**, and no set of records says that it may lack its facts: one
+  whose records are still to come, as where its pages are sent one after another and the last has not come, where a newer version of it has
+  just been received or where a stage waits for the model provider, which [its job's `laterStages`](memory.md#how-a-document-enters) say;
+  one whose brief or records failed; one written while its project's records were off; one for which no type was chosen -- a short memory
+  that states no fact, or any that fits none of the catalog's types once its writer's documents have created [their 20](#types-and-agents)
+  --; and one whose every section is past the masker's budget. The worker's line of its third stage counts its sections unread.
 - **An end user writes no document of pages**: a page that names its document beside an end user is refused, `400 invalid_request`, by the
   core and by the clients before they send it. A page sent under an end user with no such name is written as a memory of that end user's
   alone, whatever its sealed provenance says.
@@ -751,6 +793,10 @@ and the others name [what the masker hides](masking.md#what-the-masker-hides).
   made stale. What stays is their pairs' scores and their windows' provenance, sealed under a key of the masker's, and keyed digests of
   their prompts. A project past the step's bounds, 256 MiB of inputs or 20,000 identities of names, publishes no step, so these rows stay
   until a step publishes or the project is deleted.
+- **The id of a memory written through the hosted MCP is drawn of its call, its text among it**, under a key that the masker alone holds
+  ([The MCP](mcp.md#the-hosted-server)), and stays where any memory's id does, past an erasure of what it said and past its deletion.
+  Whoever lacks that key can try no text against it; whoever holds it beside the database can, until the key is taken out of the masker's
+  secrets ([the installation's guide](../../deploy/README.md), section 4, "The continuations' keys").
 - **A project's and a Space's creation receipts outlive every deletion and erasure**: each keeps the subject by which the identity
   provider names whoever created it, and a digest of the creation's Idempotency-Key.
 - **An erasure leaves the forms of a person's name no masking read**: a part of the name alone, another spelling, and, where nothing

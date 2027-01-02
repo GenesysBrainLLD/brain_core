@@ -575,3 +575,35 @@ test('a document\'s texts\' requests and a query\'s are handed their work\'s `cl
     // @lesson -- a request handed no `closed`: one more attempt goes out after its work's first failure.
     assert.deepEqual(transport.requests.map((request) => request.closed), [job.closed, search.closed]);
 });
+
+// @lesson -- red with a request made aside from its work (factEmbedder.ts, #embedMany), or counted back though it was answered, cut or still under way (workCalls.ts, made): its queue takes
+// a work that paid for it for one that paid for nothing, and does it again uncounted.
+test('@lesson a work knows whether its provider took any of its requests: one answered, cut, under way or ended otherwise was, until its failure says that none was', async () => {
+    const texts = Array.from({ length: EMBEDDING_BATCH_TEXTS + 1 }, (_, i) => `n${i}`);
+    const [refused, cut] = [new ModelCallRetryable({ status: 503, taken: false }), new ModelCallRetryable({ status: 504 })];
+    /** What a work of two requests, the larger one's and the other's, says of its provider once both have ended. */
+    const takenOf = async (larger: Error | null, smaller: Error | null) => {
+        const calls = new WorkCalls('job');
+        const transport: EmbeddingTransport = { async embeddings(request) {
+            const failure = request.input.length === EMBEDDING_BATCH_TEXTS ? larger : smaller;
+            if (failure !== null) throw failure;
+            return answerOf(request.input);
+        } };
+        await embedTexts(over(transport).embedder, texts, { calls }).catch(() => undefined);
+        return calls.taken;
+    };
+    for (const [what, larger, smaller, taken] of [
+        ['both refused', refused, refused, false], ['both answered', null, null, true], ['one answered, one refused', null, refused, true], ['one refused, one answered', refused, null, true],
+        ['one cut, one refused', cut, refused, true], ['a throw that is no outcome', new Error('TEST'), refused, true],
+    ] as const) assert.equal(await takenOf(larger, smaller), taken, what);
+    // While it is under way, and as its work ends with it under way.
+    const ended = new AbortController();
+    const calls = new WorkCalls('job', { signal: ended.signal });
+    assert.equal(calls.taken, false, 'a work that has made no call');
+    const pending = embedTexts(over({ embeddings: () => new Promise(() => {}) }).embedder, ['n'], { calls }).catch(() => undefined);
+    await flush();
+    assert.equal(calls.taken, true, 'under way');
+    ended.abort(new Error('TEST'));
+    await pending;
+    assert.equal(calls.taken, true, 'its work over before its answer');
+});

@@ -456,6 +456,20 @@ export const againWhen = (code: string, wait: string): string => (code === 'spac
 export const LOOK_FOR_A_WRITE = 'look for what it says with genesysbrain_search in its Space: found, it need not be written again; not found, it may still be '
     + 'waiting to be indexed, so look again later, or stop and tell your person before any other call of genesysbrain_ingest';
 
+/** How a job that ended is said, by its state; a state this release does not know is said nothing of. */
+const ENDED: Readonly<Record<string, string>> = Object.freeze({
+    succeeded: 'succeeded, and its memory may have been deleted since', failed: 'failed', refused: 'was refused', abandoned: 'was abandoned',
+});
+
+/**
+ * The step beside the job that a call of the ingest was answered with and did not make, the same call's made before it, once that job has ended, at both
+ * MCP servers; none while it waits or runs. Its end is known, and never whether its memory is there: one it wrote may be gone, and one it did not write another
+ * job of the same call may have. `minutes` after that call, the same one is another write.
+ */
+export const earlierJobStep = (state: string, minutes: number): string | undefined => (Object.hasOwn(ENDED, state)
+    ? `This job is an earlier call's, the same as this one: it ${ENDED[state]}. Look for the memory with genesysbrain_search; to write it again, call genesysbrain_ingest ${minutes} minutes after that call.`
+    : undefined);
+
 /** What `internal` has a host do at both MCP servers: the table's step names an Idempotency-Key, which no tool of theirs takes, and a header, which no host shows. */
 export const INTERNAL_AT_A_TOOL = 'Ask again later; if it persists, report it to the operator with its requestId.';
 

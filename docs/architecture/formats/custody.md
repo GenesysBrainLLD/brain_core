@@ -52,6 +52,13 @@ A key check value: it names the key and says nothing of it, and two replicas hol
 continuation key `K_cont` is named the same way with the message `gbcap/1 kid`, so the two are never confused
 (`services/masker/src/custody/keyring.ts`).
 
+`K_cont` has one use more than its continuations, under a key made of it for that use alone: HMAC-SHA256(key = `K_cont`, message = the ASCII
+`gbcall/1 key`), 32 bytes, the key of the MAC of a hosted MCP's call, which its write's ids are drawn of (`callMacs` in
+`services/masker/src/custody/custody.ts`; [the same call](../request-path.md#the-same-call-at-the-hosted-mcp)). They are drawn for no caller,
+and what is stored is the caller's own: the lowercase hex SHA-256 of four lines -- what it is, what was drawn, the host's client id and the
+subject (`callersOwn` in `packages/masker-wire/src/edge.ts`). For the operation's key the first two are `gbcall/1 operation` and the SHA-256
+of the key drawn; for the memory id, `gbcall/1 memory` and the 32 digits drawn, the digest's first 32 then taken in a client's form.
+
 ## Purposes 1, 2 and 4: under `K_wrap`
 
 ```

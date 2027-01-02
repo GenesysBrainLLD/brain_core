@@ -13,7 +13,8 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { connect as connectTls } from 'node:tls';
 import { decideSpaceWrite } from '../../../../packages/kernel-authorization/src/index.ts';
 import {
-    ADMISSION_TICKET_HEADER, MAX_TICKET_CHARACTERS, SERVICE_IDENTITY, isEdgeAdmitRequest, isEdgeSpacesAnswer, type EdgeAdmitAnswer, type EdgeCredentialAnswer, type EdgeJobAnswer,
+    ADMISSION_TICKET_HEADER, CALL_KEYS_MOST, MAX_TICKET_CHARACTERS, SERVICE_IDENTITY, callersOwn, inClientForm, isEdgeAdmitRequest, isEdgeSpacesAnswer, type EdgeAdmitAnswer,
+    type EdgeCallKey, type EdgeCredentialAnswer, type EdgeJobAnswer,
 } from '../../../../packages/masker-wire/src/index.ts';
 import { testAuthority } from '../../../../packages/masker-wire/src/testing/certificates.ts';
 import { projectIdOf, spaceIdOf } from '../../../../packages/seal/src/testing/ids.ts';
@@ -426,6 +427,67 @@ test('a body of no admission\'s shape, or a digest of no digest\'s form, is 400 
         assert.deepEqual(reply.statements, [], `${what}: no statement`);
     }
     assert.equal((await admit(admission(bearer))).status, 200);
+});
+
+/** A key of a hosted MCP's call as the masker names it, drawn for no caller. */
+const callKey = (over: Partial<EdgeCallKey> = {}): EdgeCallKey => ({ keyDigest: sha256(randomUUID()), memories: [randomBytes(16).toString('hex')], ...over });
+
+// @lesson -- red with a call's keys taken beside a client's key, at the REST edge, whose client gives its own, or past what one admission probes (packages/masker-wire/
+// src/edge.ts, isEdgeAdmitRequest); or with a word of whose the call is taken from the masker.
+test('@lesson an admission names its operation by a client\'s key or by a hosted MCP\'s call\'s keys, never both nor neither, and the keys at the hosted MCP\'s audience alone: as many as one admission probes, each once, of their forms, and no caller among them; any other is 400 before any statement', WAITS, async () => {
+    const { bearer } = await mcpToken('member');
+    const { idempotencyKeyDigest, ...rest } = admission(bearer, { audience: 'edge-mcp' });
+    const keys = Array.from({ length: CALL_KEYS_MOST + 1 }, () => callKey());
+    const cases: Array<[string, unknown]> = [
+        ['neither', rest], ['both', { ...rest, idempotencyKeyDigest, sameCall: [callKey()] }], ['none of a call\'s', { ...rest, sameCall: [] }], ['no list', { ...rest, sameCall: callKey() }],
+        ['one past the most', { ...rest, sameCall: keys }], ['one twice', { ...rest, sameCall: [keys[0], keys[0]] }], ['a key in clear', { ...rest, sameCall: [callKey({ keyDigest: 'TEST key' })] }],
+        ['no memory', { ...rest, sameCall: [callKey({ memories: [] })] }], ['a memory of no form', { ...rest, sameCall: [callKey({ memories: ['TEST'] })] }],
+        ['three memories', { ...rest, sameCall: [callKey({ memories: ['a', 'b', 'c'].map((digit) => digit.repeat(32)) })] }],
+        ['the caller among them', { ...rest, sameCall: [{ ...callKey(), subject: 'owner' }] }], ['the caller beside them', { ...rest, sameCall: [callKey()], subject: 'owner', host: TEST_CLIENT_ID }],
+    ];
+    for (const [what, body] of cases) {
+        const reply = await admit(body);
+        assert.deepEqual([reply.status, (reply.body as { code: string }).code, reply.statements], [400, 'invalid_request', []], what);
+    }
+    const child_ = await child('member');
+    const byRest = await admit({ ...rest, credentialDigest: sha256(child_.bearer), audience: 'edge-rest', sameCall: [callKey()] });
+    assert.deepEqual([byRest.status, byRest.statements], [400, []], 'at the REST edge');
+    const most = await admit({ ...rest, sameCall: keys.slice(1) });
+    assert.deepEqual([most.status, most.statements.length], [200, 1], `the control: ${JSON.stringify(most.body).slice(0, 200)}`);
+});
+
+// @lesson -- red with the ticket of a call naming the key as the masker drew it (edgeRoutes.ts, `idk`), under which two hosts of one person would write one job; or with a
+// call admitted again, its Space's epoch moved meanwhile, given a second receipt's ticket, or the receipt of another of her calls or of another Space's.
+test('@lesson the ticket of a hosted MCP\'s call names its own key as its caller\'s, which its enqueue writes the job under; admitted again with it, the call keeps its receipt, and another of her calls with that ticket, or the call with another Space\'s, takes its own; once written, the call\'s admission by any of its keys names its job, and no ticket is taken', WAITS, async () => {
+    const { bearer } = await mcpToken('member');
+    const { idempotencyKeyDigest: _, ...rest } = admission(bearer, { audience: 'edge-mcp' });
+    const ticketOf = async (sameCall: readonly EdgeCallKey[], priorTicket?: string) => {
+        const reply = await admit({ ...rest, sameCall, ...(priorTicket === undefined ? {} : { priorTicket }) });
+        assert.deepEqual([reply.status, reply.statements.length], [200, 1], JSON.stringify(reply.body));
+        const { ticket, job } = reply.body as EdgeAdmitAnswer;
+        // A ticket of a job's key names no receipt, which no enqueue takes: its claims are read as they stand.
+        return { ticket, job, claims: JSON.parse(Buffer.from(ticket.split('.')[1]!, 'base64url').toString('utf8')) as AdmissionTicket };
+    };
+    const [own, before] = [callKey(), callKey()];
+    const caller = { subject: 'member', host: TEST_CLIENT_ID };
+    const first = await ticketOf([own, before]);
+    assert.deepEqual([first.job, first.claims.sub, first.claims.idk], [null, 'member', sha256(callersOwn('key', own.keyDigest, caller))]);
+    assert.ok(first.claims.rt >= 1);
+    assert.equal((await ticketOf([own, before], first.ticket)).claims.rt, first.claims.rt, 'its own receipt, kept');
+    assert.ok((await ticketOf([callKey()], first.ticket)).claims.rt > first.claims.rt, 'another call of hers: a receipt of its own');
+    const elsewhere = mintTicket(h.ticketKey, { ...first.claims, sp: 'rekeying' });
+    assert.ok((await ticketOf([own, before], elsewhere)).claims.rt > first.claims.rt, 'a ticket of the core\'s for another Space: a receipt of its own');
+    const memoryId = inClientForm(sha256(callersOwn('memory', own.memories[0]!, caller)).slice(0, 32));
+    const enqueued = await h.request('POST', '/v1/ingest', {
+        service: masker, headers: { [ADMISSION_TICKET_HEADER]: first.ticket, 'x-memory-project-id': PROJECT, 'x-memory-cluster-id': SPACE },
+        body: { source: { type: 'text', content: `Met ${PERSON}.`, memoryId, entityAnchors: [PERSON], epoch: 0 }, sealed: sealedFor([PERSON], { fingerprint: randomBytes(32).toString('hex') }) },
+    });
+    assert.equal(enqueued.status, 202, JSON.stringify(enqueued.body));
+    const { jobId } = enqueued.body as { jobId: string };
+    for (const keys of [[own, before], [callKey(), own]]) {
+        const { job, claims } = await ticketOf(keys);
+        assert.deepEqual([job?.jobId, claims.rt], [jobId, 0]);
+    }
 });
 
 test('the admission and the job\'s read are the masker\'s alone: the core\'s certificate, a lookalike, no certificate, another authority refused before any statement; the masker\'s the control', WAITS, async () => {

@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { decideMemoryRead } from '../../../../packages/kernel-authorization/src/index.ts';
 import { readCountedRecords, type StoreRead } from './storeReads.ts';
 import { READERS, SCOPES } from './testing/readRuleCrossing.ts';
-import { all, allPages, answered, FACTS, recordKey, s } from './storeReadRuleRows.test.ts';
+import { all, allPages, answered, FACTS, recordKey, s, settled } from './storeReadRuleRows.test.ts';
 
 test('a page of records read for a model holds to decideMemoryRead for every reader in every scope: a client\'s rows, each standing the same, and what is told of a value that no longer holds, of statements its reader may read alone', async () => {
     // One unit whose later statement closes an earlier: each writer's documents of a day each in a Space, each its own outcome, a fifth of
@@ -23,6 +23,7 @@ test('a page of records read for a model holds to decideMemoryRead for every rea
             asserts = CASE WHEN e.ends THEN 'ends' ELSE 'states' END, mark_fields = CASE WHEN e.ends THEN '{}'::jsonb END
         FROM core.documents AS d CROSS JOIN LATERAL (SELECT (d.issued - DATE '2024-01-01') % 5 = 0 AS ends) AS e
         WHERE d.project_id = m.project_id AND d.document_id = m.document_id`;
+    await settled();
     const [crossed, replaced, ended] = [new Set<string>(), new Set<string>(), new Set<string>()];
     for (const [readerName, reader] of READERS) for (const scope of SCOPES) {
         const read: StoreRead = { reader, scope };

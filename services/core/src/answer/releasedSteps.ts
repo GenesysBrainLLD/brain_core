@@ -101,8 +101,8 @@ const RULES: { readonly [T in AgentToolName]: Rules<Replies[T]> } = {
     records: {
         ...REFUSED, ...PAGED, next_cursor: 'stays', type: 'stays', day: 'stays', held_in: 'stays', reread: 'stays', undated: 'stays', no_document_day: 'stays', no_role_period: 'stays',
         period_note: 'stays', mentioned_only: 'stays', mention_note: 'stays', roles_written: 'stays', roles_total: 'stays', roles_note: 'stays', table_lines_no_record_holds: 'stays',
-        lines_note: 'stays', key_note: 'stays', empty: 'stays', rows: 'rows', tables: 'stays', tables_with_no_such_column: 'stays', their_first_lines: 'stays', columns_note: 'stays',
-        lines_of_another_shape: 'stays', shape_note: 'stays',
+        lines_note: 'stays', key_note: 'stays', documents_not_read_whole: 'stays', unread_note: 'stays', empty: 'stays', rows: 'rows', tables: 'stays', tables_with_no_such_column: 'stays',
+        their_first_lines: 'stays', columns_note: 'stays', lines_of_another_shape: 'stays', shape_note: 'stays',
     },
     unit_history: {
         ...REFUSED, ...PAGED, next_cursor: 'stays', day: 'stays', unit_changed: 'stays', changed_note: 'stays', rows: 'rows',

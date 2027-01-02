@@ -19,6 +19,7 @@ import {
     searchRecords, type Front, type FrontList, type HistoryStatement, type SaidAsked, type SaidIn, type Standing, type UnitStored,
     type CellCondition, type LineFilter, type LineKey, type Page, type PassageKey, type Period, type RecordFilter, type RecordKey,
     type ClassRead,
+    type NotReadWhole,
     type StoreRead,
 } from '../repositories/storeReads.ts';
 import { CLASS_IDENTITIES_MOST } from '../repositories/identityGenerations.ts';
@@ -106,6 +107,13 @@ export type UnitRow = {
     readonly challenged?: ListShown; readonly earlier?: ListShown; readonly corrected?: ListShown; readonly proposed?: ListShown;
     readonly planned?: ListShown; readonly unplaced?: ListShown;
 };
+/**
+ * The documents within a read's reach that were read only in part for their records, or not at all since a type proposed for them was refused (storeReads.ts,
+ * NotReadWhole): how many, the sections they have, those nothing was read of and those read in part, and, where the reply has room to name them, the first
+ * of them, those with the most of their sections left first; or, of very many, how many they are at the least.
+ */
+export type NotReadWholeShown = { readonly documents: number; readonly sections: number; readonly unread: number; readonly in_part: number; readonly first?: readonly string[] }
+    | { readonly documents: number; readonly at_least: true };
 export type RecordsReply = {
     readonly type: string; readonly total?: number; readonly returned: number; readonly complete: boolean; readonly next_cursor?: Cursor;
     readonly day: string; readonly held_in?: Period; readonly reread?: string;
@@ -114,6 +122,7 @@ export type RecordsReply = {
     readonly roles_written?: Array<{ readonly role: string; readonly records: number }>; readonly roles_total?: number; readonly roles_note?: string;
     readonly table_lines_no_record_holds?: Array<{ readonly document: string; readonly lines: number; readonly held: number }>; readonly lines_note?: string;
     readonly key_note?: string;
+    readonly documents_not_read_whole?: NotReadWholeShown; readonly unread_note?: string;
     readonly empty?: string; readonly rows: UnitRow[]; readonly part?: RowPart; readonly part_note?: string; readonly part_gone?: Cursor; readonly gone_note?: string;
 };
 export type TableLinesReply = {
@@ -598,6 +607,16 @@ const rolesFragments = (roles: Awaited<ReturnType<typeof readRoles>>['roles'], s
 
 /** The lists behind a unit's front, as its row names them. */
 const UNIT_LISTS = ['challenged', 'earlier', 'corrected', 'proposed', 'planned', 'unplaced'] as const;
+const UNREAD_NOTE = 'some documents in reach were read only in part for their records, or not at all; nobody knows whether anything of this type is missing, and the '
+    + 'counts are of the records there are: look with "search" and "read" before saying that a total is whole';
+/** What a reply says of the documents not read whole. */
+type UnreadSaid = Pick<RecordsReply, 'documents_not_read_whole' | 'unread_note'>;
+/** The same in full -- their counts, the first of them, and what a reader does -- and, for a reply of no such room, by their counts alone. */
+function unreadSaid(short: NotReadWhole): readonly [UnreadSaid, UnreadSaid] {
+    const counts = 'atLeast' in short ? { documents: short.documents, at_least: true as const }
+        : { documents: short.documents, sections: short.sections, unread: short.unread, in_part: short.inPart };
+    return [{ documents_not_read_whole: 'atLeast' in short ? counts : { ...counts, first: short.first }, unread_note: UNREAD_NOTE }, { documents_not_read_whole: counts }];
+}
 const REREAD_NOTE = 'the identities\' classes moved since this cursor, so its units may join or part: read the records again from their first page';
 
 /**
@@ -800,7 +819,7 @@ export function records(db: Executor, read: StoreRead & ClassRead, call: ToolCal
             return row;
         });
         const reply = (some: readonly UnitRow[], left: boolean, cursor: Cursor | undefined, part: RowPart | undefined,
-            written: ReadonlyArray<{ role: string; records: number }>): RecordsReply => {
+            written: ReadonlyArray<{ role: string; records: number }>, unread?: UnreadSaid): RecordsReply => {
             const notHeld = [...new Set(some.flatMap((row) => unitDocuments.get(row) ?? []))]
                 .flatMap((document) => { const c = coverage.get(document); return c !== undefined && c.held < c.lines ? [{ document, ...c }] : []; });
             const keyNote = keyNoteOf(some);
@@ -818,15 +837,21 @@ export function records(db: Executor, read: StoreRead & ClassRead, call: ToolCal
             ...(notHeld.length > 0 ? { table_lines_no_record_holds: notHeld,
                 lines_note: 'the records hold a part of these documents\' table lines: the type "table_line" reads every line' } : {}),
             ...(keyNote === undefined ? {} : { key_note: keyNote }),
+            ...unread,
             ...(some.length === 0 && !left ? { empty: counts.anyOfType ? 'no unit of this type matches' : 'the memory holds no record of this type' } : {}),
             rows: [...some], ...(part === undefined ? {} : { part, part_note: PART_NOTE }),
         };
         };
+        const forms = page.notWhole === null ? [] : unreadSaid(page.notWhole);
         // The roles the records write, as many as leave the rows their room; how many there are, counted whole.
-        const written = roles === null ? [] : headThatFits(listed, (head) => weigh(reply([], true, undefined, undefined, head)) <= contextRoom(rows.length));
+        const written = roles === null ? [] : headThatFits(listed, (head) => weigh(reply([], true, undefined, undefined, head, forms[0])) <= contextRoom(rows.length));
         const keys = new Map(rows.map((row, n): [UnitRow, Cursor] => [row, [typed.typeId, page.units[n]!.digest, generation]]));
+        // What was not read whole is told in full, unless its words take a row's room: the page's every row, or its first, given whole beside the counts alone.
+        const beside = (n: number) => (form: UnreadSaid) => weigh(reply(rows.slice(0, n), n < rows.length || page.next !== null,
+            n < rows.length || page.next !== null ? keys.get(rows[n - 1]!) : undefined, undefined, written, form)) <= REPLY_CHARACTERS;
+        const unread = forms.find(beside(rows.length)) ?? forms.find(beside(1)) ?? forms[0];
         // A filter's walk that stopped before its page was full resumes after the last unit it examined, a row of the page or none.
-        return pageOf(rows, page.next !== null, (row) => keys.get(row)!, resume, (some, left, cursor, part) => reply(some, left, cursor, part, written),
+        return pageOf(rows, page.next !== null, (row) => keys.get(row)!, resume, (some, left, cursor, part) => reply(some, left, cursor, part, written, unread),
             (n) => {
                 options.onShown?.([...fragments.slice(0, n).flat(), ...rolesFragments(roles?.roles ?? [], written.length)]);
                 options.onVersions?.(page.units.slice(0, n).flatMap((unit) => unit.told?.ending ?? []));
