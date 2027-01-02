@@ -249,7 +249,10 @@ export const SERVICE_ROLE_CONTROLS: readonly ServiceRoleControl[] = [
         [STEP.storeErasure]: '42501', [STEP.stageThree]: '42501', [STEP.spaceTypes]: '42501' }, [
         'passagesLot', 'briefsLot', 'recordsLot', 'messagesLot', 'heldPagesLot', 'administeredRows', 'erasePersonRows', 'administeredAfter', 'unitRewritten', 'typeRows', 'typesLocked', 'othersInClear', 'documentsHolding', 'documentsRead', 'lockDocuments', 'herRows', 'subjectsAsPlaces', 'herMessages', 'rewritePassage', 'spansCleared', 'copiesOf', 'copiesTaken', 'keepersOf', 'givenAgain', 'changesRewritten', 'askUpkeep', 'walkHeld', 'derivedWrites', 'eraseDocument', 'bindingsTaken', 'spaceStep', 'clearRecordVectors',
         'changesGone', 'documentsDeleted', 'StageTransaction.insertRecords', 'StageTransaction.recordsVocabulary', 'StageTransaction.attributePassages']),
-    without('DELETE', 'memories', { [STEP.storeErasure]: '42501', [STEP.accountErasure]: '42501', [STEP.spaceTypes]: '42501' }),
+    // A document's first stage deletes the records of the version it replaces, even of none, as a document's deletion does its own: refused there, its later stages and the feed are red by
+    // their reading, as where the role may not read the table, and so is a Space's purge, whose document no step took.
+    without('DELETE', 'memories', { [STEP.storeErasure]: '42501', [STEP.accountErasure]: '42501', [STEP.deletions]: '42501', [STEP.chatDeletions]: '42501',
+        [STEP.stageOne]: '42501', [STEP.stageTwo]: null, [STEP.stageThree]: null, [STEP.stageReplaced]: '42501', [STEP.feed]: null, [STEP.spaceTypes]: null }),
     // A server that refuses the connection answers every statement 42501, the refusals' own code:
     // each step is red, and the five refusals by their own reading, since no session connected.
     {
