@@ -159,6 +159,16 @@ test('@lesson a command\'s help in text says its line, what it does, and of each
     }
 });
 
+// @lesson -- red with the flag's own words out of the help (apps/cli/src/help.ts): the declaration's stand there, of a member that is true or false, and say of no form of it
+// what it does to what was read before.
+test('@lesson the help of the two commands that say who fills a type tells a person what each form of the flag does, and what it leaves as it is', async () => {
+    for (const [words, leaves] of [[['types', 'declare'], /a next version keeps what the type has/], [['types', 'state'], /What was read before stays as it is/]] as const) {
+        const said = flagsSaid((await gb([...words, '--help', '--format', 'text'])).out).find(({ flags }) => flags.includes('typed-writes-only'));
+        assert.match(said!.says, /typed writes .*--no-typed-writes-only: texts fill it/, words.join(' '));
+        assert.match(said!.says, leaves, words.join(' '));
+    }
+});
+
 test('@lesson `gb --help` in text lists every command by its group, its first word, a line each within the terminal\'s width whatever it is, a star before an administrator\'s; words that begin commands, those alone', async () => {
     for (const width of [40, 60, 80, 100, 200]) {
         const lines = (await gb(['--help'], width)).out.split('\n');

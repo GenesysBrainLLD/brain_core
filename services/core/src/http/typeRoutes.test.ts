@@ -574,6 +574,28 @@ test('@lesson who fills a type changes either way with no new version, for every
     assert.deepEqual([(await writersOf(w.projectId, 'survey_item')).only, (await catalog(w.projectId, 'survey_item')).audit.length], [['1 true', '2 true'], lines], 'a refusal writes nothing');
 });
 
+// Beside the erasure's own lessons on the catalog's text (repositories/storeErasure.test.ts): what the administrator chose is no text of hers.
+test('a person\'s erasure that rewrites the name or the texts of a type left to typed writes alone leaves the choice on every version of it, under the name it gives it; a next version keeps it, and it is changed by the type\'s id as ever', async () => {
+    const w = await typesWorld();
+    const bearer = await admin(w.admin);
+    const declared = async (name: string) => {
+        const { typeId } = TypeVersion.parse((await declare(w.projectId, bearer, { ...SURVEY, name, description: `An item of ${name}.`, typedWritesOnly: true })).body);
+        await declare(w.projectId, bearer, { ...CONTRACT, description: `An item of ${name}.`, typeId, fields: [...SURVEY.fields, SURVEYOR] });
+        return typeId;
+    };
+    const [renamed, rewritten] = [await declared('survey_item'), await declared('jetty_item')];
+    await erasePerson(h.scratch.db, { projectId: w.projectId, tags: [], erasureKeys: [KEY], pieceKeys: [] },
+        async (texts) => texts.map(({ text }) => ({ text: text === 'survey_item' ? '[REDACTED]' : text.replace('An item of jetty_item', '[REDACTED]'), entries: [], pieceKeys: [] })));
+    const page = TypePage.parse((await list(w.projectId, await data(w.member))).body).data;
+    const told = (typeId: string) => page.filter((v) => v.typeId === typeId).map((v) => [v.name, v.version, v.description, v.typedWritesOnly]);
+    assert.deepEqual([told(renamed), told(rewritten)], [[1, 2].map((version) => ['redacted_1', version, 'An item of survey_item.', true]), [1, 2].map((version) => ['jetty_item', version, '[REDACTED].', true])]);
+    assert.deepEqual(onlyOf(await declare(w.projectId, bearer, { ...CONTRACT, description: 'An item of survey_item.', typeId: renamed, fields: [...SURVEY.fields, SURVEYOR, { ...SURVEYOR, name: 'tide' }] })), [201, null, 3, true]);
+    for (const [typeId, name, newest] of [[renamed, 'redacted_1', 3], [rewritten, 'jetty_item', 2]] as const) {
+        assert.deepEqual(onlyOf(await setState(w.projectId, bearer, typeId, { typedWritesOnly: false })), [200, null, newest, undefined]);
+        assert.deepEqual((await writersOf(w.projectId, name)).only, Array.from({ length: newest }, (_, i) => `${i + 1} false`));
+    }
+});
+
 test('only whoever administers the project chooses who fills a type: a member 403, a stranger 403, their own data session 403, a key never; nothing written', async () => {
     const w = await typesWorld();
     const { typeId } = TypeVersion.parse((await declare(w.projectId, await admin(w.admin), SURVEY)).body);
@@ -594,9 +616,13 @@ test('only whoever administers the project chooses who fills a type: a member 40
 // with another choice than the type's, which was answered as done.
 test('@lesson a version declared while the choice is changed, and a choice changed while a version is declared, leave every version of the type with the choice that came last', WAITS, async (t) => {
     const w = await typesWorld();
-    const { bearer, key } = await h.signIn(w.admin, { use: 'admin' });
-    const proof = { tokenHash: bearerSecretHash(bearer), at: h.clock.now(), thumbprint: key.thumbprint };
-    const { typeId } = TypeVersion.parse((await declare(w.projectId, bearer, SURVEY)).body);
+    // Two administrators: one's own lock has their own changes wait for each other, whatever the type's does.
+    const proofOf = async (subject: string) => {
+        const { bearer, key } = await h.signIn(subject, { use: 'admin' });
+        return { tokenHash: bearerSecretHash(bearer), at: h.clock.now(), thumbprint: key.thumbprint };
+    };
+    const [one, other] = [await proofOf(w.admin), await proofOf(w.owner)];
+    const { typeId } = TypeVersion.parse((await declare(w.projectId, await admin(w.admin), SURVEY)).body);
     /** `first` done in a transaction that stays open until `second`, asked meanwhile, waits for it. */
     const inTurn = async (what: string, first: (tx: typeof h.scratch.db) => Promise<unknown>, second: () => Promise<unknown>) => {
         let [done, commit] = [() => {}, () => {}];
@@ -614,19 +640,19 @@ test('@lesson a version declared while the choice is changed, and a choice chang
         return waiting;
     };
     const version = async (n: number) => {
-        const { newest } = await readDeclaration(h.scratch.db, proof, w.projectId, { typeId });
+        const { newest } = await readDeclaration(h.scratch.db, one, w.projectId, { typeId });
         return { ...newest!, version: n, fields: [...newest!.fields, { ...SURVEYOR, name: `field_${n}` }] } as Parameters<typeof declareVersion>[3];
     };
     const NONE = { entries: [], uncounted: [] };
     const second = await version(2);
-    await inTurn('a version declared while the choice is changed', (tx) => setTypeWriters(tx, proof, w.projectId, typeId, true, null), () => declareVersion(h.scratch.db, proof, w.projectId, second, proof.at, NONE));
+    await inTurn('a version declared while the choice is changed', (tx) => setTypeWriters(tx, one, w.projectId, typeId, true, null), () => declareVersion(h.scratch.db, other, w.projectId, second, other.at, NONE));
     assert.deepEqual((await writersOf(w.projectId, 'survey_item')).only, ['1 true', '2 true'], 'the version declared takes the choice that was being written');
     const third = await version(3);
-    await inTurn('the choice changed while a version is declared', (tx) => declareVersion(tx, proof, w.projectId, third, proof.at, NONE), () => setTypeWriters(h.scratch.db, proof, w.projectId, typeId, false, null));
+    await inTurn('the choice changed while a version is declared', (tx) => declareVersion(tx, one, w.projectId, third, one.at, NONE), () => setTypeWriters(h.scratch.db, other, w.projectId, typeId, false, null));
     assert.deepEqual((await writersOf(w.projectId, 'survey_item')).only, ['1 false', '2 false', '3 false'], 'the version that was being declared takes the choice');
     const fourth = await version(4);
-    await inTurn('a version that gives a choice declared while another is written', (tx) => setTypeWriters(tx, proof, w.projectId, typeId, true, null),
-        () => declareVersion(h.scratch.db, proof, w.projectId, fourth, proof.at, NONE, false));
+    await inTurn('a version that gives a choice declared while another is written', (tx) => setTypeWriters(tx, one, w.projectId, typeId, true, null),
+        () => declareVersion(h.scratch.db, other, w.projectId, fourth, other.at, NONE, false));
     assert.deepEqual((await writersOf(w.projectId, 'survey_item')).only, ['1 false', '2 false', '3 false', '4 false'], 'the last to be written holds of them all');
 });
 
